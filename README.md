@@ -32,6 +32,14 @@ swift run NativeSpeakerCoreChecks
 
 The current machine has Command Line Tools but not a full selected Xcode installation, so iOS/macOS app launch verification should be done in Xcode. Formal XCTest targets can be added once a full Xcode toolchain is selected.
 
+## Demo Mode
+
+Run the app with seeded reading content and preview explanations. Demo mode does not call OpenAI and uses a separate local data directory:
+
+```sh
+NSR_DEMO=1 swift run NativeSpeakerApp
+```
+
 ## Project Dashboard
 
 Open `Docs/dashboard.html` in a browser to review each development round, technical purpose, implemented behavior, touched files, verification results, architecture view, and UI tracking notes.

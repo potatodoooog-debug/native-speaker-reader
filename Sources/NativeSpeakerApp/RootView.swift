@@ -1,4 +1,3 @@
-import NativeSpeakerCore
 import SwiftUI
 
 struct RootView: View {
@@ -11,9 +10,7 @@ struct RootView: View {
             } else {
                 ProgressView("Preparing reader...")
                     .task {
-                        viewModel = ReaderViewModel(
-                            repository: LocalReadingRepository()
-                        )
+                        viewModel = DemoHarness.makeViewModel()
                     }
             }
         }

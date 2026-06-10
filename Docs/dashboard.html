@@ -395,6 +395,160 @@
       line-height: 1.1;
     }
 
+    .try-now {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(300px, 0.86fr);
+      gap: 18px;
+      align-items: stretch;
+      margin-bottom: 34px;
+    }
+
+    .try-primary,
+    .try-steps,
+    .try-step {
+      min-width: 0;
+    }
+
+    .try-primary {
+      padding: 20px;
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+      background: var(--accent-quiet);
+    }
+
+    .try-primary h2 {
+      margin: 0 0 10px;
+      font-size: clamp(1.35rem, 2.4vw, 2.1rem);
+      letter-spacing: 0;
+    }
+
+    .try-primary p,
+    .try-step p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .command-line {
+      margin: 16px 0 0;
+      padding: 12px;
+      border-radius: 6px;
+      color: #f8fbf9;
+      background: #202722;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 0.9rem;
+      white-space: nowrap;
+    }
+
+    .try-steps {
+      display: grid;
+      gap: 10px;
+    }
+
+    .try-step {
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+
+    .try-step strong {
+      display: block;
+      margin-bottom: 5px;
+    }
+
+    .progress-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .progress-item {
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+
+    .progress-item strong,
+    .progress-item span {
+      display: block;
+    }
+
+    .progress-item span {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 0.84rem;
+      line-height: 1.42;
+    }
+
+    .progress-track {
+      height: 7px;
+      margin-top: 12px;
+      border-radius: 999px;
+      background: var(--surface-quiet);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: inherit;
+      background: var(--accent);
+    }
+
+    .evidence-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .evidence-item {
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+
+    .evidence-item strong,
+    .evidence-item span {
+      display: block;
+    }
+
+    .evidence-item span {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 0.86rem;
+      line-height: 1.45;
+    }
+
+    .advanced-log {
+      padding: 0;
+    }
+
+    .advanced-log > summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 0;
+      cursor: pointer;
+      list-style: none;
+    }
+
+    .advanced-log > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .advanced-log > summary h2 {
+      margin: 0;
+      font-size: clamp(1.2rem, 2vw, 1.65rem);
+    }
+
+    .advanced-log-body {
+      padding-bottom: 10px;
+    }
+
     .grid-2 {
       display: grid;
       grid-template-columns: minmax(0, 1.05fr) minmax(280px, 0.95fr);
@@ -717,7 +871,10 @@
       }
 
       .metrics,
-      .architecture {
+      .architecture,
+      .progress-grid,
+      .evidence-grid,
+      .try-now {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
@@ -754,7 +911,10 @@
       }
 
       .metrics,
-      .architecture {
+      .architecture,
+      .progress-grid,
+      .evidence-grid,
+      .try-now {
         grid-template-columns: 1fr;
       }
 
@@ -800,6 +960,11 @@
       .detail-title {
         display: grid;
       }
+
+      .command-line {
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
     }
   </style>
 </head>
@@ -811,7 +976,7 @@
     </div>
     <div class="status-line">
       <span class="status-dot" aria-hidden="true"></span>
-      <span>当前轮次：R5 真实界面验证</span>
+      <span>当前轮次：R6 Demo Harness</span>
     </div>
   </header>
 
@@ -864,6 +1029,40 @@
         <div class="metric"><span>下一轮</span><strong>AI 验证</strong></div>
       </section>
 
+      <section class="try-now" aria-labelledby="tryTitle">
+        <div class="try-primary">
+          <span class="eyebrow">Try now</span>
+          <h2 id="tryTitle">无 API Key 体验完整学习流程</h2>
+          <p>Demo 模式会自动加载示例文章，并使用本地 PreviewAIClient 返回模拟解释，不调用真实 OpenAI。</p>
+          <div class="command-line">NSR_DEMO=1 swift run NativeSpeakerApp</div>
+        </div>
+        <div class="try-steps" aria-label="体验步骤">
+          <div class="try-step"><strong>1. 启动 Demo</strong><p>在项目根目录运行命令，打开 App 后左侧会出现示例文章。</p></div>
+          <div class="try-step"><strong>2. 选中一句英文</strong><p>在 Reader 中拖选一句话，右侧 Explain 面板会显示选区。</p></div>
+          <div class="try-step"><strong>3. 点击 Explain</strong><p>无需 API Key，Demo 会返回结构化中文解释，并保存到 History。</p></div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="progressTitle">
+        <div class="section-header">
+          <div>
+            <h2 id="progressTitle">体验进度</h2>
+            <p>先看能不能试，再看哪些模块还需要真实验证。</p>
+          </div>
+        </div>
+        <div id="progressGrid" class="progress-grid"></div>
+      </section>
+
+      <section class="section" aria-labelledby="evidenceTitle">
+        <div class="section-header">
+          <div>
+            <h2 id="evidenceTitle">验证证据</h2>
+            <p>每轮只保留能证明当前状态的关键证据。</p>
+          </div>
+        </div>
+        <div id="evidenceGrid" class="evidence-grid"></div>
+      </section>
+
       <section class="section grid-2" aria-labelledby="detailTitle">
         <article class="panel" id="iterationDetail"></article>
         <article class="panel">
@@ -873,27 +1072,29 @@
         </article>
       </section>
 
-      <section class="section" aria-labelledby="logTitle">
-        <div class="section-header">
+      <details class="section advanced-log" aria-labelledby="logTitle">
+        <summary>
           <div>
-            <h2 id="logTitle">完成项查询</h2>
-            <p>按关键词和模块筛选，查看每项技术的目的和落地功能。</p>
+            <h2 id="logTitle">Advanced Log</h2>
+            <p class="hint">按关键词和模块筛选，查看每项技术的目的和落地功能。</p>
           </div>
           <span id="resultCount" class="badge blue"></span>
+        </summary>
+        <div class="advanced-log-body">
+          <div id="emptyState" class="empty-state">没有匹配结果。换一个关键词或模块试试。</div>
+          <table class="log-table" id="logTable">
+            <thead>
+              <tr>
+                <th>模块</th>
+                <th>技术或术语</th>
+                <th>目的</th>
+                <th>实现功能</th>
+              </tr>
+            </thead>
+            <tbody id="logBody"></tbody>
+          </table>
         </div>
-        <div id="emptyState" class="empty-state">没有匹配结果。换一个关键词或模块试试。</div>
-        <table class="log-table" id="logTable">
-          <thead>
-            <tr>
-              <th>模块</th>
-              <th>技术或术语</th>
-              <th>目的</th>
-              <th>实现功能</th>
-            </tr>
-          </thead>
-          <tbody id="logBody"></tbody>
-        </table>
-      </section>
+      </details>
 
       <section class="section" aria-labelledby="archTitle">
         <div class="section-header">
@@ -1163,7 +1364,7 @@
       {
         id: "R5",
         title: "真实界面验证",
-        date: "当前轮次",
+        date: "2026-06-10",
         status: "部分完成",
         summary: "Dashboard 已通过本地 HTTP 提供；NativeSpeakerApp 可启动为进程，但自动截图受 macOS 权限限制。",
         modules: ["Docs", "Workflow", "SwiftUI", "Verification"],
@@ -1192,17 +1393,78 @@
           ["Verification", "screencapture", "尝试生成真实 App 截图", "当前显示会话无法创建截图"],
           ["Verification", "assistive access", "尝试枚举 App 窗口", "System Events 缺少辅助功能权限"]
         ]
+      },
+      {
+        id: "R6",
+        title: "Demo Harness",
+        date: "当前轮次",
+        status: "已落地",
+        summary: "新增无 API Key 的 Demo 启动模式，并把 Dashboard 改成优先展示 Try Now、进度和证据。",
+        modules: ["Harness", "SwiftUI", "AI", "Docs", "Workflow"],
+        commit: "Demo harness and dashboard v2",
+        purpose: "让你能马上体验完整学习闭环，同时让 Dashboard 先回答“现在怎么试”和“进度到哪”。",
+        features: [
+          "支持 NSR_DEMO=1 或 --demo 启动 Demo 模式",
+          "Demo 模式自动 seed 示例英文文章",
+          "Demo 模式使用 PreviewAIClient，不调用真实 OpenAI",
+          "Demo 使用独立 NativeSpeakerReaderDemo 本地存储",
+          "App 工具栏和 Settings 明确标识 Demo 模式",
+          "Dashboard v2 新增 Try Now、体验进度、验证证据，Advanced Log 默认折叠"
+        ],
+        files: [
+          "Sources/NativeSpeakerApp/DemoHarness.swift",
+          "Sources/NativeSpeakerApp/RootView.swift",
+          "Sources/NativeSpeakerApp/ReaderViewModel.swift",
+          "Sources/NativeSpeakerApp/ContentView.swift",
+          "Sources/NativeSpeakerApp/SettingsSheet.swift",
+          "Docs/dashboard.html"
+        ],
+        checks: [
+          "swift build 通过",
+          "swift run NativeSpeakerCoreChecks 通过",
+          "NSR_DEMO=1 swift run NativeSpeakerApp 可启动进程",
+          "Demo Library.json 已 seed 示例文章",
+          "Dashboard Chrome 渲染检查通过"
+        ],
+        log: [
+          ["Harness", "NSR_DEMO", "提供无 API Key 的试用入口", "环境变量 NSR_DEMO=1 启用 Demo 模式"],
+          ["Harness", "demo seed", "打开 App 就有可读材料", "自动创建 Demo: Small Talk That Actually Works"],
+          ["AI", "PreviewAIClient", "试用时不调用真实 OpenAI", "Demo 解释由本地 preview client 生成"],
+          ["Storage", "demo store", "避免污染真实阅读库", "使用 NativeSpeakerReaderDemo 独立目录"],
+          ["SwiftUI", "demo badge", "避免误解当前是否真实调用 API", "工具栏和 Settings 显示 Demo 模式"],
+          ["Docs", "Dashboard v2", "减少流水账感，突出体验路径", "Try Now、Progress、Evidence 置顶，Advanced Log 折叠"]
+        ]
       }
     ];
 
+    const progress = [
+      ["Import", 78, "文本、图片、PDF 导入可用，导入反馈已打磨"],
+      ["Reader", 64, "基础阅读和选区可用，待真实窗口截图确认"],
+      ["Explain", 70, "Demo 解释闭环可体验，真实 API 待验证"],
+      ["History", 68, "历史、收藏、筛选、详情已可用"],
+      ["Storage", 72, "本地 JSON、导入文件清理、损坏备份已完成"],
+      ["Dashboard", 82, "可网页查看，v2 已突出体验入口"],
+      ["Testing", 48, "CoreChecks 可用，XCTest 待完整 Xcode"],
+      ["iOS", 12, "架构保留，尚未建 target"]
+    ];
+
+    const evidence = [
+      ["Demo command", "NSR_DEMO=1 swift run NativeSpeakerApp"],
+      ["Seeded sample", "NativeSpeakerReaderDemo/Library.json 含示例文章"],
+      ["Dashboard URL", "http://127.0.0.1:8765/dashboard.html"],
+      ["Build", "swift build 通过"],
+      ["Core checks", "NativeSpeakerCoreChecks 通过"],
+      ["Git", "每轮已形成独立提交"]
+    ];
+
     const roadmap = [
-      ["手动截图补录", "用 Xcode 启动 macOS App 后，为 Dashboard 补真实 UI 截图。"],
       ["AI 调用验证", "用真实 API Key 手动验证 Responses API 解析和错误提示。"],
+      ["手动截图补录", "用 Xcode 启动 macOS App 后，为 Dashboard 补真实 UI 截图。"],
       ["iOS 与同步规划", "等 macOS 闭环稳定后，再设计 iOS target、Share Extension、SwiftData / CloudKit。"]
     ];
 
     const state = {
-      selectedId: "R5",
+      selectedId: "R6",
       module: "全部",
       query: ""
     };
@@ -1226,7 +1488,9 @@
       emptyState: document.getElementById("emptyState"),
       logTable: document.getElementById("logTable"),
       roadmap: document.getElementById("roadmap"),
-      checksList: document.getElementById("checksList")
+      checksList: document.getElementById("checksList"),
+      progressGrid: document.getElementById("progressGrid"),
+      evidenceGrid: document.getElementById("evidenceGrid")
     };
 
     function textMatch(values) {
@@ -1345,12 +1609,35 @@
       `).join("");
     }
 
+    function renderProgress() {
+      el.progressGrid.innerHTML = progress.map(item => `
+        <div class="progress-item">
+          <strong>${item[0]} · ${item[1]}%</strong>
+          <span>${item[2]}</span>
+          <div class="progress-track" aria-hidden="true">
+            <div class="progress-fill" style="width: ${item[1]}%"></div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderEvidence() {
+      el.evidenceGrid.innerHTML = evidence.map(item => `
+        <div class="evidence-item">
+          <strong>${item[0]}</strong>
+          <span>${item[1]}</span>
+        </div>
+      `).join("");
+    }
+
     function render() {
       renderFilters();
       renderIterations();
       renderDetail();
       renderLog();
       renderRoadmap();
+      renderProgress();
+      renderEvidence();
     }
 
     el.search.addEventListener("input", event => {

@@ -21,13 +21,15 @@ final class ReaderViewModel: ObservableObject {
     private let fileStore: FileStore
     private let ocrService: any OCRService
     private let pdfExtractor: PDFTextExtractor
+    let isDemoMode: Bool
 
     init(
         repository: LocalReadingRepository,
         aiClient: any AIClient = OpenAIResponsesClient(),
         keychain: KeychainStore = KeychainStore(),
         fileStore: FileStore = .applicationSupportStore(),
-        ocrService: any OCRService = VisionOCRService()
+        ocrService: any OCRService = VisionOCRService(),
+        isDemoMode: Bool = false
     ) {
         self.repository = repository
         self.aiClient = aiClient
@@ -35,6 +37,7 @@ final class ReaderViewModel: ObservableObject {
         self.fileStore = fileStore
         self.ocrService = ocrService
         self.pdfExtractor = PDFTextExtractor(ocrService: ocrService)
+        self.isDemoMode = isDemoMode
         self.apiKeyDraft = (try? keychain.read(account: Self.openAIKeyAccount)) ?? ""
         self.selectedDocument = repository.documents.first
     }

@@ -9,9 +9,15 @@ struct SettingsSheet: View {
             Form {
                 Section("OpenAI") {
                     SecureField("API Key", text: $viewModel.apiKeyDraft)
+                        .disabled(viewModel.isDemoMode)
                     Text("The key is stored in Keychain on this device.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    if viewModel.isDemoMode {
+                        Text("Demo mode uses preview explanations and does not call OpenAI.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
 
                 Section("Privacy") {
@@ -32,6 +38,7 @@ struct SettingsSheet: View {
                         viewModel.saveAPIKey()
                         dismiss()
                     }
+                    .disabled(viewModel.isDemoMode)
                 }
             }
         }

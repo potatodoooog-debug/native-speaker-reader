@@ -19,6 +19,12 @@ struct ContentView: View {
         }
         .navigationTitle("Native Speaker Reader")
         .toolbar {
+            if viewModel.isDemoMode {
+                ToolbarItem {
+                    Label("Demo", systemImage: "play.circle")
+                        .foregroundStyle(.secondary)
+                }
+            }
             ToolbarItemGroup {
                 Button {
                     showingTextImport = true
