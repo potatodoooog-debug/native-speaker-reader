@@ -811,7 +811,7 @@
     </div>
     <div class="status-line">
       <span class="status-dot" aria-hidden="true"></span>
-      <span>当前轮次：R3 导入流程打磨</span>
+      <span>当前轮次：R4 Explain 面板升级</span>
     </div>
   </header>
 
@@ -861,7 +861,7 @@
         <div class="metric"><span>Git</span><strong>已初始化</strong></div>
         <div class="metric"><span>Build</span><strong>通过</strong></div>
         <div class="metric"><span>Checks</span><strong>通过</strong></div>
-        <div class="metric"><span>下一轮</span><strong>解释面板</strong></div>
+        <div class="metric"><span>下一轮</span><strong>真实截图</strong></div>
       </section>
 
       <section class="section grid-2" aria-labelledby="detailTitle">
@@ -1085,7 +1085,7 @@
       {
         id: "R3",
         title: "导入流程打磨",
-        date: "当前轮次",
+        date: "2026-06-10",
         status: "已落地",
         summary: "导入前能看字数和建议标题，导入后能看到文档规模，空 OCR/PDF 有明确错误。",
         modules: ["Import", "SwiftUI", "Storage", "Checks", "Docs"],
@@ -1122,18 +1122,54 @@
           ["SwiftUI", "document metadata", "导入后在 Library 和 Reader 快速识别内容规模", "文档行和阅读标题栏展示 word count"],
           ["Checks", "text import checks", "防止统计和标题建议回归", "NativeSpeakerCoreChecks 新增 TextMetrics 和 title checks"]
         ]
+      },
+      {
+        id: "R4",
+        title: "Explain 面板升级",
+        date: "当前轮次",
+        status: "已落地",
+        summary: "解释区增加空状态、内联错误重试、历史筛选和历史详情，收藏筛选刷新更及时。",
+        modules: ["Explain", "SwiftUI", "History", "Storage", "Docs"],
+        commit: "Explain panel upgrade",
+        purpose: "把解释面板从单次查询入口升级为可复盘的学习侧栏，让失败、收藏和历史回看都有明确操作。",
+        features: [
+          "无选区时显示明确空状态",
+          "解释失败时在面板内显示错误并提供 Retry",
+          "历史支持 All / Favorites 分段筛选",
+          "可按当前文档过滤历史",
+          "点击历史行查看完整解释详情",
+          "收藏切换会主动通知 SwiftUI 刷新"
+        ],
+        files: [
+          "Sources/NativeSpeakerApp/ExplanationPanel.swift",
+          "Sources/NativeSpeakerApp/ReaderViewModel.swift",
+          "Sources/NativeSpeakerCore/ReadingRepository.swift",
+          "Docs/dashboard.html"
+        ],
+        checks: [
+          "swift build 通过",
+          "swift run NativeSpeakerCoreChecks 通过",
+          "Dashboard Chrome 渲染检查通过，移动端无横向溢出"
+        ],
+        log: [
+          ["Explain", "inline error state", "解释失败不打断阅读流", "面板内显示错误并保留 Retry 操作"],
+          ["Explain", "retryExplanation", "同一选区失败后可快速重试", "ReaderViewModel 暴露 retryExplanation"],
+          ["History", "segmented filter", "收藏复习入口更快", "History 支持 All / Favorites 切换"],
+          ["History", "document filter", "只看当前文档的解释记录", "This Document toggle 过滤 documentID"],
+          ["History", "detail view", "历史不只是摘要，能回看完整解释", "点击历史行展示中文精讲、语法、场景、重点表达"],
+          ["Storage", "objectWillChange", "收藏切换后 UI 立即刷新", "toggleFavorite 主动发送刷新通知"]
+        ]
       }
     ];
 
     const roadmap = [
-      ["Explain 面板升级", "空状态、失败重试、历史详情、收藏筛选、按文档筛选。"],
       ["真实截图记录", "用 Xcode 启动 macOS App 后，为 Dashboard 补真实 UI 截图。"],
       ["AI 调用验证", "用真实 API Key 手动验证 Responses API 解析和错误提示。"],
       ["iOS 与同步规划", "等 macOS 闭环稳定后，再设计 iOS target、Share Extension、SwiftData / CloudKit。"]
     ];
 
     const state = {
-      selectedId: "R3",
+      selectedId: "R4",
       module: "全部",
       query: ""
     };

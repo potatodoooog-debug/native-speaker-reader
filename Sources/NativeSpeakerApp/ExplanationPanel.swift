@@ -3,6 +3,9 @@ import SwiftUI
 
 struct ExplanationPanel: View {
     @ObservedObject var viewModel: ReaderViewModel
+    @State private var historyFilter: HistoryFilter = .all
+    @State private var showCurrentDocumentOnly = false
+    @State private var selectedHistoryItemID: UUID?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -12,8 +15,11 @@ struct ExplanationPanel: View {
                 VStack(alignment: .leading, spacing: 18) {
                     selectionCard
                     explainButton
+                    inlineError
                     if let explanation = viewModel.explanation {
                         ExplanationResultView(result: explanation)
+                    } else if !hasSelection {
+                        waitingState
                     }
                     historyView
                 }
@@ -37,15 +43,29 @@ struct ExplanationPanel: View {
 
     private var selectionCard: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Selected")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Text(viewModel.selectedText.isEmpty ? "Select text in the reader." : viewModel.selectedText)
-                .font(.body)
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            if hasSelection {
+                Text("Selected")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Text(viewModel.selectedText)
+                    .font(.body)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if !viewModel.surroundingContext.isEmpty {
+                    Text("Context ready · \(TextMetrics.analyze(viewModel.surroundingContext).formattedSummary)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            } else {
+                Label("No Selection", systemImage: "cursorarrow.click")
+                    .font(.headline)
+                Text("Select text in the reader to prepare an explanation.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
         }
         .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(.background)
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .overlay {
@@ -58,22 +78,153 @@ struct ExplanationPanel: View {
         Button {
             viewModel.explainSelection()
         } label: {
-            Label("Explain Selection", systemImage: "text.magnifyingglass")
-                .frame(maxWidth: .infinity)
+            HStack {
+                if viewModel.isExplaining {
+                    ProgressView()
+                        .controlSize(.small)
+                }
+                Label(viewModel.isExplaining ? "Explaining..." : "Explain Selection", systemImage: "text.magnifyingglass")
+                    .frame(maxWidth: .infinity)
+            }
         }
         .buttonStyle(.borderedProminent)
-        .disabled(viewModel.selectedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || viewModel.isExplaining)
+        .disabled(!hasSelection || viewModel.isExplaining)
+    }
+
+    @ViewBuilder
+    private var inlineError: some View {
+        if let message = viewModel.explanationErrorMessage {
+            VStack(alignment: .leading, spacing: 10) {
+                Label("Explanation Failed", systemImage: "exclamationmark.triangle")
+                    .font(.headline)
+                Text(message)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+                Button {
+                    viewModel.retryExplanation()
+                } label: {
+                    Label("Retry", systemImage: "arrow.clockwise")
+                }
+                .disabled(!hasSelection || viewModel.isExplaining)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.background)
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .overlay {
+                RoundedRectangle(cornerRadius: 8)
+                    .stroke(.orange.opacity(0.45))
+            }
+        }
+    }
+
+    private var waitingState: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Ready")
+                .font(.headline)
+            Text("Explanation results will appear here after a selection is sent.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 4)
     }
 
     private var historyView: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("History")
-                .font(.headline)
-            ForEach(viewModel.repository.history.prefix(20)) { item in
-                HistoryRow(item: item) {
-                    viewModel.toggleFavorite(item)
+        VStack(alignment: .leading, spacing: 12) {
+            historyHeader
+            historyControls
+            if let selectedHistoryItem {
+                HistoryDetailView(item: selectedHistoryItem) {
+                    viewModel.toggleFavorite(selectedHistoryItem)
                 }
             }
+            if filteredHistory.isEmpty {
+                ContentUnavailableView(
+                    "No Matching History",
+                    systemImage: "clock.arrow.circlepath",
+                    description: Text("Saved explanations will appear here.")
+                )
+                .frame(maxWidth: .infinity)
+            } else {
+                ForEach(Array(filteredHistory.prefix(30))) { item in
+                    HistoryRow(
+                        item: item,
+                        isSelected: selectedHistoryItemID == item.id,
+                        onSelect: {
+                            selectedHistoryItemID = item.id
+                        },
+                        onFavorite: {
+                            viewModel.toggleFavorite(item)
+                        }
+                    )
+                }
+            }
+        }
+    }
+
+    private var historyHeader: some View {
+        HStack {
+            Text("History")
+                .font(.headline)
+            Spacer()
+            Text("\(filteredHistory.count)")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private var historyControls: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Picker("History Filter", selection: $historyFilter) {
+                ForEach(HistoryFilter.allCases) { filter in
+                    Text(filter.title).tag(filter)
+                }
+            }
+            .pickerStyle(.segmented)
+
+            if viewModel.selectedDocument != nil {
+                Toggle("This Document", isOn: $showCurrentDocumentOnly)
+                    .font(.caption)
+                    .toggleStyle(.switch)
+            }
+        }
+    }
+
+    private var filteredHistory: [LookupHistoryItem] {
+        viewModel.repository.history.filter { item in
+            let favoriteMatch = historyFilter == .all || item.isFavorite
+            let documentMatch = !showCurrentDocumentOnly || item.documentID == viewModel.selectedDocument?.id
+            return favoriteMatch && documentMatch
+        }
+    }
+
+    private var selectedHistoryItem: LookupHistoryItem? {
+        guard let selectedHistoryItemID else {
+            return nil
+        }
+        return filteredHistory.first { $0.id == selectedHistoryItemID }
+    }
+
+    private var hasSelection: Bool {
+        !viewModel.selectedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+}
+
+private enum HistoryFilter: String, CaseIterable, Identifiable {
+    case all
+    case favorites
+
+    var id: String {
+        rawValue
+    }
+
+    var title: String {
+        switch self {
+        case .all:
+            "All"
+        case .favorites:
+            "Favorites"
         }
     }
 }
@@ -107,16 +258,62 @@ private struct ExplanationSection: View {
     }
 }
 
+private struct HistoryDetailView: View {
+    let item: LookupHistoryItem
+    let onFavorite: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("History Detail")
+                        .font(.headline)
+                    Text(item.createdAt.formatted(date: .abbreviated, time: .shortened))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button(action: onFavorite) {
+                    Label(item.isFavorite ? "Favorited" : "Favorite", systemImage: item.isFavorite ? "star.fill" : "star")
+                }
+                .buttonStyle(.bordered)
+            }
+
+            ExplanationSection(title: "Selected", text: item.selectedText)
+            ExplanationSection(title: "中文精讲", text: item.explanationSummary)
+            ExplanationSection(title: "语法解析", text: item.grammarNotes)
+            ExplanationSection(title: "使用场景", text: item.usageScenarios)
+            ExplanationSection(title: "重点表达", text: item.keyPhrases)
+            ExplanationSection(title: "自然表达提示", text: item.naturalExpressionNotes)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.background)
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .overlay {
+            RoundedRectangle(cornerRadius: 8)
+                .stroke(.quaternary)
+        }
+    }
+}
+
 private struct HistoryRow: View {
     let item: LookupHistoryItem
+    let isSelected: Bool
+    let onSelect: () -> Void
     let onFavorite: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .top) {
-                Text(item.selectedText)
-                    .font(.callout)
-                    .lineLimit(3)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(item.selectedText)
+                        .font(.callout)
+                        .lineLimit(3)
+                    Text(item.createdAt.formatted(date: .abbreviated, time: .shortened))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
                 Spacer()
                 Button(action: onFavorite) {
                     Image(systemName: item.isFavorite ? "star.fill" : "star")
@@ -129,11 +326,14 @@ private struct HistoryRow: View {
                 .lineLimit(3)
         }
         .padding(10)
-        .background(.background)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(isSelected ? Color.accentColor.opacity(0.08) : Color.clear)
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .overlay {
             RoundedRectangle(cornerRadius: 8)
-                .stroke(.quaternary)
+                .stroke(isSelected ? Color.accentColor.opacity(0.55) : Color.secondary.opacity(0.18))
         }
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onSelect)
     }
 }

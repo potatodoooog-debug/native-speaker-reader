@@ -8,6 +8,7 @@ final class ReaderViewModel: ObservableObject {
     @Published var selectedText = ""
     @Published var surroundingContext = ""
     @Published var explanation: ExplanationResult?
+    @Published var explanationErrorMessage: String?
     @Published var isExplaining = false
     @Published var statusMessage: String?
     @Published var errorMessage: String?
@@ -95,12 +96,17 @@ final class ReaderViewModel: ObservableObject {
     func updateSelection(text: String, context: String) {
         selectedText = text
         surroundingContext = context
+        explanationErrorMessage = nil
     }
 
     func explainSelection() {
         Task {
             await explainSelectionAsync()
         }
+    }
+
+    func retryExplanation() {
+        explainSelection()
     }
 
     func toggleFavorite(_ item: LookupHistoryItem) {
@@ -169,11 +175,12 @@ final class ReaderViewModel: ObservableObject {
     private func explainSelectionAsync() async {
         let trimmed = selectedText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
-            errorMessage = "Please select text in the reader first."
+            explanationErrorMessage = "Please select text in the reader first."
             return
         }
 
         isExplaining = true
+        explanationErrorMessage = nil
         defer { isExplaining = false }
 
         do {
@@ -188,7 +195,7 @@ final class ReaderViewModel: ObservableObject {
             _ = try repository.recordLookup(document: selectedDocument, request: request, result: result)
             statusMessage = "Explanation saved to history."
         } catch {
-            errorMessage = error.localizedDescription
+            explanationErrorMessage = error.localizedDescription
         }
     }
 
@@ -207,6 +214,7 @@ final class ReaderViewModel: ObservableObject {
         selectedText = ""
         surroundingContext = ""
         explanation = nil
+        explanationErrorMessage = nil
     }
 
     private static let openAIKeyAccount = "openai-api-key"

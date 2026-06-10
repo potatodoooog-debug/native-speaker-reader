@@ -72,6 +72,7 @@ public final class LocalReadingRepository: ObservableObject, ReadingRepository {
         guard let index = history.firstIndex(where: { $0.id == item.id }) else {
             return
         }
+        objectWillChange.send()
         history[index].isFavorite.toggle()
         try saveToDisk()
     }
