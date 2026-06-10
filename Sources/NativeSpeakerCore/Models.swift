@@ -48,6 +48,10 @@ public final class ReadingDocument: Codable, Identifiable, Hashable {
         DocumentKind(rawValue: kindRawValue) ?? .text
     }
 
+    public var textMetrics: TextMetrics {
+        TextMetrics.analyze(textContent)
+    }
+
     public static func == (lhs: ReadingDocument, rhs: ReadingDocument) -> Bool {
         lhs.id == rhs.id
     }

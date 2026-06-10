@@ -66,9 +66,14 @@ final class ReaderViewModel: ObservableObject {
 
     func addTextDocument(title: String, text: String) {
         do {
-            let document = try repository.addTextDocument(title: title, text: text)
+            let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+            let document = try repository.addTextDocument(
+                title: trimmedTitle.isEmpty ? ReadingTextTitle.suggestedTitle(from: text) : trimmedTitle,
+                text: text
+            )
             selectedDocument = document
             clearSelection()
+            statusMessage = "Imported \(document.title) · \(document.textMetrics.formattedSummary)."
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -142,15 +147,20 @@ final class ReaderViewModel: ObservableObject {
                 text = try await pdfExtractor.extractText(from: url)
             }
 
+            let readableText = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !readableText.isEmpty else {
+                throw ImportFlowError.noReadableText(kind: kind, fileName: url.lastPathComponent)
+            }
+
             let document = try repository.addImportedDocument(
                 title: url.deletingPathExtension().lastPathComponent,
                 kind: kind,
-                text: text,
+                text: readableText,
                 originalURL: url
             )
             selectedDocument = document
             clearSelection()
-            statusMessage = "Imported \(document.title)."
+            statusMessage = "Imported \(document.title) · \(document.textMetrics.formattedSummary)."
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -200,4 +210,22 @@ final class ReaderViewModel: ObservableObject {
     }
 
     private static let openAIKeyAccount = "openai-api-key"
+}
+
+private enum ImportFlowError: LocalizedError {
+    case noReadableText(kind: DocumentKind, fileName: String)
+
+    var errorDescription: String? {
+        switch self {
+        case .noReadableText(let kind, let fileName):
+            switch kind {
+            case .text:
+                "No readable text was found in \(fileName)."
+            case .image:
+                "No English text was recognized in \(fileName). Try a clearer screenshot or crop."
+            case .pdf:
+                "No readable text was found in \(fileName). Try a PDF with selectable text or a clearer scan."
+            }
+        }
+    }
 }

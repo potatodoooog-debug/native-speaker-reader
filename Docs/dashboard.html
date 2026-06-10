@@ -811,7 +811,7 @@
     </div>
     <div class="status-line">
       <span class="status-dot" aria-hidden="true"></span>
-      <span>当前轮次：R2 项目驾驶舱</span>
+      <span>当前轮次：R3 导入流程打磨</span>
     </div>
   </header>
 
@@ -861,7 +861,7 @@
         <div class="metric"><span>Git</span><strong>已初始化</strong></div>
         <div class="metric"><span>Build</span><strong>通过</strong></div>
         <div class="metric"><span>Checks</span><strong>通过</strong></div>
-        <div class="metric"><span>下一轮</span><strong>导入流程</strong></div>
+        <div class="metric"><span>下一轮</span><strong>解释面板</strong></div>
       </section>
 
       <section class="section grid-2" aria-labelledby="detailTitle">
@@ -1054,8 +1054,8 @@
       {
         id: "R2",
         title: "项目驾驶舱",
-        date: "当前轮次",
-        status: "进行中",
+        date: "2026-06-10",
+        status: "已落地",
         summary: "新增本地可视化 Dashboard，用来查询每轮技术目的、实现功能、文件和验证结果。",
         modules: ["Docs", "Frontend", "Workflow"],
         commit: "Add project dashboard",
@@ -1072,19 +1072,60 @@
           "README.md"
         ],
         checks: [
-          "待运行浏览器渲染检查",
-          "待提交本轮 Dashboard 改动"
+          "swift build 通过",
+          "swift run NativeSpeakerCoreChecks 通过",
+          "Chrome 渲染检查通过，移动端无横向溢出"
         ],
         log: [
           ["Docs", "single-file dashboard", "无需后端即可查看项目进展", "Docs/dashboard.html 可本地打开"],
           ["Frontend", "query filters", "快速定位某个模块或技术", "搜索框和模块 chip 联动查询完成项"],
           ["Workflow", "iteration log", "每轮结束都有固定记录格式", "轮次、目的、功能、文件、验证结果集中展示"]
         ]
+      },
+      {
+        id: "R3",
+        title: "导入流程打磨",
+        date: "当前轮次",
+        status: "已落地",
+        summary: "导入前能看字数和建议标题，导入后能看到文档规模，空 OCR/PDF 有明确错误。",
+        modules: ["Import", "SwiftUI", "Storage", "Checks", "Docs"],
+        commit: "Import flow polish",
+        purpose: "让用户在导入前知道内容规模，导入后知道是否成功，并在无可读文本时得到可行动的提示。",
+        features: [
+          "粘贴导入界面实时显示 words / characters",
+          "标题为空时根据首个有效文本行生成建议标题",
+          "文件导入成功消息包含文档标题和文本统计",
+          "图片 OCR、PDF、文本文件提取为空时直接提示原因",
+          "Library 和 Reader 标题栏展示文档字数",
+          "CoreChecks 覆盖文本统计和建议标题"
+        ],
+        files: [
+          "Sources/NativeSpeakerCore/TextMetrics.swift",
+          "Sources/NativeSpeakerCore/Models.swift",
+          "Sources/NativeSpeakerApp/ImportTextSheet.swift",
+          "Sources/NativeSpeakerApp/ReaderViewModel.swift",
+          "Sources/NativeSpeakerApp/LibrarySidebar.swift",
+          "Sources/NativeSpeakerApp/ReaderPane.swift",
+          "Sources/NativeSpeakerCoreChecks/main.swift",
+          "Docs/dashboard.html"
+        ],
+        checks: [
+          "swift build 通过",
+          "swift run NativeSpeakerCoreChecks 通过",
+          "Dashboard Chrome 渲染检查通过，移动端无横向溢出"
+        ],
+        log: [
+          ["Import", "TextMetrics", "导入前后给出内容规模反馈", "统计 wordCount、characterCount 并格式化展示"],
+          ["Import", "suggested title", "减少空标题文档，让文档库更可扫读", "从首个有效文本行生成标题"],
+          ["Import", "empty extraction guard", "OCR/PDF 没识别到文字时不创建空文档", "按文本、图片、PDF 给出不同错误提示"],
+          ["SwiftUI", "import summary", "粘贴导入时即时反馈输入规模", "ImportTextSheet 显示字数、字符数、建议标题"],
+          ["SwiftUI", "document metadata", "导入后在 Library 和 Reader 快速识别内容规模", "文档行和阅读标题栏展示 word count"],
+          ["Checks", "text import checks", "防止统计和标题建议回归", "NativeSpeakerCoreChecks 新增 TextMetrics 和 title checks"]
+        ]
       }
     ];
 
     const roadmap = [
-      ["导入流程打磨", "导入成功状态、OCR/PDF 空文本提示、标题自动生成、字数统计。"],
       ["Explain 面板升级", "空状态、失败重试、历史详情、收藏筛选、按文档筛选。"],
       ["真实截图记录", "用 Xcode 启动 macOS App 后，为 Dashboard 补真实 UI 截图。"],
       ["AI 调用验证", "用真实 API Key 手动验证 Responses API 解析和错误提示。"],
@@ -1092,7 +1133,7 @@
     ];
 
     const state = {
-      selectedId: "R2",
+      selectedId: "R3",
       module: "全部",
       query: ""
     };

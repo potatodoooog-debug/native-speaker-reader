@@ -52,9 +52,10 @@ private struct DocumentRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(document.title)
                     .lineLimit(1)
-                Text(document.kind.displayName)
+                Text("\(document.kind.displayName) · \(document.textMetrics.wordCount) words")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
         }
         .padding(.vertical, 3)

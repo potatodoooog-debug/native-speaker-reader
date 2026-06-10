@@ -49,9 +49,10 @@ private struct ReaderHeader: View {
                 Text(document.title)
                     .font(.headline)
                     .lineLimit(1)
-                Text("\(document.kind.displayName) · \(document.createdAt.formatted(date: .abbreviated, time: .shortened))")
+                Text("\(document.kind.displayName) · \(document.textMetrics.formattedSummary) · \(document.createdAt.formatted(date: .abbreviated, time: .shortened))")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
 
             Spacer()

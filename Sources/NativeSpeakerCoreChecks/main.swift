@@ -7,6 +7,8 @@ struct NativeSpeakerCoreChecks {
     static func main() async throws {
         try lookupRequestKeepsSelectionAndContextSeparate()
         try explanationResultIsCodable()
+        try textMetricsCountsWordsAndCharacters()
+        try suggestedTitleUsesFirstMeaningfulLine()
         try await previewClientReturnsStructuredExplanation()
         try fileStoreCopiesIntoImportsDirectory()
         try textDocumentPersistsAcrossRepositoryInstances()
@@ -39,6 +41,19 @@ struct NativeSpeakerCoreChecks {
         let data = try JSONEncoder().encode(result)
         let decoded = try JSONDecoder().decode(ExplanationResult.self, from: data)
         try check(decoded == result, "ExplanationResult failed Codable round trip.")
+    }
+
+    private static func textMetricsCountsWordsAndCharacters() throws {
+        let metrics = TextMetrics.analyze("  I'm down for it.  ")
+
+        try check(metrics.wordCount == 4, "TextMetrics counted \(metrics.wordCount) words, expected 4.")
+        try check(metrics.characterCount == 16, "TextMetrics counted \(metrics.characterCount) characters, expected 16.")
+    }
+
+    private static func suggestedTitleUsesFirstMeaningfulLine() throws {
+        let title = ReadingTextTitle.suggestedTitle(from: "\n\n  The first useful line has the title.  \nSecond line.")
+
+        try check(title == "The first useful line has the title.", "Suggested title was \(title).")
     }
 
     private static func previewClientReturnsStructuredExplanation() async throws {
