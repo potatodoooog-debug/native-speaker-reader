@@ -78,3 +78,7 @@ public struct KeychainStore: Sendable {
         ]
     }
 }
+
+public enum NativeSpeakerKeychainAccount {
+    public static let openAIAPIKey = "openai-api-key"
+}

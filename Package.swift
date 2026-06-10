@@ -11,7 +11,8 @@ let package = Package(
     products: [
         .library(name: "NativeSpeakerCore", targets: ["NativeSpeakerCore"]),
         .executable(name: "NativeSpeakerApp", targets: ["NativeSpeakerApp"]),
-        .executable(name: "NativeSpeakerCoreChecks", targets: ["NativeSpeakerCoreChecks"])
+        .executable(name: "NativeSpeakerCoreChecks", targets: ["NativeSpeakerCoreChecks"]),
+        .executable(name: "NativeSpeakerAIValidation", targets: ["NativeSpeakerAIValidation"])
     ],
     targets: [
         .target(
@@ -29,6 +30,10 @@ let package = Package(
         ),
         .executableTarget(
             name: "NativeSpeakerCoreChecks",
+            dependencies: ["NativeSpeakerCore"]
+        ),
+        .executableTarget(
+            name: "NativeSpeakerAIValidation",
             dependencies: ["NativeSpeakerCore"]
         )
     ]

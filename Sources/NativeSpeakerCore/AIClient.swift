@@ -67,23 +67,7 @@ public struct OpenAIResponsesClient: AIClient {
             throw AIClientError.requestFailed(httpResponse.statusCode, message)
         }
 
-        let decoded = try JSONDecoder().decode(OpenAIResponsesResponse.self, from: data)
-        guard let text = decoded.outputText.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty else {
-            throw AIClientError.invalidResponse
-        }
-
-        if let jsonData = text.data(using: .utf8),
-           let parsed = try? JSONDecoder().decode(ExplanationResult.self, from: jsonData) {
-            return parsed
-        }
-
-        return ExplanationResult(
-            chineseExplanation: text,
-            grammarAnalysis: "AI returned prose instead of structured JSON.",
-            usageScenarios: [],
-            keyPhrases: [],
-            naturalExpressionNotes: ""
-        )
+        return try ExplanationResultParser.parseResponsesData(data)
     }
 
     private func prompt(for request: LookupRequest) -> String {
@@ -135,29 +119,4 @@ public struct PreviewAIClient: AIClient {
 private struct OpenAIResponsesRequest: Encodable {
     let model: String
     let input: String
-}
-
-private struct OpenAIResponsesResponse: Decodable {
-    let output: [OutputItem]?
-
-    var outputText: String {
-        output?
-            .flatMap { $0.content ?? [] }
-            .compactMap(\.text)
-            .joined(separator: "\n") ?? ""
-    }
-
-    struct OutputItem: Decodable {
-        let content: [ContentItem]?
-    }
-
-    struct ContentItem: Decodable {
-        let text: String?
-    }
-}
-
-private extension String {
-    var nilIfEmpty: String? {
-        isEmpty ? nil : self
-    }
 }

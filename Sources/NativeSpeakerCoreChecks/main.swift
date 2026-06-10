@@ -9,6 +9,10 @@ struct NativeSpeakerCoreChecks {
         try explanationResultIsCodable()
         try textMetricsCountsWordsAndCharacters()
         try suggestedTitleUsesFirstMeaningfulLine()
+        try responsesParserReadsTopLevelOutputText()
+        try responsesParserReadsNestedContentText()
+        try generatedTextParserExtractsFencedJSON()
+        try generatedTextParserFallsBackToProse()
         try await previewClientReturnsStructuredExplanation()
         try fileStoreCopiesIntoImportsDirectory()
         try textDocumentPersistsAcrossRepositoryInstances()
@@ -54,6 +58,65 @@ struct NativeSpeakerCoreChecks {
         let title = ReadingTextTitle.suggestedTitle(from: "\n\n  The first useful line has the title.  \nSecond line.")
 
         try check(title == "The first useful line has the title.", "Suggested title was \(title).")
+    }
+
+    private static func responsesParserReadsTopLevelOutputText() throws {
+        let data = """
+        {
+          "output_text": "{\\"chineseExplanation\\":\\"这里表示可以接受。\\",\\"grammarAnalysis\\":\\"be fine with 表示接受或不反对。\\",\\"usageScenarios\\":[\\"协商安排\\"],\\"keyPhrases\\":[\\"be fine with\\"],\\"naturalExpressionNotes\\":\\"语气温和。\\"}"
+        }
+        """.data(using: .utf8)!
+
+        let result = try ExplanationResultParser.parseResponsesData(data)
+
+        try check(result.keyPhrases == ["be fine with"], "Top-level output_text was not parsed.")
+    }
+
+    private static func responsesParserReadsNestedContentText() throws {
+        let data = """
+        {
+          "output": [
+            {
+              "type": "message",
+              "content": [
+                {
+                  "type": "output_text",
+                  "text": "{\\"chineseExplanation\\":\\"表示不用担心。\\",\\"grammarAnalysis\\":\\"No worries 是固定口语表达。\\",\\"usageScenarios\\":[\\"回应道歉\\"],\\"keyPhrases\\":[\\"No worries\\"],\\"naturalExpressionNotes\\":\\"自然、轻松。\\"}"
+                }
+              ]
+            }
+          ]
+        }
+        """.data(using: .utf8)!
+
+        let result = try ExplanationResultParser.parseResponsesData(data)
+
+        try check(result.chineseExplanation == "表示不用担心。", "Nested content text was not parsed.")
+    }
+
+    private static func generatedTextParserExtractsFencedJSON() throws {
+        let result = try ExplanationResultParser.parseGeneratedText(
+            """
+            ```json
+            {
+              "chineseExplanation": "表示愿意参加。",
+              "grammarAnalysis": "be down for 是口语表达。",
+              "usageScenarios": ["朋友邀约"],
+              "keyPhrases": ["be down for"],
+              "naturalExpressionNotes": "口语、轻松。"
+            }
+            ```
+            """
+        )
+
+        try check(result.keyPhrases == ["be down for"], "Fenced JSON was not parsed.")
+    }
+
+    private static func generatedTextParserFallsBackToProse() throws {
+        let result = try ExplanationResultParser.parseGeneratedText("This is a plain explanation.")
+
+        try check(result.chineseExplanation == "This is a plain explanation.", "Prose fallback changed explanation text.")
+        try check(result.grammarAnalysis.contains("prose"), "Prose fallback did not mark grammar analysis.")
     }
 
     private static func previewClientReturnsStructuredExplanation() async throws {

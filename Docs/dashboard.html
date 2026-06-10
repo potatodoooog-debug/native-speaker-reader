@@ -976,7 +976,7 @@
     </div>
     <div class="status-line">
       <span class="status-dot" aria-hidden="true"></span>
-      <span>当前轮次：R6 Demo Harness</span>
+      <span>当前轮次：R7 AI Validation</span>
     </div>
   </header>
 
@@ -1397,7 +1397,7 @@
       {
         id: "R6",
         title: "Demo Harness",
-        date: "当前轮次",
+        date: "2026-06-10",
         status: "已落地",
         summary: "新增无 API Key 的 Demo 启动模式，并把 Dashboard 改成优先展示 Try Now、进度和证据。",
         modules: ["Harness", "SwiftUI", "AI", "Docs", "Workflow"],
@@ -1434,17 +1434,58 @@
           ["SwiftUI", "demo badge", "避免误解当前是否真实调用 API", "工具栏和 Settings 显示 Demo 模式"],
           ["Docs", "Dashboard v2", "减少流水账感，突出体验路径", "Try Now、Progress、Evidence 置顶，Advanced Log 折叠"]
         ]
+      },
+      {
+        id: "R7",
+        title: "AI Validation",
+        date: "当前轮次",
+        status: "已落地",
+        summary: "增强 Responses API 返回解析，新增不会泄露 API Key 的 live validation harness。",
+        modules: ["AI", "Harness", "Checks", "Docs", "Security"],
+        commit: "AI validation harness",
+        purpose: "在不泄露密钥的前提下，为真实 OpenAI 调用建立可重复验证入口，并提升结构化解释解析稳定性。",
+        features: [
+          "Responses 解析支持 output_text 和 output[].content[].text",
+          "支持 fenced JSON 和正文中提取 JSON object",
+          "非 JSON 返回会保留 prose fallback",
+          "新增 NativeSpeakerAIValidation 可执行 harness",
+          "验证 harness 优先读取 OPENAI_API_KEY，其次读取 Keychain",
+          "没有 Key 时安全跳过 live call，不打印 Key"
+        ],
+        files: [
+          "Sources/NativeSpeakerCore/ExplanationResultParser.swift",
+          "Sources/NativeSpeakerCore/AIClient.swift",
+          "Sources/NativeSpeakerCore/KeychainStore.swift",
+          "Sources/NativeSpeakerAIValidation/main.swift",
+          "Sources/NativeSpeakerCoreChecks/main.swift",
+          "Package.swift",
+          "README.md",
+          "Docs/dashboard.html"
+        ],
+        checks: [
+          "swift build 通过",
+          "swift run NativeSpeakerCoreChecks 通过",
+          "swift run NativeSpeakerAIValidation 无 Key 时安全跳过",
+          "Dashboard Chrome 渲染检查通过，移动端无横向溢出"
+        ],
+        log: [
+          ["AI", "ExplanationResultParser", "隔离 Responses 返回解析逻辑", "支持 output_text、nested content、fenced JSON、prose fallback"],
+          ["AI", "parser checks", "防止返回结构变化造成回归", "CoreChecks 覆盖四种解析路径"],
+          ["Harness", "NativeSpeakerAIValidation", "建立真实 API 验证入口", "有 Key 时 live call，无 Key 时安全跳过"],
+          ["Security", "Keychain account constant", "App 和 harness 共享 Keychain account", "NativeSpeakerKeychainAccount.openAIAPIKey"],
+          ["Docs", "AI validation docs", "说明如何运行验证且不打印密钥", "README 增加 AI Validation 章节"]
+        ]
       }
     ];
 
     const progress = [
       ["Import", 78, "文本、图片、PDF 导入可用，导入反馈已打磨"],
       ["Reader", 64, "基础阅读和选区可用，待真实窗口截图确认"],
-      ["Explain", 70, "Demo 解释闭环可体验，真实 API 待验证"],
+      ["Explain", 74, "Demo 解释闭环可体验，真实 API harness 已就绪"],
       ["History", 68, "历史、收藏、筛选、详情已可用"],
       ["Storage", 72, "本地 JSON、导入文件清理、损坏备份已完成"],
       ["Dashboard", 82, "可网页查看，v2 已突出体验入口"],
-      ["Testing", 48, "CoreChecks 可用，XCTest 待完整 Xcode"],
+      ["Testing", 56, "CoreChecks 和 AI validation harness 可用"],
       ["iOS", 12, "架构保留，尚未建 target"]
     ];
 
@@ -1454,17 +1495,18 @@
       ["Dashboard URL", "http://127.0.0.1:8765/dashboard.html"],
       ["Build", "swift build 通过"],
       ["Core checks", "NativeSpeakerCoreChecks 通过"],
+      ["AI validation", "无 Key 时安全跳过 live call"],
       ["Git", "每轮已形成独立提交"]
     ];
 
     const roadmap = [
-      ["AI 调用验证", "用真实 API Key 手动验证 Responses API 解析和错误提示。"],
+      ["真实 API 调用", "在 App Settings 保存 Key 后运行 NativeSpeakerAIValidation 做 live check。"],
       ["手动截图补录", "用 Xcode 启动 macOS App 后，为 Dashboard 补真实 UI 截图。"],
       ["iOS 与同步规划", "等 macOS 闭环稳定后，再设计 iOS target、Share Extension、SwiftData / CloudKit。"]
     ];
 
     const state = {
-      selectedId: "R6",
+      selectedId: "R7",
       module: "全部",
       query: ""
     };

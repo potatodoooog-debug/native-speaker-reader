@@ -38,7 +38,7 @@ final class ReaderViewModel: ObservableObject {
         self.ocrService = ocrService
         self.pdfExtractor = PDFTextExtractor(ocrService: ocrService)
         self.isDemoMode = isDemoMode
-        self.apiKeyDraft = (try? keychain.read(account: Self.openAIKeyAccount)) ?? ""
+        self.apiKeyDraft = (try? keychain.read(account: NativeSpeakerKeychainAccount.openAIAPIKey)) ?? ""
         self.selectedDocument = repository.documents.first
     }
 
@@ -57,10 +57,10 @@ final class ReaderViewModel: ObservableObject {
         do {
             let trimmed = apiKeyDraft.trimmingCharacters(in: .whitespacesAndNewlines)
             if trimmed.isEmpty {
-                try keychain.delete(account: Self.openAIKeyAccount)
+                try keychain.delete(account: NativeSpeakerKeychainAccount.openAIAPIKey)
                 statusMessage = "API key removed."
             } else {
-                try keychain.save(trimmed, account: Self.openAIKeyAccount)
+                try keychain.save(trimmed, account: NativeSpeakerKeychainAccount.openAIAPIKey)
                 statusMessage = "API key saved in Keychain."
             }
         } catch {
@@ -187,7 +187,7 @@ final class ReaderViewModel: ObservableObject {
         defer { isExplaining = false }
 
         do {
-            let apiKey = try keychain.read(account: Self.openAIKeyAccount) ?? ""
+            let apiKey = try keychain.read(account: NativeSpeakerKeychainAccount.openAIAPIKey) ?? ""
             let request = LookupRequest(
                 selectedText: trimmed,
                 surroundingContext: surroundingContext,
@@ -219,8 +219,6 @@ final class ReaderViewModel: ObservableObject {
         explanation = nil
         explanationErrorMessage = nil
     }
-
-    private static let openAIKeyAccount = "openai-api-key"
 }
 
 private enum ImportFlowError: LocalizedError {
