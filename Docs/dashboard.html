@@ -1,0 +1,1254 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Native Speaker Reader 项目驾驶舱</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6f7f5;
+      --surface: #ffffff;
+      --surface-quiet: #eef2ef;
+      --ink: #1d2521;
+      --muted: #65706b;
+      --line: #d8ded9;
+      --accent: #176b5b;
+      --accent-quiet: #dcebe6;
+      --amber: #a86512;
+      --amber-quiet: #f3e6d2;
+      --blue: #285c8f;
+      --blue-quiet: #dce8f4;
+      --red: #9b3f36;
+      --red-quiet: #f2ddda;
+      --shadow: 0 18px 45px rgba(34, 44, 39, 0.08);
+      --radius: 8px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      color: var(--ink);
+      background: var(--bg);
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      min-height: 68px;
+      padding: 0 28px;
+      background: rgba(246, 247, 245, 0.94);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(16px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand strong {
+      font-size: clamp(1.15rem, 2vw, 1.55rem);
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .brand span {
+      color: var(--muted);
+      font-size: 0.9rem;
+      white-space: nowrap;
+    }
+
+    .status-line {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 0 5px var(--accent-quiet);
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: minmax(250px, 310px) minmax(0, 1fr);
+      min-height: calc(100svh - 68px);
+    }
+
+    aside {
+      position: sticky;
+      top: 68px;
+      align-self: start;
+      height: calc(100svh - 68px);
+      overflow: auto;
+      padding: 24px;
+      border-right: 1px solid var(--line);
+      background: #fbfcfa;
+    }
+
+    .workspace {
+      min-width: 0;
+      padding: 28px;
+    }
+
+    .section {
+      margin-bottom: 34px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 14px;
+    }
+
+    .section-header h2,
+    .panel h3,
+    aside h2 {
+      margin: 0;
+      letter-spacing: 0;
+    }
+
+    .section-header h2 {
+      font-size: clamp(1.25rem, 2vw, 1.85rem);
+    }
+
+    .section-header p,
+    .panel p,
+    .hint {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(300px, 0.9fr);
+      gap: 28px;
+      align-items: stretch;
+      margin-bottom: 32px;
+    }
+
+    .hero-copy {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 330px;
+      padding: 12px 0;
+    }
+
+    .eyebrow {
+      color: var(--accent);
+      font-size: 0.8rem;
+      font-weight: 750;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 12px 0 14px;
+      max-width: 780px;
+      font-size: clamp(2.3rem, 7vw, 5.7rem);
+      line-height: 0.96;
+      letter-spacing: 0;
+    }
+
+    .hero-copy p {
+      max-width: 700px;
+      margin: 0;
+      color: var(--muted);
+      font-size: clamp(1rem, 1.8vw, 1.18rem);
+      line-height: 1.65;
+    }
+
+    .control-block {
+      margin-bottom: 22px;
+    }
+
+    .control-label {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .search {
+      width: 100%;
+      height: 42px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: var(--ink);
+      background: var(--surface);
+      outline: none;
+      transition: border-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    .search:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-quiet);
+    }
+
+    .chip-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      min-height: 32px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: var(--surface);
+      transition: transform 160ms ease, border-color 160ms ease, color 160ms ease, background 160ms ease;
+    }
+
+    .chip:hover {
+      transform: translateY(-1px);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .chip.active {
+      color: #fff;
+      border-color: var(--accent);
+      background: var(--accent);
+    }
+
+    .iteration-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .iteration-button {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: var(--ink);
+      background: var(--surface);
+      text-align: left;
+      transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+    }
+
+    .iteration-button:hover,
+    .iteration-button.active {
+      transform: translateY(-1px);
+      border-color: var(--accent);
+      box-shadow: var(--shadow);
+    }
+
+    .iteration-button strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 0.98rem;
+    }
+
+    .iteration-button span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+
+    .visual-board {
+      min-height: 330px;
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .timeline-visual {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      height: 100%;
+    }
+
+    .visual-lane {
+      position: relative;
+      min-height: 278px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface-quiet);
+      overflow: hidden;
+    }
+
+    .visual-lane::before {
+      content: "";
+      position: absolute;
+      inset: 14px auto 14px 17px;
+      width: 2px;
+      background: var(--line);
+    }
+
+    .visual-lane h3 {
+      position: relative;
+      margin: 0 0 18px 20px;
+      font-size: 0.95rem;
+    }
+
+    .rail-item {
+      position: relative;
+      margin: 0 0 12px 20px;
+      padding: 10px 10px 10px 12px;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid transparent;
+      transition: transform 180ms ease, border-color 180ms ease;
+    }
+
+    .rail-item::before {
+      content: "";
+      position: absolute;
+      left: -25px;
+      top: 15px;
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+
+    .rail-item:hover {
+      transform: translateX(2px);
+      border-color: var(--accent);
+    }
+
+    .rail-item strong,
+    .rail-item span {
+      display: block;
+    }
+
+    .rail-item span {
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 30px;
+    }
+
+    .metric {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+
+    .metric span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 750;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .metric strong {
+      display: block;
+      margin-top: 8px;
+      font-size: clamp(1.2rem, 2vw, 1.55rem);
+      line-height: 1.1;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(280px, 0.95fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+
+    .panel h3 {
+      margin-bottom: 10px;
+      font-size: 1.08rem;
+    }
+
+    .detail-title {
+      display: flex;
+      align-items: start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .detail-title h2 {
+      margin: 0;
+      font-size: clamp(1.5rem, 2.7vw, 2.25rem);
+      letter-spacing: 0;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 0 9px;
+      border-radius: 999px;
+      color: var(--accent);
+      background: var(--accent-quiet);
+      font-size: 0.78rem;
+      font-weight: 750;
+      white-space: nowrap;
+    }
+
+    .badge.amber {
+      color: var(--amber);
+      background: var(--amber-quiet);
+    }
+
+    .badge.blue {
+      color: var(--blue);
+      background: var(--blue-quiet);
+    }
+
+    .stack {
+      display: grid;
+      gap: 12px;
+    }
+
+    .item-list {
+      margin: 10px 0 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 8px;
+    }
+
+    .item-list li {
+      position: relative;
+      padding-left: 18px;
+      color: var(--ink);
+      line-height: 1.55;
+    }
+
+    .item-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0.72em;
+      width: 7px;
+      height: 2px;
+      background: var(--accent);
+    }
+
+    .file-list {
+      display: grid;
+      gap: 7px;
+      margin-top: 10px;
+    }
+
+    .file-list code {
+      display: block;
+      overflow-wrap: anywhere;
+      padding: 8px 10px;
+      border-radius: 6px;
+      color: #26332d;
+      background: var(--surface-quiet);
+      font-size: 0.86rem;
+    }
+
+    .log-table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+
+    .log-table th,
+    .log-table td {
+      padding: 12px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+      line-height: 1.48;
+    }
+
+    .log-table th {
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 750;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: #fbfcfa;
+    }
+
+    .log-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .module-cell {
+      min-width: 104px;
+      font-weight: 750;
+      color: var(--accent);
+    }
+
+    .architecture {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .arch-node {
+      min-height: 92px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+
+    .arch-node strong,
+    .arch-node span {
+      display: block;
+    }
+
+    .arch-node span {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 0.85rem;
+      line-height: 1.45;
+    }
+
+    .arch-node.highlight {
+      border-color: var(--accent);
+      background: var(--accent-quiet);
+    }
+
+    .ui-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .mock-window {
+      min-height: 236px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+      overflow: hidden;
+    }
+
+    .mock-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 12px;
+      border-bottom: 1px solid var(--line);
+      background: #fbfcfa;
+    }
+
+    .mock-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--line);
+    }
+
+    .mock-body {
+      display: grid;
+      min-height: 202px;
+    }
+
+    .mock-reader {
+      grid-template-columns: 0.75fr 1.45fr 0.95fr;
+    }
+
+    .mock-dashboard {
+      grid-template-columns: 0.8fr 1.4fr;
+    }
+
+    .mock-col {
+      padding: 12px;
+      border-right: 1px solid var(--line);
+    }
+
+    .mock-col:last-child {
+      border-right: 0;
+    }
+
+    .mock-line {
+      height: 8px;
+      margin-bottom: 9px;
+      border-radius: 999px;
+      background: var(--line);
+    }
+
+    .mock-line.short {
+      width: 48%;
+    }
+
+    .mock-line.mid {
+      width: 72%;
+    }
+
+    .mock-fill {
+      height: 96px;
+      margin-top: 12px;
+      border-radius: var(--radius);
+      background: var(--surface-quiet);
+    }
+
+    .roadmap {
+      counter-reset: step;
+      display: grid;
+      gap: 10px;
+    }
+
+    .roadmap-item {
+      counter-increment: step;
+      display: grid;
+      grid-template-columns: 38px minmax(0, 1fr);
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .roadmap-item:last-child {
+      border-bottom: 0;
+    }
+
+    .roadmap-item::before {
+      content: counter(step);
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      color: var(--accent);
+      background: var(--accent-quiet);
+      font-weight: 800;
+    }
+
+    .roadmap-item strong,
+    .roadmap-item span {
+      display: block;
+    }
+
+    .roadmap-item span {
+      margin-top: 4px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .empty-state {
+      display: none;
+      padding: 18px;
+      border: 1px dashed var(--line);
+      border-radius: var(--radius);
+      color: var(--muted);
+      background: #fbfcfa;
+    }
+
+    .empty-state.visible {
+      display: block;
+    }
+
+    @media (max-width: 1040px) {
+      main,
+      .hero,
+      .grid-2,
+      .timeline-visual,
+      .ui-grid {
+        grid-template-columns: 1fr;
+      }
+
+      aside {
+        position: static;
+        height: auto;
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .workspace {
+        padding: 22px;
+      }
+
+      .metrics,
+      .architecture {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 680px) {
+      .topbar {
+        align-items: start;
+        flex-direction: column;
+        gap: 8px;
+        min-height: auto;
+        padding: 14px 18px;
+      }
+
+      .status-line {
+        margin-left: 0;
+      }
+
+      main {
+        min-height: auto;
+      }
+
+      aside {
+        top: 0;
+        padding: 18px;
+      }
+
+      .workspace {
+        padding: 18px;
+      }
+
+      .brand {
+        display: grid;
+        gap: 4px;
+      }
+
+      .metrics,
+      .architecture {
+        grid-template-columns: 1fr;
+      }
+
+      .log-table,
+      .log-table thead,
+      .log-table tbody,
+      .log-table tr,
+      .log-table td {
+        display: block;
+        width: 100%;
+      }
+
+      .log-table thead {
+        display: none;
+      }
+
+      .log-table tr {
+        padding: 10px 0;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .log-table tr:last-child {
+        border-bottom: 0;
+      }
+
+      .log-table td {
+        display: grid;
+        grid-template-columns: 88px minmax(0, 1fr);
+        gap: 12px;
+        padding: 7px 12px;
+        border-bottom: 0;
+      }
+
+      .log-table td::before {
+        content: attr(data-label);
+        color: var(--muted);
+        font-size: 0.78rem;
+        font-weight: 750;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      .detail-title {
+        display: grid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <strong>Native Speaker Reader</strong>
+      <span>项目驾驶舱</span>
+    </div>
+    <div class="status-line">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span>当前轮次：R2 项目驾驶舱</span>
+    </div>
+  </header>
+
+  <main>
+    <aside aria-label="查询筛选">
+      <div class="control-block">
+        <label class="control-label" for="search">查询</label>
+        <input id="search" class="search" type="search" placeholder="搜索技术、模块、目的、文件">
+      </div>
+
+      <div class="control-block">
+        <span class="control-label">模块</span>
+        <div id="moduleFilters" class="chip-grid"></div>
+      </div>
+
+      <div class="control-block">
+        <span class="control-label">轮次</span>
+        <div id="iterationList" class="iteration-list"></div>
+      </div>
+    </aside>
+
+    <section class="workspace">
+      <section class="hero" aria-labelledby="pageTitle">
+        <div class="hero-copy">
+          <span class="eyebrow">Local project dashboard</span>
+          <h1 id="pageTitle">每一轮开发都有迹可查</h1>
+          <p>这里记录每轮完成的技术、目的、功能、验证结果和前端可视化状态。后续每次迭代都会追加记录，用来快速沟通下一步怎么调。</p>
+        </div>
+        <div class="visual-board" aria-label="轮次和系统状态概览">
+          <div class="timeline-visual">
+            <div class="visual-lane">
+              <h3>已落地轮次</h3>
+              <div id="heroIterationRail"></div>
+            </div>
+            <div class="visual-lane">
+              <h3>核心系统线</h3>
+              <div class="rail-item"><strong>Reader UI</strong><span>Library、Reader、Explain 三栏体验</span></div>
+              <div class="rail-item"><strong>Local Data</strong><span>JSON repository、导入文件、历史记录</span></div>
+              <div class="rail-item"><strong>AI Explain</strong><span>OpenAI Responses API、Keychain、上下文控制</span></div>
+              <div class="rail-item"><strong>Project Ops</strong><span>Git、README、checks、Dashboard</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="metrics" aria-label="项目状态指标">
+        <div class="metric"><span>Git</span><strong>已初始化</strong></div>
+        <div class="metric"><span>Build</span><strong>通过</strong></div>
+        <div class="metric"><span>Checks</span><strong>通过</strong></div>
+        <div class="metric"><span>下一轮</span><strong>导入流程</strong></div>
+      </section>
+
+      <section class="section grid-2" aria-labelledby="detailTitle">
+        <article class="panel" id="iterationDetail"></article>
+        <article class="panel">
+          <h3>本轮涉及文件</h3>
+          <p id="fileIntro" class="hint"></p>
+          <div id="fileList" class="file-list"></div>
+        </article>
+      </section>
+
+      <section class="section" aria-labelledby="logTitle">
+        <div class="section-header">
+          <div>
+            <h2 id="logTitle">完成项查询</h2>
+            <p>按关键词和模块筛选，查看每项技术的目的和落地功能。</p>
+          </div>
+          <span id="resultCount" class="badge blue"></span>
+        </div>
+        <div id="emptyState" class="empty-state">没有匹配结果。换一个关键词或模块试试。</div>
+        <table class="log-table" id="logTable">
+          <thead>
+            <tr>
+              <th>模块</th>
+              <th>技术或术语</th>
+              <th>目的</th>
+              <th>实现功能</th>
+            </tr>
+          </thead>
+          <tbody id="logBody"></tbody>
+        </table>
+      </section>
+
+      <section class="section" aria-labelledby="archTitle">
+        <div class="section-header">
+          <div>
+            <h2 id="archTitle">当前架构视图</h2>
+            <p>从 SwiftUI 界面到本地数据、OCR、PDF 和 AI 解释的主要关系。</p>
+          </div>
+        </div>
+        <div class="architecture">
+          <div class="arch-node highlight"><strong>SwiftUI App</strong><span>Library、Reader、Explain、Settings</span></div>
+          <div class="arch-node"><strong>ReaderViewModel</strong><span>导入、选区、解释、状态消息</span></div>
+          <div class="arch-node"><strong>NativeSpeakerCore</strong><span>Repository、FileStore、OCR、PDF、AIClient</span></div>
+          <div class="arch-node"><strong>Local / External</strong><span>Library.json、Imports、Keychain、OpenAI API</span></div>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="uiTitle">
+        <div class="section-header">
+          <div>
+            <h2 id="uiTitle">前端展示追踪</h2>
+            <p>当前先用结构化示意记录 UI 面；后续能启动 App 后补真实截图。</p>
+          </div>
+        </div>
+        <div class="ui-grid">
+          <article class="panel">
+            <h3>App MVP Shell</h3>
+            <div class="mock-window" aria-label="App 三栏界面示意">
+              <div class="mock-toolbar"><span class="mock-dot"></span><span class="mock-dot"></span><span class="mock-dot"></span></div>
+              <div class="mock-body mock-reader">
+                <div class="mock-col">
+                  <div class="mock-line mid"></div>
+                  <div class="mock-line"></div>
+                  <div class="mock-line short"></div>
+                  <div class="mock-fill"></div>
+                </div>
+                <div class="mock-col">
+                  <div class="mock-line mid"></div>
+                  <div class="mock-line"></div>
+                  <div class="mock-line"></div>
+                  <div class="mock-line"></div>
+                  <div class="mock-fill"></div>
+                </div>
+                <div class="mock-col">
+                  <div class="mock-line short"></div>
+                  <div class="mock-line"></div>
+                  <div class="mock-fill"></div>
+                </div>
+              </div>
+            </div>
+          </article>
+          <article class="panel">
+            <h3>Project Dashboard</h3>
+            <div class="mock-window" aria-label="项目驾驶舱界面示意">
+              <div class="mock-toolbar"><span class="mock-dot"></span><span class="mock-dot"></span><span class="mock-dot"></span></div>
+              <div class="mock-body mock-dashboard">
+                <div class="mock-col">
+                  <div class="mock-line"></div>
+                  <div class="mock-line mid"></div>
+                  <div class="mock-line short"></div>
+                  <div class="mock-fill"></div>
+                </div>
+                <div class="mock-col">
+                  <div class="mock-line mid"></div>
+                  <div class="mock-line"></div>
+                  <div class="mock-fill"></div>
+                  <div class="mock-line short"></div>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section grid-2" aria-labelledby="nextTitle">
+        <article class="panel">
+          <h3 id="nextTitle">下一步建议</h3>
+          <div id="roadmap" class="roadmap"></div>
+        </article>
+        <article class="panel">
+          <h3>验证记录</h3>
+          <ul id="checksList" class="item-list"></ul>
+        </article>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const iterations = [
+      {
+        id: "R0",
+        title: "MVP 骨架",
+        date: "已有基础",
+        status: "已完成",
+        summary: "完成 macOS-first SwiftUI MVP 闭环，覆盖导入、阅读、解释、历史和本地存储。",
+        modules: ["SwiftUI", "Import", "OCR", "PDF", "AI", "Keychain", "Storage", "History"],
+        commit: "baseline before Git",
+        purpose: "先跑通英语阅读学习 App 的最小可用闭环，让核心体验能被真实试用。",
+        features: [
+          "Library 文档库、Reader 阅读区、Explain 解释面板",
+          "支持文本粘贴导入、图片 OCR 导入、PDF 文本提取",
+          "选中文本后调用 OpenAI Responses API 获取中文解释",
+          "API Key 存入 Keychain，本地 JSON 保存文档和查询历史",
+          "查询历史自动保存，收藏手动标记"
+        ],
+        files: [
+          "Sources/NativeSpeakerApp/",
+          "Sources/NativeSpeakerCore/",
+          "Sources/NativeSpeakerCoreChecks/main.swift"
+        ],
+        checks: [
+          "swift build 已在上轮通过",
+          "swift run NativeSpeakerCoreChecks 已在上轮通过"
+        ],
+        log: [
+          ["SwiftUI App", "NavigationSplitView", "建立 Library / Reader / Explain 三栏布局", "形成 macOS-first 阅读工作台"],
+          ["Import", "Vision OCR", "把截图或图片中的英文转成可解释文本", "图片导入后进入文档库"],
+          ["PDF", "PDFKit", "优先提取 PDF 内嵌文本，无文本时走 OCR", "PDF 能进入阅读和解释流程"],
+          ["AI", "OpenAI Responses API", "只发送选区和上下文，控制隐私范围", "返回中文精讲、语法、场景、重点表达"],
+          ["Storage", "ReadingRepository", "隔离存储实现，后续可换 SwiftData 或 CloudKit", "当前用 LocalReadingRepository 写入 JSON"]
+        ]
+      },
+      {
+        id: "R1",
+        title: "Git 化与持久化保护",
+        date: "2026-06-10",
+        status: "已落地",
+        summary: "建立 Git baseline，补齐忽略规则，增强本地文件和 JSON 存储安全。",
+        modules: ["Git", "Docs", "Storage", "Checks"],
+        commit: "af22bd8",
+        purpose: "让项目可追踪、可回退，并减少本地数据因为删除或 JSON 损坏带来的风险。",
+        features: [
+          "初始化 Git 仓库并创建 main 分支",
+          "新增 .gitignore，排除构建产物、Xcode 用户状态、本地数据和环境文件",
+          "删除导入文档时同步删除 Imports 内的复制文件",
+          "Library.json 损坏时自动移动为 Library.corrupt-*.json 备份",
+          "扩展 NativeSpeakerCoreChecks，覆盖持久化、文件删除和坏 JSON 保护"
+        ],
+        files: [
+          ".gitignore",
+          "README.md",
+          "Sources/NativeSpeakerCore/FileStore.swift",
+          "Sources/NativeSpeakerCore/ReadingRepository.swift",
+          "Sources/NativeSpeakerCoreChecks/main.swift"
+        ],
+        checks: [
+          "swift build 通过",
+          "swift run NativeSpeakerCoreChecks 通过",
+          "swift test 当前工具链没有 XCTest / Testing 模块，因此暂不作为本机验证入口"
+        ],
+        log: [
+          ["Git", "baseline commit", "建立第一个可回退状态", "提交 af22bd8，工作区保持干净"],
+          ["Git", ".gitignore", "避免把构建产物、本地数据、密钥提交进仓库", "忽略 .build、.env、Library.json、Imports 等"],
+          ["Storage", "removeImportedFile", "删除文档时避免 Imports 文件残留", "FileStore 支持安全删除导入文件"],
+          ["Storage", "corrupt JSON backup", "JSON 损坏时保留原始文件，降低误清空风险", "坏文件移动为 Library.corrupt-*.json"],
+          ["Checks", "NativeSpeakerCoreChecks", "在无完整 Xcode 的环境下做核心回归验证", "新增持久化、删除文件、坏 JSON 检查"]
+        ]
+      },
+      {
+        id: "R2",
+        title: "项目驾驶舱",
+        date: "当前轮次",
+        status: "进行中",
+        summary: "新增本地可视化 Dashboard，用来查询每轮技术目的、实现功能、文件和验证结果。",
+        modules: ["Docs", "Frontend", "Workflow"],
+        commit: "Add project dashboard",
+        purpose: "让每轮成果不只停留在文字总结里，而是能被直观看到、搜索、筛选和复盘。",
+        features: [
+          "新增单文件静态 Dashboard，可直接在浏览器打开",
+          "支持关键词搜索和模块筛选",
+          "展示轮次详情、技术说明、涉及文件、验证记录",
+          "展示当前架构视图和 UI 展示追踪",
+          "为后续真实截图和前端对比预留区域"
+        ],
+        files: [
+          "Docs/dashboard.html",
+          "README.md"
+        ],
+        checks: [
+          "待运行浏览器渲染检查",
+          "待提交本轮 Dashboard 改动"
+        ],
+        log: [
+          ["Docs", "single-file dashboard", "无需后端即可查看项目进展", "Docs/dashboard.html 可本地打开"],
+          ["Frontend", "query filters", "快速定位某个模块或技术", "搜索框和模块 chip 联动查询完成项"],
+          ["Workflow", "iteration log", "每轮结束都有固定记录格式", "轮次、目的、功能、文件、验证结果集中展示"]
+        ]
+      }
+    ];
+
+    const roadmap = [
+      ["导入流程打磨", "导入成功状态、OCR/PDF 空文本提示、标题自动生成、字数统计。"],
+      ["Explain 面板升级", "空状态、失败重试、历史详情、收藏筛选、按文档筛选。"],
+      ["真实截图记录", "用 Xcode 启动 macOS App 后，为 Dashboard 补真实 UI 截图。"],
+      ["AI 调用验证", "用真实 API Key 手动验证 Responses API 解析和错误提示。"],
+      ["iOS 与同步规划", "等 macOS 闭环稳定后，再设计 iOS target、Share Extension、SwiftData / CloudKit。"]
+    ];
+
+    const state = {
+      selectedId: "R2",
+      module: "全部",
+      query: ""
+    };
+
+    const allModules = ["全部", ...Array.from(new Set(iterations.flatMap(item => item.modules)))].sort((a, b) => {
+      if (a === "全部") return -1;
+      if (b === "全部") return 1;
+      return a.localeCompare(b, "zh-Hans-CN");
+    });
+
+    const el = {
+      search: document.getElementById("search"),
+      moduleFilters: document.getElementById("moduleFilters"),
+      iterationList: document.getElementById("iterationList"),
+      heroIterationRail: document.getElementById("heroIterationRail"),
+      iterationDetail: document.getElementById("iterationDetail"),
+      fileIntro: document.getElementById("fileIntro"),
+      fileList: document.getElementById("fileList"),
+      logBody: document.getElementById("logBody"),
+      resultCount: document.getElementById("resultCount"),
+      emptyState: document.getElementById("emptyState"),
+      logTable: document.getElementById("logTable"),
+      roadmap: document.getElementById("roadmap"),
+      checksList: document.getElementById("checksList")
+    };
+
+    function textMatch(values) {
+      const q = state.query.trim().toLowerCase();
+      if (!q) return true;
+      return values.join(" ").toLowerCase().includes(q);
+    }
+
+    function getSelectedIteration() {
+      return iterations.find(item => item.id === state.selectedId) || iterations[0];
+    }
+
+    function flattenedLog() {
+      return iterations.flatMap(iteration => iteration.log.map(entry => ({
+        iteration,
+        module: entry[0],
+        term: entry[1],
+        purpose: entry[2],
+        feature: entry[3]
+      })));
+    }
+
+    function renderFilters() {
+      el.moduleFilters.innerHTML = allModules.map(module => `
+        <button class="chip ${module === state.module ? "active" : ""}" type="button" data-module="${module}">${module}</button>
+      `).join("");
+
+      el.moduleFilters.querySelectorAll("button").forEach(button => {
+        button.addEventListener("click", () => {
+          state.module = button.dataset.module;
+          render();
+        });
+      });
+    }
+
+    function renderIterations() {
+      el.iterationList.innerHTML = iterations.map(item => `
+        <button class="iteration-button ${item.id === state.selectedId ? "active" : ""}" type="button" data-id="${item.id}">
+          <strong>${item.id} · ${item.title}</strong>
+          <span>${item.status} · ${item.summary}</span>
+        </button>
+      `).join("");
+
+      el.heroIterationRail.innerHTML = iterations.map(item => `
+        <div class="rail-item">
+          <strong>${item.id} · ${item.title}</strong>
+          <span>${item.status} · ${item.commit}</span>
+        </div>
+      `).join("");
+
+      el.iterationList.querySelectorAll("button").forEach(button => {
+        button.addEventListener("click", () => {
+          state.selectedId = button.dataset.id;
+          render();
+        });
+      });
+    }
+
+    function renderDetail() {
+      const item = getSelectedIteration();
+      el.iterationDetail.innerHTML = `
+        <div class="detail-title">
+          <div>
+            <h2 id="detailTitle">${item.id} · ${item.title}</h2>
+            <p>${item.date} · ${item.summary}</p>
+          </div>
+          <span class="badge ${item.status === "进行中" ? "amber" : ""}">${item.status}</span>
+        </div>
+        <div class="stack">
+          <div>
+            <span class="control-label">目的</span>
+            <p>${item.purpose}</p>
+          </div>
+          <div>
+            <span class="control-label">实现功能</span>
+            <ul class="item-list">
+              ${item.features.map(feature => `<li>${feature}</li>`).join("")}
+            </ul>
+          </div>
+        </div>
+      `;
+
+      el.fileIntro.textContent = `${item.id} 本轮记录的主要文件。`;
+      el.fileList.innerHTML = item.files.map(file => `<code>${file}</code>`).join("");
+      el.checksList.innerHTML = item.checks.map(check => `<li>${check}</li>`).join("");
+    }
+
+    function renderLog() {
+      const rows = flattenedLog().filter(item => {
+        const moduleMatch = state.module === "全部" || item.module === state.module || item.iteration.modules.includes(state.module);
+        const queryMatch = textMatch([item.iteration.title, item.module, item.term, item.purpose, item.feature]);
+        return moduleMatch && queryMatch;
+      });
+
+      el.resultCount.textContent = `${rows.length} 项`;
+      el.emptyState.classList.toggle("visible", rows.length === 0);
+      el.logTable.style.display = rows.length === 0 ? "none" : "table";
+      el.logBody.innerHTML = rows.map(item => `
+        <tr>
+          <td class="module-cell" data-label="模块">${item.module}<br><span class="hint">${item.iteration.id}</span></td>
+          <td data-label="术语">${item.term}</td>
+          <td data-label="目的">${item.purpose}</td>
+          <td data-label="功能">${item.feature}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderRoadmap() {
+      el.roadmap.innerHTML = roadmap.map(item => `
+        <div class="roadmap-item">
+          <div>
+            <strong>${item[0]}</strong>
+            <span>${item[1]}</span>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function render() {
+      renderFilters();
+      renderIterations();
+      renderDetail();
+      renderLog();
+      renderRoadmap();
+    }
+
+    el.search.addEventListener("input", event => {
+      state.query = event.target.value;
+      renderLog();
+    });
+
+    render();
+  </script>
+</body>
+</html>

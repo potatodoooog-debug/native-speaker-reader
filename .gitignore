@@ -20,3 +20,7 @@ xcuserdata/
 Library.json
 Imports/
 NativeSpeakerReader/
+
+# Generated dashboard verification previews
+Docs/dashboard-preview.png
+Docs/dashboard-mobile-preview.png

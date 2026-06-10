@@ -32,6 +32,10 @@ swift run NativeSpeakerCoreChecks
 
 The current machine has Command Line Tools but not a full selected Xcode installation, so iOS/macOS app launch verification should be done in Xcode. Formal XCTest targets can be added once a full Xcode toolchain is selected.
 
+## Project Dashboard
+
+Open `Docs/dashboard.html` in a browser to review each development round, technical purpose, implemented behavior, touched files, verification results, architecture view, and UI tracking notes.
+
 ## Git
 
 This project is intended to be versioned with Git. Keep build products, Xcode user state, local app data, and secrets out of the repository. API keys should only be stored in Keychain or provided through local environment configuration, never committed.
