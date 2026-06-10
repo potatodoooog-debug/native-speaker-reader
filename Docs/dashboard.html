@@ -811,7 +811,7 @@
     </div>
     <div class="status-line">
       <span class="status-dot" aria-hidden="true"></span>
-      <span>当前轮次：R4 Explain 面板升级</span>
+      <span>当前轮次：R5 真实界面验证</span>
     </div>
   </header>
 
@@ -861,7 +861,7 @@
         <div class="metric"><span>Git</span><strong>已初始化</strong></div>
         <div class="metric"><span>Build</span><strong>通过</strong></div>
         <div class="metric"><span>Checks</span><strong>通过</strong></div>
-        <div class="metric"><span>下一轮</span><strong>真实截图</strong></div>
+        <div class="metric"><span>下一轮</span><strong>AI 验证</strong></div>
       </section>
 
       <section class="section grid-2" aria-labelledby="detailTitle">
@@ -1126,7 +1126,7 @@
       {
         id: "R4",
         title: "Explain 面板升级",
-        date: "当前轮次",
+        date: "2026-06-10",
         status: "已落地",
         summary: "解释区增加空状态、内联错误重试、历史筛选和历史详情，收藏筛选刷新更及时。",
         modules: ["Explain", "SwiftUI", "History", "Storage", "Docs"],
@@ -1159,17 +1159,50 @@
           ["History", "detail view", "历史不只是摘要，能回看完整解释", "点击历史行展示中文精讲、语法、场景、重点表达"],
           ["Storage", "objectWillChange", "收藏切换后 UI 立即刷新", "toggleFavorite 主动发送刷新通知"]
         ]
+      },
+      {
+        id: "R5",
+        title: "真实界面验证",
+        date: "当前轮次",
+        status: "部分完成",
+        summary: "Dashboard 已通过本地 HTTP 提供；NativeSpeakerApp 可启动为进程，但自动截图受 macOS 权限限制。",
+        modules: ["Docs", "Workflow", "SwiftUI", "Verification"],
+        commit: "App launch verification",
+        purpose: "把项目展示从文件打开升级为本地网页访问，并尝试验证 macOS App 是否能在当前环境启动。",
+        features: [
+          "Dashboard 本地服务通过 HTTP 访问",
+          "curl 验证 dashboard.html 返回 200 OK",
+          "swift run NativeSpeakerApp 能启动 NativeSpeakerApp 进程",
+          "screencapture 当前环境无法创建显示截图",
+          "osascript 可看到 NativeSpeakerApp 进程，但窗口枚举缺少 assistive access",
+          "验证结束后已停止 NativeSpeakerApp 进程"
+        ],
+        files: [
+          "Docs/dashboard.html"
+        ],
+        checks: [
+          "http://127.0.0.1:8765/dashboard.html 返回 200 OK",
+          "swift run NativeSpeakerApp 构建完成并保持进程运行",
+          "自动截图受 macOS 显示/辅助功能权限限制"
+        ],
+        log: [
+          ["Docs", "local HTTP dashboard", "让 Dashboard 以网页链接形式查看", "127.0.0.1:8765/dashboard.html 可访问"],
+          ["Verification", "curl check", "确认本地网页服务实际可用", "dashboard.html 返回 200 OK"],
+          ["SwiftUI", "NativeSpeakerApp process", "验证 App 在当前环境能启动", "进程 NativeSpeakerApp 保持运行"],
+          ["Verification", "screencapture", "尝试生成真实 App 截图", "当前显示会话无法创建截图"],
+          ["Verification", "assistive access", "尝试枚举 App 窗口", "System Events 缺少辅助功能权限"]
+        ]
       }
     ];
 
     const roadmap = [
-      ["真实截图记录", "用 Xcode 启动 macOS App 后，为 Dashboard 补真实 UI 截图。"],
+      ["手动截图补录", "用 Xcode 启动 macOS App 后，为 Dashboard 补真实 UI 截图。"],
       ["AI 调用验证", "用真实 API Key 手动验证 Responses API 解析和错误提示。"],
       ["iOS 与同步规划", "等 macOS 闭环稳定后，再设计 iOS target、Share Extension、SwiftData / CloudKit。"]
     ];
 
     const state = {
-      selectedId: "R4",
+      selectedId: "R5",
       module: "全部",
       query: ""
     };
