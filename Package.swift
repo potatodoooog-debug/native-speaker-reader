@@ -1,0 +1,35 @@
+// swift-tools-version: 6.0
+
+import PackageDescription
+
+let package = Package(
+    name: "NativeSpeakerReader",
+    platforms: [
+        .macOS(.v14),
+        .iOS(.v17)
+    ],
+    products: [
+        .library(name: "NativeSpeakerCore", targets: ["NativeSpeakerCore"]),
+        .executable(name: "NativeSpeakerApp", targets: ["NativeSpeakerApp"]),
+        .executable(name: "NativeSpeakerCoreChecks", targets: ["NativeSpeakerCoreChecks"])
+    ],
+    targets: [
+        .target(
+            name: "NativeSpeakerCore",
+            swiftSettings: [
+                .enableUpcomingFeature("ExistentialAny")
+            ]
+        ),
+        .executableTarget(
+            name: "NativeSpeakerApp",
+            dependencies: ["NativeSpeakerCore"],
+            swiftSettings: [
+                .enableUpcomingFeature("ExistentialAny")
+            ]
+        ),
+        .executableTarget(
+            name: "NativeSpeakerCoreChecks",
+            dependencies: ["NativeSpeakerCore"]
+        )
+    ]
+)

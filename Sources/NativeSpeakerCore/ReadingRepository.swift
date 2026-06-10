@@ -1,0 +1,141 @@
+import Foundation
+import Combine
+
+@MainActor
+public protocol ReadingRepository: AnyObject {
+    var documents: [ReadingDocument] { get }
+    var history: [LookupHistoryItem] { get }
+
+    func refresh() throws
+    func addTextDocument(title: String, text: String) throws -> ReadingDocument
+    func addImportedDocument(title: String, kind: DocumentKind, text: String, originalURL: URL?) throws -> ReadingDocument
+    func recordLookup(document: ReadingDocument?, request: LookupRequest, result: ExplanationResult) throws -> LookupHistoryItem
+    func toggleFavorite(_ item: LookupHistoryItem) throws
+    func deleteDocument(_ document: ReadingDocument) throws
+}
+
+@MainActor
+public final class LocalReadingRepository: ObservableObject, ReadingRepository {
+    @Published public private(set) var documents: [ReadingDocument] = []
+    @Published public private(set) var history: [LookupHistoryItem] = []
+
+    private let fileStore: FileStore
+    private let databaseURL: URL
+
+    public init(fileStore: FileStore = .applicationSupportStore()) {
+        self.fileStore = fileStore
+        self.databaseURL = fileStore.rootDirectory.appending(path: "Library.json")
+        loadFromDisk()
+    }
+
+    public func refresh() throws {
+        loadFromDisk()
+    }
+
+    public func addTextDocument(title: String, text: String) throws -> ReadingDocument {
+        let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let document = ReadingDocument(
+            title: trimmedTitle.isEmpty ? "Untitled Text" : trimmedTitle,
+            kind: .text,
+            textContent: text
+        )
+        documents.insert(document, at: 0)
+        try saveToDisk()
+        return document
+    }
+
+    public func addImportedDocument(title: String, kind: DocumentKind, text: String, originalURL: URL?) throws -> ReadingDocument {
+        let storedURL = try originalURL.map { try fileStore.copyIntoImports($0) }
+        let document = ReadingDocument(
+            title: title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Imported \(kind.displayName)" : title,
+            kind: kind,
+            fileName: storedURL?.lastPathComponent,
+            textContent: text
+        )
+        documents.insert(document, at: 0)
+        try saveToDisk()
+        return document
+    }
+
+    public func recordLookup(document: ReadingDocument?, request: LookupRequest, result: ExplanationResult) throws -> LookupHistoryItem {
+        let item = LookupHistoryItem(
+            documentID: document?.id,
+            request: request,
+            result: result
+        )
+        history.insert(item, at: 0)
+        try saveToDisk()
+        return item
+    }
+
+    public func toggleFavorite(_ item: LookupHistoryItem) throws {
+        guard let index = history.firstIndex(where: { $0.id == item.id }) else {
+            return
+        }
+        history[index].isFavorite.toggle()
+        try saveToDisk()
+    }
+
+    public func deleteDocument(_ document: ReadingDocument) throws {
+        guard documents.contains(where: { $0.id == document.id }) else {
+            return
+        }
+
+        documents.removeAll { $0.id == document.id }
+        try saveToDisk()
+
+        if let fileName = document.fileName {
+            try fileStore.removeImportedFile(named: fileName)
+        }
+    }
+
+    private func loadFromDisk() {
+        do {
+            guard FileManager.default.fileExists(atPath: databaseURL.path) else {
+                documents = []
+                history = []
+                return
+            }
+            let data = try Data(contentsOf: databaseURL)
+            let snapshot = try JSONDecoder().decode(Snapshot.self, from: data)
+            documents = snapshot.documents.sorted { $0.updatedAt > $1.updatedAt }
+            history = snapshot.history.sorted { $0.createdAt > $1.createdAt }
+        } catch {
+            moveCorruptDatabaseAside()
+            documents = []
+            history = []
+        }
+    }
+
+    private func saveToDisk() throws {
+        try FileManager.default.createDirectory(at: fileStore.rootDirectory, withIntermediateDirectories: true)
+        let snapshot = Snapshot(documents: documents, history: history)
+        let data = try JSONEncoder.prettyPrinted.encode(snapshot)
+        try data.write(to: databaseURL, options: [.atomic])
+    }
+
+    private struct Snapshot: Codable {
+        var documents: [ReadingDocument]
+        var history: [LookupHistoryItem]
+    }
+
+    private func moveCorruptDatabaseAside() {
+        guard FileManager.default.fileExists(atPath: databaseURL.path) else {
+            return
+        }
+
+        let backupURL = databaseURL
+            .deletingLastPathComponent()
+            .appending(path: "Library.corrupt-\(Int(Date().timeIntervalSince1970))-\(UUID().uuidString.prefix(8)).json")
+
+        try? FileManager.default.moveItem(at: databaseURL, to: backupURL)
+    }
+}
+
+private extension JSONEncoder {
+    static var prettyPrinted: JSONEncoder {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return encoder
+    }
+}

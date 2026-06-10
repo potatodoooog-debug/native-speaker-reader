@@ -1,0 +1,39 @@
+# Native Speaker Reader
+
+A personal English reading assistant for macOS first, with iOS-ready shared SwiftUI code.
+
+## MVP
+
+- Import pasted text, screenshots/images, and PDFs.
+- Extract text locally with PDFKit and Vision OCR.
+- Select words, sentences, or paragraphs in the reader.
+- Send only the selection plus nearby context to OpenAI for Chinese explanations.
+- Store API keys in Keychain.
+- Save lookup history automatically and mark useful items as favorites.
+
+## Project Layout
+
+```text
+Package.swift
+Sources/
+  NativeSpeakerCore/   Core models, local repository, Keychain, OCR, PDF, AI client
+  NativeSpeakerApp/    SwiftUI app shell and views
+  NativeSpeakerCoreChecks/
+```
+
+## Run and Verify
+
+Open this folder in Xcode to launch the macOS app, or use Swift Package Manager for command-line verification:
+
+```sh
+swift build
+swift run NativeSpeakerCoreChecks
+```
+
+The current machine has Command Line Tools but not a full selected Xcode installation, so iOS/macOS app launch verification should be done in Xcode. Formal XCTest targets can be added once a full Xcode toolchain is selected.
+
+## Git
+
+This project is intended to be versioned with Git. Keep build products, Xcode user state, local app data, and secrets out of the repository. API keys should only be stored in Keychain or provided through local environment configuration, never committed.
+
+The MVP stores library data in local JSON through `ReadingRepository`. That keeps the app usable in this environment while preserving the seam for a future SwiftData/CloudKit repository.

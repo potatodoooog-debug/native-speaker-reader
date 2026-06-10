@@ -1,0 +1,203 @@
+import Foundation
+import NativeSpeakerCore
+import UniformTypeIdentifiers
+
+@MainActor
+final class ReaderViewModel: ObservableObject {
+    @Published var selectedDocument: ReadingDocument?
+    @Published var selectedText = ""
+    @Published var surroundingContext = ""
+    @Published var explanation: ExplanationResult?
+    @Published var isExplaining = false
+    @Published var statusMessage: String?
+    @Published var errorMessage: String?
+    @Published var apiKeyDraft = ""
+    @Published var isImporting = false
+
+    let repository: LocalReadingRepository
+    private let aiClient: any AIClient
+    private let keychain: KeychainStore
+    private let fileStore: FileStore
+    private let ocrService: any OCRService
+    private let pdfExtractor: PDFTextExtractor
+
+    init(
+        repository: LocalReadingRepository,
+        aiClient: any AIClient = OpenAIResponsesClient(),
+        keychain: KeychainStore = KeychainStore(),
+        fileStore: FileStore = .applicationSupportStore(),
+        ocrService: any OCRService = VisionOCRService()
+    ) {
+        self.repository = repository
+        self.aiClient = aiClient
+        self.keychain = keychain
+        self.fileStore = fileStore
+        self.ocrService = ocrService
+        self.pdfExtractor = PDFTextExtractor(ocrService: ocrService)
+        self.apiKeyDraft = (try? keychain.read(account: Self.openAIKeyAccount)) ?? ""
+        self.selectedDocument = repository.documents.first
+    }
+
+    func refresh() {
+        do {
+            try repository.refresh()
+            if selectedDocument == nil {
+                selectedDocument = repository.documents.first
+            }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func saveAPIKey() {
+        do {
+            let trimmed = apiKeyDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.isEmpty {
+                try keychain.delete(account: Self.openAIKeyAccount)
+                statusMessage = "API key removed."
+            } else {
+                try keychain.save(trimmed, account: Self.openAIKeyAccount)
+                statusMessage = "API key saved in Keychain."
+            }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func addTextDocument(title: String, text: String) {
+        do {
+            let document = try repository.addTextDocument(title: title, text: text)
+            selectedDocument = document
+            clearSelection()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func importFile(_ url: URL) {
+        Task {
+            await importFileAsync(url)
+        }
+    }
+
+    func fileURL(for document: ReadingDocument) -> URL? {
+        guard let fileName = document.fileName else {
+            return nil
+        }
+        return try? fileStore.importedFileURL(named: fileName)
+    }
+
+    func updateSelection(text: String, context: String) {
+        selectedText = text
+        surroundingContext = context
+    }
+
+    func explainSelection() {
+        Task {
+            await explainSelectionAsync()
+        }
+    }
+
+    func toggleFavorite(_ item: LookupHistoryItem) {
+        do {
+            try repository.toggleFavorite(item)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func deleteSelectedDocument() {
+        guard let selectedDocument else {
+            return
+        }
+        do {
+            try repository.deleteDocument(selectedDocument)
+            self.selectedDocument = repository.documents.first
+            clearSelection()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func importFileAsync(_ url: URL) async {
+        isImporting = true
+        defer { isImporting = false }
+
+        let didAccess = url.startAccessingSecurityScopedResource()
+        defer {
+            if didAccess {
+                url.stopAccessingSecurityScopedResource()
+            }
+        }
+
+        do {
+            let kind = kind(for: url)
+            let text: String
+            switch kind {
+            case .text:
+                text = try String(contentsOf: url, encoding: .utf8)
+            case .image:
+                text = try await ocrService.recognizeText(from: url)
+            case .pdf:
+                text = try await pdfExtractor.extractText(from: url)
+            }
+
+            let document = try repository.addImportedDocument(
+                title: url.deletingPathExtension().lastPathComponent,
+                kind: kind,
+                text: text,
+                originalURL: url
+            )
+            selectedDocument = document
+            clearSelection()
+            statusMessage = "Imported \(document.title)."
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func explainSelectionAsync() async {
+        let trimmed = selectedText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            errorMessage = "Please select text in the reader first."
+            return
+        }
+
+        isExplaining = true
+        defer { isExplaining = false }
+
+        do {
+            let apiKey = try keychain.read(account: Self.openAIKeyAccount) ?? ""
+            let request = LookupRequest(
+                selectedText: trimmed,
+                surroundingContext: surroundingContext,
+                documentKind: selectedDocument?.kind ?? .text
+            )
+            let result = try await aiClient.explain(request, apiKey: apiKey)
+            explanation = result
+            _ = try repository.recordLookup(document: selectedDocument, request: request, result: result)
+            statusMessage = "Explanation saved to history."
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func kind(for url: URL) -> DocumentKind {
+        let pathExtension = url.pathExtension.lowercased()
+        if pathExtension == "pdf" {
+            return .pdf
+        }
+        if ["png", "jpg", "jpeg", "heic", "tiff", "bmp"].contains(pathExtension) {
+            return .image
+        }
+        return .text
+    }
+
+    private func clearSelection() {
+        selectedText = ""
+        surroundingContext = ""
+        explanation = nil
+    }
+
+    private static let openAIKeyAccount = "openai-api-key"
+}

@@ -1,0 +1,170 @@
+import Foundation
+import NativeSpeakerCore
+
+@main
+struct NativeSpeakerCoreChecks {
+    @MainActor
+    static func main() async throws {
+        try lookupRequestKeepsSelectionAndContextSeparate()
+        try explanationResultIsCodable()
+        try await previewClientReturnsStructuredExplanation()
+        try fileStoreCopiesIntoImportsDirectory()
+        try textDocumentPersistsAcrossRepositoryInstances()
+        try deletingImportedDocumentRemovesStoredFile()
+        try corruptDatabaseIsMovedAside()
+        print("NativeSpeakerCoreChecks passed.")
+    }
+
+    private static func lookupRequestKeepsSelectionAndContextSeparate() throws {
+        let request = LookupRequest(
+            selectedText: "I am down for it.",
+            surroundingContext: "A: Want to grab coffee later? B: I am down for it.",
+            documentKind: .text
+        )
+
+        try check(request.selectedText == "I am down for it.", "Selection changed unexpectedly.")
+        try check(request.surroundingContext.contains("grab coffee"), "Context was not preserved.")
+        try check(request.documentKind == .text, "Document kind changed unexpectedly.")
+    }
+
+    private static func explanationResultIsCodable() throws {
+        let result = ExplanationResult(
+            chineseExplanation: "这里表示愿意参加。",
+            grammarAnalysis: "be down for something 是口语表达。",
+            usageScenarios: ["朋友邀约", "轻松答应某事"],
+            keyPhrases: ["be down for"],
+            naturalExpressionNotes: "口语、自然、轻松。"
+        )
+
+        let data = try JSONEncoder().encode(result)
+        let decoded = try JSONDecoder().decode(ExplanationResult.self, from: data)
+        try check(decoded == result, "ExplanationResult failed Codable round trip.")
+    }
+
+    private static func previewClientReturnsStructuredExplanation() async throws {
+        let client = PreviewAIClient()
+        let result = try await client.explain(
+            LookupRequest(
+                selectedText: "No worries.",
+                surroundingContext: "A: Sorry I am late. B: No worries.",
+                documentKind: .text
+            ),
+            apiKey: ""
+        )
+
+        try check(!result.chineseExplanation.isEmpty, "Preview explanation was empty.")
+        try check(!result.grammarAnalysis.isEmpty, "Preview grammar analysis was empty.")
+        try check(!result.usageScenarios.isEmpty, "Preview usage scenarios were empty.")
+    }
+
+    private static func fileStoreCopiesIntoImportsDirectory() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let store = FileStore(rootDirectory: root)
+        let source = root.appending(path: "Example Text.txt")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try "hello".write(to: source, atomically: true, encoding: .utf8)
+
+        let copied = try store.copyIntoImports(source)
+
+        try check(FileManager.default.fileExists(atPath: copied.path), "Copied file does not exist.")
+        try check(copied.lastPathComponent.hasSuffix(".txt"), "Copied file extension was not preserved.")
+    }
+
+    @MainActor
+    private static func textDocumentPersistsAcrossRepositoryInstances() throws {
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let store = FileStore(rootDirectory: root)
+        let repository = LocalReadingRepository(fileStore: store)
+
+        let document = try repository.addTextDocument(title: "  ", text: "A short passage.")
+        try check(document.title == "Untitled Text", "Empty text document title was not normalized.")
+        try check(repository.documents.count == 1, "Text document was not inserted.")
+
+        let reloadedRepository = LocalReadingRepository(fileStore: store)
+        try check(reloadedRepository.documents.count == 1, "Persisted document was not reloaded.")
+        try check(
+            reloadedRepository.documents.first?.textContent == "A short passage.",
+            "Reloaded document text changed unexpectedly."
+        )
+    }
+
+    @MainActor
+    private static func deletingImportedDocumentRemovesStoredFile() throws {
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let store = FileStore(rootDirectory: root)
+        let sourceURL = root.appending(path: "Sample.pdf")
+        try "PDF placeholder".write(to: sourceURL, atomically: true, encoding: .utf8)
+
+        let repository = LocalReadingRepository(fileStore: store)
+        let document = try repository.addImportedDocument(
+            title: "Sample",
+            kind: .pdf,
+            text: "Extracted text",
+            originalURL: sourceURL
+        )
+
+        guard let fileName = document.fileName else {
+            throw CheckFailure("Imported document did not keep its stored file name.")
+        }
+
+        let importedURL = try store.importedFileURL(named: fileName)
+        try check(FileManager.default.fileExists(atPath: importedURL.path), "Imported file was not copied.")
+
+        try repository.deleteDocument(document)
+
+        try check(repository.documents.isEmpty, "Imported document was not deleted.")
+        try check(!FileManager.default.fileExists(atPath: importedURL.path), "Imported file was not deleted.")
+    }
+
+    @MainActor
+    private static func corruptDatabaseIsMovedAside() throws {
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let databaseURL = root.appending(path: "Library.json")
+        try "{ not valid json".write(to: databaseURL, atomically: true, encoding: .utf8)
+
+        let repository = LocalReadingRepository(fileStore: FileStore(rootDirectory: root))
+
+        try check(repository.documents.isEmpty, "Corrupt database should load with empty documents.")
+        try check(repository.history.isEmpty, "Corrupt database should load with empty history.")
+        try check(!FileManager.default.fileExists(atPath: databaseURL.path), "Corrupt database was not moved aside.")
+
+        let backups = try FileManager.default.contentsOfDirectory(
+            at: root,
+            includingPropertiesForKeys: nil
+        ).filter { url in
+            url.lastPathComponent.hasPrefix("Library.corrupt-") && url.pathExtension == "json"
+        }
+
+        try check(backups.count == 1, "Corrupt database backup count was \(backups.count), expected 1.")
+    }
+
+    private static func check(_ condition: @autoclosure () -> Bool, _ message: String) throws {
+        if !condition() {
+            throw CheckFailure(message)
+        }
+    }
+
+    private static func makeTemporaryRoot() throws -> URL {
+        let root = FileManager.default.temporaryDirectory
+            .appending(path: "NativeSpeakerCoreChecks-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        return root
+    }
+}
+
+private struct CheckFailure: Error, CustomStringConvertible {
+    let description: String
+
+    init(_ description: String) {
+        self.description = description
+    }
+}

@@ -1,0 +1,22 @@
+.DS_Store
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserdata/
+*.xcuserdatad/
+*.xcuserstate
+*.xccheckout
+*.xcscmblueprint
+*.moved-aside
+*.swp
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Local app data, in case a custom FileStore root is pointed into the repo.
+Library.json
+Imports/
+NativeSpeakerReader/
