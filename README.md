@@ -30,6 +30,24 @@ swift build
 swift run NativeSpeakerCoreChecks
 ```
 
+Launch the macOS app from the package root:
+
+```sh
+swift run NativeSpeakerApp
+```
+
+Run it in the background and keep logs outside the repository:
+
+```sh
+swift run NativeSpeakerApp > /tmp/native-speaker-reader-app.log 2>&1 & echo $! > /tmp/native-speaker-reader-app.pid
+```
+
+Stop the background app process:
+
+```sh
+kill $(cat /tmp/native-speaker-reader-app.pid)
+```
+
 The current machine has Command Line Tools but not a full selected Xcode installation, so iOS/macOS app launch verification should be done in Xcode. Formal XCTest targets can be added once a full Xcode toolchain is selected.
 
 ## Demo Mode

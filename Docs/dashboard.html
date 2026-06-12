@@ -522,6 +522,44 @@
       line-height: 1.45;
     }
 
+    .flow-list {
+      display: grid;
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .flow-list li {
+      display: grid;
+      grid-template-columns: 34px minmax(0, 1fr);
+      gap: 10px;
+      align-items: start;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .flow-list li:last-child {
+      border-bottom: 0;
+    }
+
+    .flow-list strong {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      color: var(--accent);
+      background: var(--accent-quiet);
+      font-size: 0.84rem;
+    }
+
+    .flow-list span {
+      display: block;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
     .advanced-log {
       padding: 0;
     }
@@ -976,7 +1014,7 @@
     </div>
     <div class="status-line">
       <span class="status-dot" aria-hidden="true"></span>
-      <span>当前轮次：R10 App Connection Check</span>
+      <span>当前轮次：R11 History Save Feedback</span>
     </div>
   </header>
 
@@ -1026,21 +1064,38 @@
         <div class="metric"><span>Git</span><strong>已初始化</strong></div>
         <div class="metric"><span>Build</span><strong>通过</strong></div>
         <div class="metric"><span>Checks</span><strong>通过</strong></div>
-        <div class="metric"><span>下一轮</span><strong>AI 验证</strong></div>
+        <div class="metric"><span>下一轮</span><strong>真实材料验证</strong></div>
       </section>
 
       <section class="try-now" aria-labelledby="tryTitle">
         <div class="try-primary">
           <span class="eyebrow">Try now</span>
-          <h2 id="tryTitle">无 API Key 体验完整学习流程</h2>
-          <p>Demo 模式会自动加载示例文章，并使用本地 PreviewAIClient 返回模拟解释，不调用真实 OpenAI。</p>
-          <div class="command-line">NSR_DEMO=1 swift run NativeSpeakerApp</div>
+          <h2 id="tryTitle">启动当前 App 体验真实工作台</h2>
+          <p>普通模式会使用你的本地阅读库和 Keychain。未保存 API Key 时不会调用 OpenAI，Demo 模式仍可无 Key 跑完整闭环。</p>
+          <div class="command-line">cd /Users/elriclee/Documents/native-speaker-reader && swift run NativeSpeakerApp</div>
         </div>
         <div class="try-steps" aria-label="体验步骤">
-          <div class="try-step"><strong>1. 启动 Demo</strong><p>在项目根目录运行命令，打开 App 后左侧会出现示例文章。</p></div>
-          <div class="try-step"><strong>2. 选中一句英文</strong><p>在 Reader 中拖选一句话，右侧 Explain 面板会显示选区。</p></div>
-          <div class="try-step"><strong>3. 点击 Explain</strong><p>无需 API Key，Demo 会返回结构化中文解释，并保存到 History。</p></div>
+          <div class="try-step"><strong>1. 普通启动</strong><p>用于体验真实文档库、Keychain 状态和 Settings 连接检查。</p></div>
+          <div class="try-step"><strong>2. Demo 启动</strong><p>无 API Key 时运行 NSR_DEMO=1 swift run NativeSpeakerApp，可直接看完整解释流程。</p></div>
+          <div class="try-step"><strong>3. 观察 R11</strong><p>解释成功后右侧出现 Saved to History，并自动选中刚保存的历史项。</p></div>
         </div>
+      </section>
+
+      <section class="section grid-2" aria-labelledby="currentRoundTitle">
+        <article class="panel">
+          <h3 id="currentRoundTitle">本轮可感知变化</h3>
+          <ul class="flow-list">
+            <li><strong>1</strong><span>选中 Reader 内英文后，Explain 面板只显示当前选区对应的解释状态。</span></li>
+            <li><strong>2</strong><span>点击 Explain 成功后，结果上方显示 Saved to History，证明解释已进入复习记录。</span></li>
+            <li><strong>3</strong><span>History 自动选中新保存的条目，你可以立即回看完整解释或标记收藏。</span></li>
+          </ul>
+        </article>
+        <article class="panel">
+          <h3>启动与停止指令</h3>
+          <p class="hint">后台启动会把日志放到 /tmp，不写入仓库，也不会输出 API Key。</p>
+          <div class="command-line">swift run NativeSpeakerApp &gt; /tmp/native-speaker-reader-app.log 2&gt;&amp;1 &amp; echo $! &gt; /tmp/native-speaker-reader-app.pid</div>
+          <div class="command-line">kill $(cat /tmp/native-speaker-reader-app.pid)</div>
+        </article>
       </section>
 
       <section class="section" aria-labelledby="progressTitle">
@@ -1554,7 +1609,7 @@
       {
         id: "R10",
         title: "App Connection Check",
-        date: "当前轮次",
+        date: "2026-06-12",
         status: "已落地",
         summary: "Settings 内新增 AI connection check，可在 App 里验证当前 AI 路径。",
         modules: ["SwiftUI", "AI", "Settings", "Verification", "Docs"],
@@ -1587,21 +1642,61 @@
           ["Security", "no key logging", "连接检查不显示密钥内容", "只展示状态和错误分类"],
           ["SwiftUI", "connection feedback", "用户保存 Key 后能立刻确认通路", "Settings 展示 Connection 标题和详情"]
         ]
+      },
+      {
+        id: "R11",
+        title: "History Save Feedback",
+        date: "当前轮次",
+        status: "已落地",
+        summary: "解释成功后在 Explain 面板显示保存证据，并自动选中新写入的 History 项。",
+        modules: ["SwiftUI", "Explain", "History", "Storage", "Checks", "Docs"],
+        commit: "History save feedback",
+        purpose: "让你在真实试用时清楚看到解释结果已经保存到复习历史，减少“到底有没有落库”的不确定感。",
+        features: [
+          "ReaderViewModel 记录 latestSavedLookup",
+          "换选区时清空旧解释和旧保存提示",
+          "Explain 面板在解释结果上方显示 Saved to History",
+          "History 列表自动选中刚保存的记录",
+          "收藏切换后 ViewModel 主动刷新界面",
+          "CoreChecks 增加 recordLookup 返回最新 history item 的检查"
+        ],
+        files: [
+          "Sources/NativeSpeakerApp/ReaderViewModel.swift",
+          "Sources/NativeSpeakerApp/ExplanationPanel.swift",
+          "Sources/NativeSpeakerCoreChecks/main.swift",
+          "README.md",
+          "Docs/dashboard.html"
+        ],
+        checks: [
+          "swift build 通过",
+          "swift run NativeSpeakerCoreChecks 通过",
+          "swift run NativeSpeakerAIValidation 通过",
+          "NativeSpeakerApp 普通模式已后台启动",
+          "Dashboard 本地链接返回 200 OK"
+        ],
+        log: [
+          ["Explain", "latestSavedLookup", "解释成功后保留刚写入的历史项", "Explain 面板可展示保存时间和状态"],
+          ["History", "auto-select saved item", "解释后立即能看到对应复习记录", "selectedHistoryItemID 自动跟随 latestSavedLookup.id"],
+          ["SwiftUI", "selection reset", "避免换选区后继续显示上一句解释", "选区或上下文变化时清空旧 explanation"],
+          ["Storage", "recordLookup contract", "明确 repository 返回值代表新保存项", "CoreChecks 验证返回 item 是 history.first"],
+          ["Docs", "startup commands", "让用户能复制启动和停止 App", "README 和 Dashboard 增加普通模式/后台模式指令"]
+        ]
       }
     ];
 
     const progress = [
       ["Import", 78, "文本、图片、PDF 导入可用，导入反馈已打磨"],
       ["Reader", 64, "基础阅读和选区可用，待真实窗口截图确认"],
-      ["Explain", 82, "App 内 AI 状态、错误分类和连接检查已可见"],
-      ["History", 72, "历史、收藏、筛选、详情和 validation persistence 已可用"],
+      ["Explain", 86, "AI 状态、错误分类、连接检查和保存反馈已可见"],
+      ["History", 78, "历史、收藏、筛选、详情、自动选中新保存项已可用"],
       ["Storage", 72, "本地 JSON、导入文件清理、损坏备份已完成"],
-      ["Dashboard", 82, "可网页查看，v2 已突出体验入口"],
-      ["Testing", 64, "CoreChecks、AI validation、App connection check 构建可用"],
+      ["Dashboard", 86, "可网页查看，当前页突出启动、体验和本轮成果"],
+      ["Testing", 68, "CoreChecks、AI validation、App connection check 和保存契约检查可用"],
       ["iOS", 12, "架构保留，尚未建 target"]
     ];
 
     const evidence = [
+      ["Normal app", "swift run NativeSpeakerApp"],
       ["Demo command", "NSR_DEMO=1 swift run NativeSpeakerApp"],
       ["Seeded sample", "NativeSpeakerReaderDemo/Library.json 含示例文章"],
       ["Dashboard URL", "http://127.0.0.1:8765/dashboard.html"],
@@ -1610,17 +1705,19 @@
       ["AI validation", "无 Key 时安全跳过 live call，并保存 preview history"],
       ["AI status", "App 内可见 Demo / Missing Key / Live Ready"],
       ["Connection check", "Settings 内可运行 AI connection check"],
+      ["History feedback", "解释成功后显示 Saved to History 并选中历史项"],
       ["Git", "每轮已形成独立提交"]
     ];
 
     const roadmap = [
-      ["真实 API live check", "在 App Settings 保存 Key 后，点击 Check Connection 并运行 NativeSpeakerAIValidation。"],
-      ["手动截图补录", "用 Xcode 启动 macOS App 后，为 Dashboard 补真实 UI 截图。"],
+      ["真实材料 smoke test", "用一段真实英文文章、一个截图和一个 PDF 分别跑导入、选区、解释、历史保存。"],
+      ["真实 API live check", "在 App Settings 保存 Key 后，点击 Check Connection，并按需运行 NativeSpeakerAIValidation。"],
+      ["截图与体验回放", "补录 App 关键界面截图，让 Dashboard 从示意图升级为真实前端对比。"],
       ["iOS 与同步规划", "等 macOS 闭环稳定后，再设计 iOS target、Share Extension、SwiftData / CloudKit。"]
     ];
 
     const state = {
-      selectedId: "R10",
+      selectedId: "R11",
       module: "全部",
       query: ""
     };

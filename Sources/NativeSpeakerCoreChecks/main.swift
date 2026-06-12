@@ -16,6 +16,7 @@ struct NativeSpeakerCoreChecks {
         try await previewClientReturnsStructuredExplanation()
         try fileStoreCopiesIntoImportsDirectory()
         try textDocumentPersistsAcrossRepositoryInstances()
+        try lookupRecordingReturnsNewestHistoryItem()
         try deletingImportedDocumentRemovesStoredFile()
         try corruptDatabaseIsMovedAside()
         print("NativeSpeakerCoreChecks passed.")
@@ -168,6 +169,32 @@ struct NativeSpeakerCoreChecks {
             reloadedRepository.documents.first?.textContent == "A short passage.",
             "Reloaded document text changed unexpectedly."
         )
+    }
+
+    @MainActor
+    private static func lookupRecordingReturnsNewestHistoryItem() throws {
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let repository = LocalReadingRepository(fileStore: FileStore(rootDirectory: root))
+        let document = try repository.addTextDocument(title: "Sample", text: "No worries.")
+        let request = LookupRequest(
+            selectedText: "No worries.",
+            surroundingContext: "A: Sorry I am late. B: No worries.",
+            documentKind: .text
+        )
+        let result = ExplanationResult(
+            chineseExplanation: "表示不用担心。",
+            grammarAnalysis: "固定口语表达。",
+            usageScenarios: ["回应道歉"],
+            keyPhrases: ["No worries"],
+            naturalExpressionNotes: "自然、轻松。"
+        )
+
+        let item = try repository.recordLookup(document: document, request: request, result: result)
+
+        try check(repository.history.first?.id == item.id, "recordLookup did not return the newest history item.")
+        try check(item.documentID == document.id, "Recorded lookup did not keep the source document ID.")
     }
 
     @MainActor

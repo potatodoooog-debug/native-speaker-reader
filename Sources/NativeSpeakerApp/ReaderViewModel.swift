@@ -14,6 +14,7 @@ final class ReaderViewModel: ObservableObject {
     @Published var errorMessage: String?
     @Published var apiKeyDraft = ""
     @Published var isImporting = false
+    @Published private(set) var latestSavedLookup: LookupHistoryItem?
     @Published private(set) var aiServiceStatus: AIServiceStatus
     @Published private(set) var aiConnectionCheckStatus: AIConnectionCheckStatus = .idle
 
@@ -102,9 +103,14 @@ final class ReaderViewModel: ObservableObject {
     }
 
     func updateSelection(text: String, context: String) {
+        let didChangeSelection = selectedText != text || surroundingContext != context
         selectedText = text
         surroundingContext = context
         explanationFailure = nil
+        if didChangeSelection {
+            explanation = nil
+            latestSavedLookup = nil
+        }
     }
 
     func explainSelection() {
@@ -126,6 +132,7 @@ final class ReaderViewModel: ObservableObject {
     func toggleFavorite(_ item: LookupHistoryItem) {
         do {
             try repository.toggleFavorite(item)
+            objectWillChange.send()
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -209,8 +216,9 @@ final class ReaderViewModel: ObservableObject {
             )
             let result = try await aiClient.explain(request, apiKey: apiKey)
             explanation = result
-            _ = try repository.recordLookup(document: selectedDocument, request: request, result: result)
-            statusMessage = "Explanation saved to history."
+            let savedLookup = try repository.recordLookup(document: selectedDocument, request: request, result: result)
+            latestSavedLookup = savedLookup
+            statusMessage = "Explanation saved to History."
         } catch {
             explanationFailure = ExplanationFailure(error: error)
         }
@@ -252,6 +260,7 @@ final class ReaderViewModel: ObservableObject {
         surroundingContext = ""
         explanation = nil
         explanationFailure = nil
+        latestSavedLookup = nil
     }
 
     private static func makeAIServiceStatus(isDemoMode: Bool, apiKey: String) -> AIServiceStatus {

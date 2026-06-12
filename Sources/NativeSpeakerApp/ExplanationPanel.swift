@@ -18,6 +18,7 @@ struct ExplanationPanel: View {
                     explainButton
                     inlineError
                     if let explanation = viewModel.explanation {
+                        savedLookupNotice
                         ExplanationResultView(result: explanation)
                     } else if !hasSelection {
                         waitingState
@@ -26,6 +27,9 @@ struct ExplanationPanel: View {
                 }
                 .padding()
             }
+        }
+        .onChange(of: viewModel.latestSavedLookup?.id) { _, newValue in
+            selectedHistoryItemID = newValue
         }
     }
 
@@ -140,6 +144,33 @@ struct ExplanationPanel: View {
             .overlay {
                 RoundedRectangle(cornerRadius: 8)
                     .stroke(.orange.opacity(0.45))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var savedLookupNotice: some View {
+        if let latestSavedLookup = viewModel.latestSavedLookup {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: latestSavedLookup.isFavorite ? "star.fill" : "checkmark.circle.fill")
+                    .foregroundStyle(latestSavedLookup.isFavorite ? .yellow : .green)
+                    .frame(width: 22)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Saved to History")
+                        .font(.headline)
+                    Text("\(latestSavedLookup.createdAt.formatted(date: .abbreviated, time: .shortened)) · History item selected below.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.background)
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .overlay {
+                RoundedRectangle(cornerRadius: 8)
+                    .stroke(.green.opacity(0.35))
             }
         }
     }
