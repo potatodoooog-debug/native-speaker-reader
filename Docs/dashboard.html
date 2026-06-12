@@ -920,7 +920,7 @@
       <strong>Native Speaker Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R25 Window Memory</div>
+    <div class="status">当前轮次：R26 Settings Key Entry</div>
   </header>
 
   <main>
@@ -936,21 +936,21 @@
     <section class="hero" aria-labelledby="pageTitle">
       <figure class="snapshot">
         <button class="snapshot-button" type="button" data-screenshot-index="0" aria-label="打开 Native Speaker Reader Demo App 最新截图">
-          <img src="assets/r25-window-memory-app.png" alt="Native Speaker Reader R25 窗口记忆界面截图">
+          <img src="assets/r26-settings-key-entry-app.png" alt="Native Speaker Reader R26 Settings API Key 输入界面截图">
           <span class="snapshot-badge">打开截图</span>
         </button>
       </figure>
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R25 Window Memory</span>
-          <h1 id="pageTitle">让 App 回到你上次的工作状态</h1>
-          <p class="lead">主窗口现在会记住尺寸和位置；Dashboard 也新增截图对比，让每轮 UI 变化不用靠回忆。</p>
+          <span class="eyebrow">R26 Settings Key Entry</span>
+          <h1 id="pageTitle">让真实 API 设置入口清楚可见</h1>
+          <p class="lead">Demo Mode 现在也能在 Settings 中保存和检查 OpenAI API Key；Demo 文章仍保持 preview，不会误调用真实 API。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && env NSR_DEMO=1 swift run NativeSpeakerApp</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>调整窗口大小和位置，关闭后重新启动，确认窗口状态恢复。</span></li>
-            <li><strong>2</strong><span>查看截图时间线下方的 Compare 区域，并排比较最新界面和基准界面。</span></li>
-            <li><strong>3</strong><span>继续用 Custom Layout 保存你舒服的三栏比例。</span></li>
+            <li><strong>1</strong><span>打开 Settings，确认 OpenAI API Key 输入框在 Demo Mode 下也可编辑。</span></li>
+            <li><strong>2</strong><span>保存 Key 后点击 Check Connection，确认它检查真实 live API 路径。</span></li>
+            <li><strong>3</strong><span>继续确认 Demo 文章解释仍显示 preview，不调用 OpenAI。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R25 回应连续使用体验：窗口状态需要记忆，Dashboard 需要更直观看到前后界面变化。</p>
+          <p>R26 回应 Settings 反馈：Demo Mode 下 API Key 输入框不明显，且连接检查不应被 Preview 路径误导。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>窗口记忆</h3>
-          <p>主窗口启用 macOS autosave，保存上次尺寸和位置，同时保留最小可用尺寸。</p>
+          <h3>Key 输入可见</h3>
+          <p>Settings 的 OpenAI 区域使用明确的 secure 输入框，Demo Mode 下也可保存到 Keychain。</p>
         </article>
         <article class="panel">
-          <h3>截图 Compare</h3>
-          <p>Dashboard 在截图时间线下新增并排对比，默认比较最新截图和上一张关键截图。</p>
+          <h3>Live Check</h3>
+          <p>Check Connection 现在明确检查真实 OpenAI API Key，没有 Key 时返回 Missing API Key。</p>
         </article>
         <article class="panel">
-          <h3>截图持续记录</h3>
-          <p>本轮继续采集真实 App 截图，让时间线持续反映当前产品状态。</p>
+          <h3>Demo 安全边界</h3>
+          <p>Demo explanation 仍走 preview；保存 Key 只是为 normal documents 和 live validation 做准备。</p>
         </article>
       </div>
     </section>
@@ -1093,6 +1093,8 @@
           <p><strong>Custom Layout</strong>：用户拖动三栏后主动保存的比例。它适合沉淀你的个人阅读习惯，不替代推荐 preset。</p>
           <p><strong>No Custom Saved</strong>：表示还没有保存过自定义比例。拖动三栏后选择 Save Current Layout，就会变成可选的 Custom。</p>
           <p><strong>Window Memory</strong>：主窗口使用 macOS autosave 记住尺寸和位置；最小尺寸仍由 App 控制，避免界面被缩坏。</p>
+          <p><strong>Live Check</strong>：Settings 的 Check Connection 使用真实 OpenAI client 和 Keychain 中的 Key；Demo explanation 本身仍不会调用 OpenAI。</p>
+          <p><strong>Accessibility Label</strong>：给图标按钮补充系统可读名称，让辅助功能和自动验收更容易识别按钮用途。</p>
           <p><strong>当前限制</strong>：自定义比例和窗口状态已可保存，但还没有支持多个命名 Custom 模板。Focus Mode 已提供接近全屏的 App 内体验，macOS 原生全屏仍可一起使用。</p>
         </div>
       </details>
@@ -1124,6 +1126,15 @@
 
   <script>
     const screenshots = [
+      {
+        round: "R26",
+        title: "Settings key entry",
+        date: "2026-06-12",
+        src: "assets/r26-settings-key-entry-app.png",
+        full: "assets/r26-settings-key-entry-app-full.png",
+        alt: "Native Speaker Reader R26 Settings API Key 输入界面截图",
+        description: "R26 让 Demo Mode 下的 OpenAI API Key 安全输入框清楚可见，并确保 Check Connection 验证真实 live API 路径。"
+      },
       {
         round: "R25",
         title: "Window memory workspace",
@@ -1465,18 +1476,29 @@
       {
         id: "R25",
         title: "Window Memory",
-        date: "当前轮次",
+        date: "2026-06-12",
         status: "已落地",
         modules: ["SwiftUI", "UX", "Dashboard", "Verification"],
         purpose: "让 App 记住上次窗口尺寸和位置，并让 Dashboard 可以并排复盘截图变化。",
         features: ["macOS 主窗口 frame autosave", "保留最小可用尺寸", "Dashboard Compare 面板", "R25 真实 App 截图进入时间线"],
         files: ["WindowStateRestorer.swift", "RootView.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/dashboard.html", "Docs/assets/"],
         checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation", "Dashboard 浏览器检查", "NativeSpeakerApp 截图采集"]
+      },
+      {
+        id: "R26",
+        title: "Settings Key Entry",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["Settings", "AI", "UX", "Docs", "Verification"],
+        purpose: "让 Demo Mode 下的 OpenAI API Key 设置入口清楚可见，并避免连接检查被 Preview 路径误判。",
+        features: ["明确的 SecureField 输入框", "Demo Mode 可保存 Key", "Command + , 打开 Settings", "工具栏图标补充 accessibility label", "Check Connection 验证 live OpenAI client", "Demo explanation 继续 preview"],
+        files: ["SettingsSheet.swift", "ReaderViewModel.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/dashboard.html", "Docs/assets/"],
+        checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation", "Dashboard 浏览器检查", "NativeSpeakerApp Settings 截图采集"]
       }
     ];
 
     const state = {
-      selectedRound: "R25",
+      selectedRound: "R26",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -1665,7 +1687,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R25" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R26" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>

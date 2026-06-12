@@ -67,6 +67,10 @@ In normal mode, the empty reader screen also offers `Load Demo Article`. That lo
 
 When the sample article is selected after relaunching the app, the Explain panel should remain in `Preview Mode`.
 
+Settings still allows saving and checking an OpenAI API key while the app is launched in demo mode. The key is stored in Keychain, but demo explanations continue to use preview output until you use normal documents outside demo mode.
+
+Open Settings from the toolbar gear button or with `Command + ,` on macOS.
+
 ## Layout Presets
 
 Use the app toolbar's `Layout` menu to switch between recommended three-column layouts, then drag the column handles if you want a custom ratio:

@@ -29,20 +29,31 @@ struct SettingsSheet: View {
                 }
 
                 Section("OpenAI") {
-                    SecureField("API Key", text: $viewModel.apiKeyDraft)
-                        .disabled(viewModel.isDemoMode)
-                    Text("The key is stored in Keychain on this device.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    if viewModel.isDemoMode {
-                        Text("Demo mode uses preview explanations and does not call OpenAI.")
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("API Key")
+                            .font(.subheadline)
+                            .fontWeight(.semibold)
+
+                        SecureField("Paste OpenAI API key", text: $viewModel.apiKeyDraft)
+                            .textFieldStyle(.roundedBorder)
+                            .controlSize(.large)
+                            .frame(maxWidth: .infinity)
+
+                        Text("Use Save to store the key in Keychain, then Check Connection to validate the saved key.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                    } else if viewModel.aiServiceStatus.usesPreviewExplanations {
-                        Text("The loaded sample article uses preview explanations. Save an API key to use live explanations for your own documents.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
+
+                        if viewModel.isDemoMode {
+                            Text("Demo explanations stay in preview mode, but you can save and check a key here for normal documents.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        } else if viewModel.aiServiceStatus.usesPreviewExplanations {
+                            Text("The loaded sample article uses preview explanations. Save an API key to use live explanations for your own documents.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
                     }
+                    .padding(.vertical, 4)
                 }
 
                 Section("Privacy") {
@@ -63,7 +74,6 @@ struct SettingsSheet: View {
                         viewModel.saveAPIKey()
                         dismiss()
                     }
-                    .disabled(viewModel.isDemoMode)
                 }
             }
         }

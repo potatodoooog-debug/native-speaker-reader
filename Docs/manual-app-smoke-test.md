@@ -60,13 +60,27 @@ If the app is reopened with the demo article selected, the Explain panel should 
 Expected purpose: verify the real local library path and live-AI readiness.
 
 1. Launch normal mode.
-2. Open Settings.
+2. Open Settings from the toolbar gear button or with `Command + ,`.
 3. Confirm AI Status is either `Missing API Key` or `Live API Ready`.
 4. If an API key is available, paste it into Settings and save. The key must stay in Keychain only.
 5. If an API key is saved, click `Check Connection`.
 6. Confirm Connection changes to either `Connection OK` or a clear error state.
 
 Pass criteria: Settings clearly shows the current AI path and never displays the API key outside the secure field.
+
+## Demo Settings API Key Check
+
+Expected purpose: verify demo mode does not hide the API key preparation path.
+
+1. Launch demo mode.
+2. Open Settings from the toolbar gear button or with `Command + ,`.
+3. Confirm the OpenAI section shows an editable secure `API Key` field.
+4. Confirm Settings explains demo explanations still use preview mode.
+5. If an API key is available, paste it into the secure field and save.
+6. Reopen Settings and click `Check Connection`.
+7. Confirm the check uses the saved key and reports either `Connection OK` or a clear error.
+
+Pass criteria: API key setup is discoverable in demo mode, but the key is never shown as plain text.
 
 ## Text Import
 

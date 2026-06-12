@@ -262,12 +262,15 @@ final class ReaderViewModel: ObservableObject {
 
         do {
             let apiKey = try keychain.read(account: NativeSpeakerKeychainAccount.openAIAPIKey) ?? ""
+            guard !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                throw AIClientError.missingAPIKey
+            }
             let request = LookupRequest(
                 selectedText: "No worries.",
                 surroundingContext: "A: Sorry I am late. B: No worries.",
                 documentKind: .text
             )
-            let result = try await explanationClient.explain(request, apiKey: apiKey)
+            let result = try await aiClient.explain(request, apiKey: apiKey)
             guard !result.chineseExplanation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 throw AIClientError.invalidResponse
             }

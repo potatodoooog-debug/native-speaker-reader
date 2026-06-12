@@ -300,6 +300,7 @@ struct ContentView: View {
                 )
             }
             .help("Paste Text: import English text from the clipboard or a text draft.")
+            .accessibilityLabel("Paste Text")
             .toolbarHint(.pasteText, activeHint: $toolbarHint)
 
             Button {
@@ -313,6 +314,7 @@ struct ContentView: View {
                 )
             }
             .help("Import: add a text file, image, screenshot, or PDF.")
+            .accessibilityLabel("Import")
             .toolbarHint(.importFile, activeHint: $toolbarHint)
 
             Button {
@@ -326,6 +328,8 @@ struct ContentView: View {
                 )
             }
             .help("Settings: manage the OpenAI API key and connection check.")
+            .keyboardShortcut(",", modifiers: .command)
+            .accessibilityLabel("Settings")
             .toolbarHint(.settings, activeHint: $toolbarHint)
         }
     }
