@@ -15,6 +15,7 @@ final class ReaderViewModel: ObservableObject {
     @Published var apiKeyDraft = ""
     @Published var isImporting = false
     @Published private(set) var aiServiceStatus: AIServiceStatus
+    @Published private(set) var aiConnectionCheckStatus: AIConnectionCheckStatus = .idle
 
     let repository: LocalReadingRepository
     private let aiClient: any AIClient
@@ -116,6 +117,12 @@ final class ReaderViewModel: ObservableObject {
         explainSelection()
     }
 
+    func verifyAIConnection() {
+        Task {
+            await verifyAIConnectionAsync()
+        }
+    }
+
     func toggleFavorite(_ item: LookupHistoryItem) {
         do {
             try repository.toggleFavorite(item)
@@ -206,6 +213,26 @@ final class ReaderViewModel: ObservableObject {
             statusMessage = "Explanation saved to history."
         } catch {
             explanationFailure = ExplanationFailure(error: error)
+        }
+    }
+
+    private func verifyAIConnectionAsync() async {
+        aiConnectionCheckStatus = .checking
+
+        do {
+            let apiKey = try keychain.read(account: NativeSpeakerKeychainAccount.openAIAPIKey) ?? ""
+            let request = LookupRequest(
+                selectedText: "No worries.",
+                surroundingContext: "A: Sorry I am late. B: No worries.",
+                documentKind: .text
+            )
+            let result = try await aiClient.explain(request, apiKey: apiKey)
+            guard !result.chineseExplanation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                throw AIClientError.invalidResponse
+            }
+            aiConnectionCheckStatus = .passed(Date())
+        } catch {
+            aiConnectionCheckStatus = .failed(ExplanationFailure(error: error))
         }
     }
 

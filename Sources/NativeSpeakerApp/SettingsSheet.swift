@@ -12,6 +12,20 @@ struct SettingsSheet: View {
                     Text(viewModel.aiServiceStatus.detail)
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    LabeledContent("Connection", value: viewModel.aiConnectionCheckStatus.title)
+                    Text(viewModel.aiConnectionCheckStatus.detail)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Button {
+                        viewModel.verifyAIConnection()
+                    } label: {
+                        if case .checking = viewModel.aiConnectionCheckStatus {
+                            Label("Checking", systemImage: "hourglass")
+                        } else {
+                            Label("Check Connection", systemImage: "network")
+                        }
+                    }
+                    .disabled(isCheckingConnection)
                 }
 
                 Section("OpenAI") {
@@ -50,5 +64,12 @@ struct SettingsSheet: View {
             }
         }
         .frame(minWidth: 420, minHeight: 280)
+    }
+
+    private var isCheckingConnection: Bool {
+        if case .checking = viewModel.aiConnectionCheckStatus {
+            return true
+        }
+        return false
     }
 }

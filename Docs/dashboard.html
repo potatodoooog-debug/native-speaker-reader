@@ -976,7 +976,7 @@
     </div>
     <div class="status-line">
       <span class="status-dot" aria-hidden="true"></span>
-      <span>当前轮次：R9 AI Status Panel</span>
+      <span>当前轮次：R10 App Connection Check</span>
     </div>
   </header>
 
@@ -1516,7 +1516,7 @@
       {
         id: "R9",
         title: "AI Status Panel",
-        date: "当前轮次",
+        date: "2026-06-12",
         status: "已落地",
         summary: "App 内现在能显示 Demo、Missing Key、Live API Ready，并把解释失败分类。",
         modules: ["SwiftUI", "AI", "Settings", "Explain", "Docs"],
@@ -1550,17 +1550,54 @@
           ["Explain", "failure classification", "失败原因更可行动", "错误分类为空选区、缺 Key、请求失败、解析失败、系统错误"],
           ["AI", "status refresh", "Keychain 状态变化后 UI 立即更新", "saveAPIKey 后重算 aiServiceStatus"]
         ]
+      },
+      {
+        id: "R10",
+        title: "App Connection Check",
+        date: "当前轮次",
+        status: "已落地",
+        summary: "Settings 内新增 AI connection check，可在 App 里验证当前 AI 路径。",
+        modules: ["SwiftUI", "AI", "Settings", "Verification", "Docs"],
+        commit: "Add AI connection check",
+        purpose: "把 live check 从命令行推进到 App 内，让用户保存 Key 后能直接验证当前 AI 通路。",
+        features: [
+          "新增 AIConnectionCheckStatus",
+          "ReaderViewModel 暴露 verifyAIConnection()",
+          "Settings AI Status 区块展示 Connection 状态",
+          "Settings 提供 Check Connection 按钮",
+          "Demo 模式会通过 PreviewAIClient 验证",
+          "非 Demo 模式会使用当前 Keychain API Key 验证"
+        ],
+        files: [
+          "Sources/NativeSpeakerApp/AIServiceStatus.swift",
+          "Sources/NativeSpeakerApp/ReaderViewModel.swift",
+          "Sources/NativeSpeakerApp/SettingsSheet.swift",
+          "Docs/dashboard.html"
+        ],
+        checks: [
+          "swift build 通过",
+          "swift run NativeSpeakerCoreChecks 通过",
+          "swift run NativeSpeakerAIValidation 通过",
+          "Dashboard Chrome 渲染检查通过，移动端无横向溢出"
+        ],
+        log: [
+          ["Settings", "Check Connection", "在 App 内验证当前 AI 路径", "Settings 新增 Check Connection 按钮"],
+          ["AI", "AIConnectionCheckStatus", "显示连接检查过程和结果", "Idle、Checking、Passed、Failed"],
+          ["AI", "verifyAIConnection", "复用当前 aiClient 验证解释能力", "发送 No worries 小样例请求"],
+          ["Security", "no key logging", "连接检查不显示密钥内容", "只展示状态和错误分类"],
+          ["SwiftUI", "connection feedback", "用户保存 Key 后能立刻确认通路", "Settings 展示 Connection 标题和详情"]
+        ]
       }
     ];
 
     const progress = [
       ["Import", 78, "文本、图片、PDF 导入可用，导入反馈已打磨"],
       ["Reader", 64, "基础阅读和选区可用，待真实窗口截图确认"],
-      ["Explain", 80, "App 内 AI 状态和错误分类已可见"],
+      ["Explain", 82, "App 内 AI 状态、错误分类和连接检查已可见"],
       ["History", 72, "历史、收藏、筛选、详情和 validation persistence 已可用"],
       ["Storage", 72, "本地 JSON、导入文件清理、损坏备份已完成"],
       ["Dashboard", 82, "可网页查看，v2 已突出体验入口"],
-      ["Testing", 62, "CoreChecks、AI validation、状态 UI 构建可用"],
+      ["Testing", 64, "CoreChecks、AI validation、App connection check 构建可用"],
       ["iOS", 12, "架构保留，尚未建 target"]
     ];
 
@@ -1572,17 +1609,18 @@
       ["Core checks", "NativeSpeakerCoreChecks 通过"],
       ["AI validation", "无 Key 时安全跳过 live call，并保存 preview history"],
       ["AI status", "App 内可见 Demo / Missing Key / Live Ready"],
+      ["Connection check", "Settings 内可运行 AI connection check"],
       ["Git", "每轮已形成独立提交"]
     ];
 
     const roadmap = [
-      ["真实 API live check", "在 App Settings 保存 Key 后，运行 NativeSpeakerAIValidation 并在 App 内确认 Live API Ready。"],
+      ["真实 API live check", "在 App Settings 保存 Key 后，点击 Check Connection 并运行 NativeSpeakerAIValidation。"],
       ["手动截图补录", "用 Xcode 启动 macOS App 后，为 Dashboard 补真实 UI 截图。"],
       ["iOS 与同步规划", "等 macOS 闭环稳定后，再设计 iOS target、Share Extension、SwiftData / CloudKit。"]
     ];
 
     const state = {
-      selectedId: "R9",
+      selectedId: "R10",
       module: "全部",
       query: ""
     };

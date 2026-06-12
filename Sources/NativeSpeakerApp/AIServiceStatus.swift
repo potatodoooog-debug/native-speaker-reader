@@ -74,3 +74,36 @@ struct ExplanationFailure: Identifiable, Equatable {
         self.message = message
     }
 }
+
+enum AIConnectionCheckStatus: Equatable {
+    case idle
+    case checking
+    case passed(Date)
+    case failed(ExplanationFailure)
+
+    var title: String {
+        switch self {
+        case .idle:
+            "Not Checked"
+        case .checking:
+            "Checking..."
+        case .passed:
+            "Connection OK"
+        case .failed(let failure):
+            failure.title
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .idle:
+            "Run a check to verify the current AI path."
+        case .checking:
+            "Sending a small validation request."
+        case .passed(let date):
+            "Last checked \(date.formatted(date: .omitted, time: .shortened))."
+        case .failed(let failure):
+            failure.message
+        }
+    }
+}
