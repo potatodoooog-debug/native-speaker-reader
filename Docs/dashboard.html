@@ -1014,7 +1014,7 @@
     </div>
     <div class="status-line">
       <span class="status-dot" aria-hidden="true"></span>
-      <span>当前轮次：R13 Manual App Checklist</span>
+      <span>当前轮次：R14 Empty Library Onboarding</span>
     </div>
   </header>
 
@@ -1076,8 +1076,8 @@
         </div>
         <div class="try-steps" aria-label="体验步骤">
           <div class="try-step"><strong>1. 普通启动</strong><p>用于体验真实文档库、Keychain 状态和 Settings 连接检查。</p></div>
-          <div class="try-step"><strong>2. Demo 启动</strong><p>无 API Key 时运行 NSR_DEMO=1 swift run NativeSpeakerApp，可直接看完整解释流程。</p></div>
-          <div class="try-step"><strong>3. 按脚本验收</strong><p>打开 Docs/manual-app-smoke-test.md，按 Demo、普通模式、文本、截图、PDF 逐项检查。</p></div>
+          <div class="try-step"><strong>2. Demo 启动</strong><p>无 API Key 时运行 env NSR_DEMO=1 swift run NativeSpeakerApp，可直接看完整解释流程。</p></div>
+          <div class="try-step"><strong>3. 空库入口</strong><p>如果 Library 为空，点击 Reader 中的 Load Demo Article、Paste Text 或 Import File。</p></div>
         </div>
       </section>
 
@@ -1085,16 +1085,16 @@
         <article class="panel">
           <h3 id="currentRoundTitle">本轮可感知变化</h3>
           <ul class="flow-list">
-            <li><strong>1</strong><span>新增 Manual App Smoke Test，指导你在真实 App 里验收 Demo、普通模式、文本、截图和 PDF。</span></li>
-            <li><strong>2</strong><span>每个场景都写明目的、操作步骤和 pass criteria，方便你边体验边反馈。</span></li>
-            <li><strong>3</strong><span>确认本地 Git 已推送到 GitHub private repo，main 和标签都已同步。</span></li>
+            <li><strong>1</strong><span>修正 Demo 启动说明：必须用 swift run 传入 NSR_DEMO，不能依赖 open 传环境变量。</span></li>
+            <li><strong>2</strong><span>空 Library 时 Reader 中出现 Load Demo Article、Paste Text、Import File 三个明确动作。</span></li>
+            <li><strong>3</strong><span>侧栏空状态显示说明文字，避免 Library/Favorites header 看起来像坏掉的按钮。</span></li>
           </ul>
         </article>
         <article class="panel">
-          <h3>验收入口</h3>
-          <p class="hint">先用命令行确认闭环，再按手动脚本体验真实 UI。</p>
-          <div class="command-line">swift build &amp;&amp; swift run NativeSpeakerCoreChecks &amp;&amp; swift run NativeSpeakerSmokeTests</div>
-          <div class="command-line">Docs/manual-app-smoke-test.md</div>
+          <h3>修正后的启动</h3>
+          <p class="hint">Demo 模式使用 swift run，普通空库也可一键加载示例文章。</p>
+          <div class="command-line">env NSR_DEMO=1 swift run NativeSpeakerApp</div>
+          <div class="command-line">swift run NativeSpeakerApp</div>
         </article>
       </section>
 
@@ -1725,7 +1725,7 @@
       {
         id: "R13",
         title: "Manual App Checklist",
-        date: "当前轮次",
+        date: "2026-06-12",
         status: "已落地",
         summary: "新增真实 App 手动验收脚本，并把本地 Git 仓库推送到 GitHub private repo。",
         modules: ["Docs", "Workflow", "Git", "GitHub", "Verification", "SwiftUI"],
@@ -1758,16 +1758,58 @@
           ["Git", "push main and tags", "同步代码和轮次标签", "origin/main、r6 到 r12 tags 已推送"],
           ["Docs", "remote documentation", "避免误解本地 commit 和 GitHub repo 的区别", "README 增加 remote 地址和 push 说明"]
         ]
+      },
+      {
+        id: "R14",
+        title: "Empty Library Onboarding",
+        date: "当前轮次",
+        status: "已落地",
+        summary: "修复 Demo 启动误导，并为空 Library 增加可点击的上手入口。",
+        modules: ["SwiftUI", "Demo", "Import", "Reader", "Docs", "Verification"],
+        commit: "Improve empty library onboarding",
+        purpose: "解决真实验收中卡在空库的问题，让用户不需要理解启动参数也能加载示例文章或导入内容。",
+        features: [
+          "Demo seed 逻辑可被普通模式主动调用",
+          "ReaderViewModel 增加 loadDemoArticle()",
+          "空 Reader 页面增加 Load Demo Article、Paste Text、Import File",
+          "ContentView 将空状态按钮接到现有导入 sheet 和 file importer",
+          "Library/Favorites 空状态显示说明行",
+          "文档说明 Demo 必须用 swift run 传入 NSR_DEMO"
+        ],
+        files: [
+          "Sources/NativeSpeakerApp/DemoHarness.swift",
+          "Sources/NativeSpeakerApp/ReaderViewModel.swift",
+          "Sources/NativeSpeakerApp/ReaderPane.swift",
+          "Sources/NativeSpeakerApp/ContentView.swift",
+          "Sources/NativeSpeakerApp/LibrarySidebar.swift",
+          "README.md",
+          "Docs/manual-app-smoke-test.md",
+          "Docs/dashboard.html"
+        ],
+        checks: [
+          "swift build 通过",
+          "env NSR_DEMO=1 swift run NativeSpeakerApp 可启动 Demo 进程",
+          "空库页面现在有明确动作按钮",
+          "Dashboard 本地链接返回 200 OK"
+        ],
+        log: [
+          ["Demo", "swift run demo launch", "确保 NSR_DEMO 进入 App 进程", "使用 env NSR_DEMO=1 swift run NativeSpeakerApp"],
+          ["SwiftUI", "EmptyReaderView actions", "空库时不再只显示说明文字", "Load Demo Article、Paste Text、Import File 三个按钮"],
+          ["Reader", "loadDemoArticle", "普通模式也能一键加载示例内容", "调用 DemoHarness.seedDemoContentIfNeeded"],
+          ["Import", "empty state action wiring", "空状态按钮复用现有导入流程", "ContentView 传入 showingTextImport / showingFileImporter"],
+          ["SwiftUI", "sidebar empty rows", "解释 Library/Favorites 为空而不是按钮失效", "No documents yet、No favorites yet"],
+          ["Docs", "manual test correction", "修正错误 Demo 启动方式", "说明不要用 NSR_DEMO=1 open ..."]
+        ]
       }
     ];
 
     const progress = [
       ["Import", 82, "文本、图片、PDF 导入可用，并有 smoke test 覆盖"],
-      ["Reader", 64, "基础阅读和选区可用，待真实窗口截图确认"],
+      ["Reader", 70, "基础阅读、选区和空库上手入口可用，待继续真实窗口验收"],
       ["Explain", 86, "AI 状态、错误分类、连接检查和保存反馈已可见"],
       ["History", 80, "历史、收藏、筛选、详情、自动选中新保存项和 smoke persistence 已可用"],
       ["Storage", 76, "本地 JSON、导入文件清理、损坏备份、reload smoke test 已完成"],
-      ["Dashboard", 88, "可网页查看，当前页突出启动、体验、验证和本轮成果"],
+      ["Dashboard", 90, "可网页查看，当前页突出启动、体验、验证和本轮成果"],
       ["Testing", 80, "CoreChecks、AI validation、SmokeTests、App connection check 和手动验收脚本可用"],
       ["GitHub", 100, "private remote repo 已创建，main 和 tags 已推送"],
       ["iOS", 12, "架构保留，尚未建 target"]
@@ -1786,19 +1828,20 @@
       ["Connection check", "Settings 内可运行 AI connection check"],
       ["History feedback", "解释成功后显示 Saved to History 并选中历史项"],
       ["Manual checklist", "Docs/manual-app-smoke-test.md"],
+      ["Empty onboarding", "空库页面提供 Load Demo Article / Paste Text / Import File"],
       ["GitHub remote", "https://github.com/potatodoooog-debug/native-speaker-reader"],
       ["Git", "每轮已形成独立提交"]
     ];
 
     const roadmap = [
       ["真实 API live check", "在 App Settings 保存 Key 后，点击 Check Connection，并按需运行 NativeSpeakerAIValidation。"],
-      ["按脚本手动体验", "按 Docs/manual-app-smoke-test.md 在 App 内走完 Demo、普通模式、文本、截图、PDF。"],
+      ["继续按脚本手动体验", "先点 Load Demo Article 跑通 Demo，再按文本、截图、PDF 路径继续验收。"],
       ["截图与体验回放", "补录 App 关键界面截图，让 Dashboard 从示意图升级为真实前端对比。"],
       ["iOS 与同步规划", "等 macOS 闭环稳定后，再设计 iOS target、Share Extension、SwiftData / CloudKit。"]
     ];
 
     const state = {
-      selectedId: "R13",
+      selectedId: "R14",
       module: "全部",
       query: ""
     };

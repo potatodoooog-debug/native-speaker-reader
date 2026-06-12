@@ -24,6 +24,8 @@ For a no-key demo path:
 NSR_DEMO=1 swift run NativeSpeakerApp
 ```
 
+Do not use `NSR_DEMO=1 open .build/.../NativeSpeakerApp`; `open` does not reliably pass the environment variable into the app process.
+
 ## Demo Path
 
 Expected purpose: verify the learning loop without any OpenAI API key.
@@ -39,6 +41,8 @@ Expected purpose: verify the learning loop without any OpenAI API key.
 9. Click the star button and confirm the item can be favorited.
 
 Pass criteria: demo explanation, history save feedback, history selection, and favorite toggle all work.
+
+Fallback: if the app launches in normal mode or the Library is empty, click `Load Demo Article` in the empty Reader screen.
 
 ## Normal App Path
 

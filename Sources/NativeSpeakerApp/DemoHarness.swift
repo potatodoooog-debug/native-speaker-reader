@@ -13,7 +13,7 @@ enum DemoHarness {
         let repository = LocalReadingRepository(fileStore: fileStore)
 
         if isEnabled {
-            seedDemoContentIfNeeded(in: repository)
+            _ = seedDemoContentIfNeeded(in: repository)
         }
 
         return ReaderViewModel(
@@ -30,20 +30,24 @@ enum DemoHarness {
         return FileStore(rootDirectory: base.appending(path: "NativeSpeakerReaderDemo", directoryHint: .isDirectory))
     }
 
-    private static func seedDemoContentIfNeeded(in repository: LocalReadingRepository) {
-        guard repository.documents.isEmpty else {
-            return
+    @discardableResult
+    static func seedDemoContentIfNeeded(in repository: LocalReadingRepository) -> ReadingDocument? {
+        if let existing = repository.documents.first(where: { $0.title == demoTitle }) {
+            return existing
         }
 
         do {
-            _ = try repository.addTextDocument(
-                title: "Demo: Small Talk That Actually Works",
+            return try repository.addTextDocument(
+                title: demoTitle,
                 text: demoArticle
             )
         } catch {
             // Demo seeding should never block the app from launching.
+            return nil
         }
     }
+
+    private static let demoTitle = "Demo: Small Talk That Actually Works"
 
     private static let demoArticle = """
     Small talk is often misunderstood. It is not about saying something brilliant. It is about creating a small bridge between two people.

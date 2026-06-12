@@ -3,6 +3,8 @@ import SwiftUI
 
 struct ReaderPane: View {
     @ObservedObject var viewModel: ReaderViewModel
+    var onPasteText: () -> Void = {}
+    var onImportFile: () -> Void = {}
 
     var body: some View {
         Group {
@@ -13,10 +15,12 @@ struct ReaderPane: View {
                     documentBody(document)
                 }
             } else {
-                ContentUnavailableView(
-                    "Import English Content",
-                    systemImage: "text.book.closed",
-                    description: Text("Paste text, import a screenshot, or add a PDF to start reading.")
+                EmptyReaderView(
+                    onLoadDemo: {
+                        viewModel.loadDemoArticle()
+                    },
+                    onPasteText: onPasteText,
+                    onImportFile: onImportFile
                 )
             }
         }
@@ -36,6 +40,41 @@ struct ReaderPane: View {
                 viewModel.updateSelection(text: selectedText, context: context)
             }
         }
+    }
+}
+
+private struct EmptyReaderView: View {
+    let onLoadDemo: () -> Void
+    let onPasteText: () -> Void
+    let onImportFile: () -> Void
+
+    var body: some View {
+        VStack(spacing: 18) {
+            ContentUnavailableView(
+                "Import English Content",
+                systemImage: "text.book.closed",
+                description: Text("Load the sample article, paste text, or import a screenshot/PDF to start reading.")
+            )
+
+            HStack(spacing: 10) {
+                Button(action: onLoadDemo) {
+                    Label("Load Demo Article", systemImage: "play.circle")
+                }
+                .buttonStyle(.borderedProminent)
+
+                Button(action: onPasteText) {
+                    Label("Paste Text", systemImage: "doc.text")
+                }
+                .buttonStyle(.bordered)
+
+                Button(action: onImportFile) {
+                    Label("Import File", systemImage: "square.and.arrow.down")
+                }
+                .buttonStyle(.bordered)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding()
     }
 }
 

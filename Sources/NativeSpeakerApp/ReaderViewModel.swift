@@ -89,6 +89,16 @@ final class ReaderViewModel: ObservableObject {
         }
     }
 
+    func loadDemoArticle() {
+        guard let document = DemoHarness.seedDemoContentIfNeeded(in: repository) else {
+            errorMessage = "The demo article could not be loaded."
+            return
+        }
+        selectedDocument = document
+        clearSelection()
+        statusMessage = "Loaded \(document.title)."
+    }
+
     func importFile(_ url: URL) {
         Task {
             await importFileAsync(url)

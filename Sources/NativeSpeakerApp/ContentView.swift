@@ -12,7 +12,15 @@ struct ContentView: View {
         NavigationSplitView {
             LibrarySidebar(viewModel: viewModel)
         } content: {
-            ReaderPane(viewModel: viewModel)
+            ReaderPane(
+                viewModel: viewModel,
+                onPasteText: {
+                    showingTextImport = true
+                },
+                onImportFile: {
+                    showingFileImporter = true
+                }
+            )
         } detail: {
             ExplanationPanel(viewModel: viewModel)
                 .frame(minWidth: 320)
