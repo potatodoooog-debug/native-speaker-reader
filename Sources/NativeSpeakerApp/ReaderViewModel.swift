@@ -4,7 +4,15 @@ import UniformTypeIdentifiers
 
 @MainActor
 final class ReaderViewModel: ObservableObject {
-    @Published var selectedDocument: ReadingDocument?
+    @Published var selectedDocument: ReadingDocument? {
+        didSet {
+            guard oldValue?.id != selectedDocument?.id else {
+                return
+            }
+            clearSelection()
+            refreshAIServiceStatus()
+        }
+    }
     @Published var selectedText = ""
     @Published var surroundingContext = ""
     @Published var explanation: ExplanationResult?
@@ -43,9 +51,14 @@ final class ReaderViewModel: ObservableObject {
         self.pdfExtractor = PDFTextExtractor(ocrService: ocrService)
         self.isDemoMode = isDemoMode
         let savedAPIKey = (try? keychain.read(account: NativeSpeakerKeychainAccount.openAIAPIKey)) ?? ""
+        let initialDocument = repository.documents.first
         self.apiKeyDraft = savedAPIKey
-        self.aiServiceStatus = Self.makeAIServiceStatus(isDemoMode: isDemoMode, apiKey: savedAPIKey)
-        self.selectedDocument = repository.documents.first
+        self.aiServiceStatus = Self.makeAIServiceStatus(
+            isDemoMode: isDemoMode,
+            isPreviewDocument: DemoHarness.isDemoDocument(initialDocument),
+            apiKey: savedAPIKey
+        )
+        self.selectedDocument = initialDocument
     }
 
     func refresh() {
@@ -54,6 +67,7 @@ final class ReaderViewModel: ObservableObject {
             if selectedDocument == nil {
                 selectedDocument = repository.documents.first
             }
+            refreshAIServiceStatus()
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -69,7 +83,11 @@ final class ReaderViewModel: ObservableObject {
                 try keychain.save(trimmed, account: NativeSpeakerKeychainAccount.openAIAPIKey)
                 statusMessage = "API key saved in Keychain."
             }
-            aiServiceStatus = Self.makeAIServiceStatus(isDemoMode: isDemoMode, apiKey: trimmed)
+            aiServiceStatus = Self.makeAIServiceStatus(
+                isDemoMode: isDemoMode,
+                isPreviewDocument: DemoHarness.isDemoDocument(selectedDocument),
+                apiKey: trimmed
+            )
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -284,13 +302,20 @@ final class ReaderViewModel: ObservableObject {
 
     private func refreshAIServiceStatus() {
         let savedAPIKey = (try? keychain.read(account: NativeSpeakerKeychainAccount.openAIAPIKey)) ?? ""
-        aiServiceStatus = Self.makeAIServiceStatus(isDemoMode: isDemoMode, apiKey: savedAPIKey)
+        aiServiceStatus = Self.makeAIServiceStatus(
+            isDemoMode: isDemoMode,
+            isPreviewDocument: DemoHarness.isDemoDocument(selectedDocument),
+            apiKey: savedAPIKey
+        )
         aiConnectionCheckStatus = .idle
     }
 
-    private static func makeAIServiceStatus(isDemoMode: Bool, apiKey: String) -> AIServiceStatus {
+    private static func makeAIServiceStatus(isDemoMode: Bool, isPreviewDocument: Bool, apiKey: String) -> AIServiceStatus {
         if isDemoMode {
             return .demo
+        }
+        if isPreviewDocument {
+            return .preview
         }
         return apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? .missingKey : .liveReady
     }

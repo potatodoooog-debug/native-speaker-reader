@@ -44,6 +44,8 @@ Pass criteria: demo explanation, history save feedback, history selection, and f
 
 Fallback: if the app launches in normal mode or the Library is empty, click `Load Demo Article` in the empty Reader screen. The app should switch to `Preview Mode`, so `Explain Selection` works without an API key.
 
+If the app is reopened with the demo article selected, the Explain panel should still show `Preview Mode`.
+
 ## Normal App Path
 
 Expected purpose: verify the real local library path and live-AI readiness.

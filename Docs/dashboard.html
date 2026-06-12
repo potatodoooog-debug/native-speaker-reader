@@ -1014,7 +1014,7 @@
     </div>
     <div class="status-line">
       <span class="status-dot" aria-hidden="true"></span>
-      <span>当前轮次：R15 Preview Explanation Mode</span>
+      <span>当前轮次：R16 Reader Layout Balance</span>
     </div>
   </header>
 
@@ -1071,13 +1071,13 @@
         <div class="try-primary">
           <span class="eyebrow">Try now</span>
           <h2 id="tryTitle">启动当前 App 体验真实工作台</h2>
-          <p>普通模式使用本地阅读库和 Keychain；加载示例文章后会进入 Preview Mode，不需要 API Key 也能解释。</p>
+          <p>Reader 现在是主工作区，Explain 是右侧检查器；示例文章重启后也会保持 Preview Mode。</p>
           <div class="command-line">cd /Users/elriclee/Documents/native-speaker-reader && swift run NativeSpeakerApp</div>
         </div>
         <div class="try-steps" aria-label="体验步骤">
           <div class="try-step"><strong>1. 普通启动</strong><p>用于体验真实文档库、Keychain 状态和 Settings 连接检查。</p></div>
           <div class="try-step"><strong>2. Demo 启动</strong><p>无 API Key 时运行 env NSR_DEMO=1 swift run NativeSpeakerApp，可直接看完整解释流程。</p></div>
-          <div class="try-step"><strong>3. Preview 解释</strong><p>点击 Load Demo Article 后，选中文本并点 Explain Selection，可直接保存到 History。</p></div>
+          <div class="try-step"><strong>3. 布局验收</strong><p>确认中间 Reader 变宽、右侧 Explain 收窄，选中示例文本后显示 Preview Mode。</p></div>
         </div>
       </section>
 
@@ -1085,16 +1085,16 @@
         <article class="panel">
           <h3 id="currentRoundTitle">本轮可感知变化</h3>
           <ul class="flow-list">
-            <li><strong>1</strong><span>普通模式点击 Load Demo Article 后，AI 状态切换为 Preview Mode。</span></li>
-            <li><strong>2</strong><span>Preview Mode 使用 PreviewAIClient，不需要 API Key，也不会调用 OpenAI。</span></li>
-            <li><strong>3</strong><span>导入自己的文本、截图或 PDF 后，会回到 Missing Key / Live API Ready 的真实模式。</span></li>
+            <li><strong>1</strong><span>三栏比例重设：Library 窄导航、Reader 主区域、Explain 右侧检查器。</span></li>
+            <li><strong>2</strong><span>Reader 正文增加更舒适的内边距、行距和段落间距。</span></li>
+            <li><strong>3</strong><span>选中的 Demo 文章重启后自动恢复 Preview Mode，不再回到 Missing API Key。</span></li>
           </ul>
         </article>
         <article class="panel">
           <h3>体验路径</h3>
-          <p class="hint">普通模式也能通过示例文章跑通无 Key 闭环。</p>
+          <p class="hint">重新打开 App 后，先确认布局比例，再点 Explain。</p>
           <div class="command-line">swift run NativeSpeakerApp</div>
-          <div class="command-line">Load Demo Article → select text → Explain Selection</div>
+          <div class="command-line">select demo text → Preview Mode → Explain Selection</div>
         </article>
       </section>
 
@@ -1804,7 +1804,7 @@
       {
         id: "R15",
         title: "Preview Explanation Mode",
-        date: "当前轮次",
+        date: "2026-06-12",
         status: "已落地",
         summary: "加载示例文章后自动使用 PreviewAIClient，让普通模式也能无 Key 完成解释和保存。",
         modules: ["SwiftUI", "AI", "Demo", "Explain", "History", "Docs"],
@@ -1840,13 +1840,54 @@
           ["Settings", "preview status copy", "用户知道不会调用 OpenAI", "Settings 显示 Preview Mode 说明"],
           ["Docs", "manual test update", "脚本和 README 跟上真实体验", "说明 Load Demo Article 后无需 API Key"]
         ]
+      },
+      {
+        id: "R16",
+        title: "Reader Layout Balance",
+        date: "当前轮次",
+        status: "已落地",
+        summary: "重新分配 Library、Reader、Explain 三栏比例，并修复示例文章重启后 Preview Mode 丢失。",
+        modules: ["SwiftUI", "Reader", "Explain", "AI", "Demo", "Docs"],
+        commit: "Balance reader layout",
+        purpose: "让阅读成为主任务，把 Explain 收回为右侧辅助检查器，同时保证示例体验重启后仍能无 Key 解释。",
+        features: [
+          "NavigationSplitView 设置 Library / Reader / Explain 列宽",
+          "Reader 作为主区域，Explain 设置最大宽度",
+          "阅读文本增加内边距、行距、段落间距",
+          "DemoHarness 暴露 isDemoDocument()",
+          "ReaderViewModel 初始化、刷新和选中文档变化时识别 Preview 文档",
+          "文档说明重新打开 App 后示例文章仍应显示 Preview Mode"
+        ],
+        files: [
+          "Sources/NativeSpeakerApp/ContentView.swift",
+          "Sources/NativeSpeakerApp/SelectableReadingTextView.swift",
+          "Sources/NativeSpeakerApp/DemoHarness.swift",
+          "Sources/NativeSpeakerApp/ReaderViewModel.swift",
+          "README.md",
+          "Docs/manual-app-smoke-test.md",
+          "Docs/dashboard.html"
+        ],
+        checks: [
+          "swift build 通过",
+          "swift run NativeSpeakerCoreChecks 通过",
+          "swift run NativeSpeakerSmokeTests 通过",
+          "Dashboard 本地链接返回 200 OK"
+        ],
+        log: [
+          ["SwiftUI", "column width balance", "把 Reader 还给阅读主任务", "Library 170-260，Reader ideal 760，Explain 340-520"],
+          ["Reader", "reader typography", "改善狭长文本的阅读体验", "增加 NSTextView inset、lineSpacing、paragraphSpacing"],
+          ["Explain", "inspector sizing", "避免解释区横向吞没主内容", "Explain frame maxWidth 520"],
+          ["AI", "preview restoration", "示例文章重启后仍可无 Key 解释", "初始化和 selectedDocument didSet 识别 Demo 文档"],
+          ["Demo", "isDemoDocument", "集中判断示例文档身份", "DemoHarness.isDemoDocument"],
+          ["Docs", "layout feedback record", "把用户截图反馈转成可追踪轮次", "Dashboard R16 记录比例和状态修复"]
+        ]
       }
     ];
 
     const progress = [
       ["Import", 82, "文本、图片、PDF 导入可用，并有 smoke test 覆盖"],
-      ["Reader", 70, "基础阅读、选区和空库上手入口可用，待继续真实窗口验收"],
-      ["Explain", 90, "AI 状态、Preview Mode、错误分类、连接检查和保存反馈已可见"],
+      ["Reader", 78, "基础阅读、选区、空库上手入口和更平衡的阅读区可用"],
+      ["Explain", 92, "AI 状态、Preview Mode、错误分类、连接检查和保存反馈已可见，右侧比例已收敛"],
       ["History", 80, "历史、收藏、筛选、详情、自动选中新保存项和 smoke persistence 已可用"],
       ["Storage", 76, "本地 JSON、导入文件清理、损坏备份、reload smoke test 已完成"],
       ["Dashboard", 90, "可网页查看，当前页突出启动、体验、验证和本轮成果"],
@@ -1870,19 +1911,20 @@
       ["Manual checklist", "Docs/manual-app-smoke-test.md"],
       ["Empty onboarding", "空库页面提供 Load Demo Article / Paste Text / Import File"],
       ["Preview mode", "Load Demo Article 后无需 API Key 即可解释"],
+      ["Layout balance", "Reader 主区域变宽，Explain 最大宽度收敛"],
       ["GitHub remote", "https://github.com/potatodoooog-debug/native-speaker-reader"],
       ["Git", "每轮已形成独立提交"]
     ];
 
     const roadmap = [
       ["真实 API live check", "在 App Settings 保存 Key 后，点击 Check Connection，并按需运行 NativeSpeakerAIValidation。"],
-      ["继续按脚本手动体验", "先用 Load Demo Article 跑通 Preview 解释和 History，再按文本、截图、PDF 路径继续验收。"],
+      ["继续按脚本手动体验", "确认 Reader/Explain 比例和 Preview Mode 后，再跑通解释、History、收藏。"],
       ["截图与体验回放", "补录 App 关键界面截图，让 Dashboard 从示意图升级为真实前端对比。"],
       ["iOS 与同步规划", "等 macOS 闭环稳定后，再设计 iOS target、Share Extension、SwiftData / CloudKit。"]
     ];
 
     const state = {
-      selectedId: "R15",
+      selectedId: "R16",
       module: "全部",
       query: ""
     };

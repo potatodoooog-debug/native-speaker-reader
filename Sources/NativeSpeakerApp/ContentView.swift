@@ -11,6 +11,7 @@ struct ContentView: View {
     var body: some View {
         NavigationSplitView {
             LibrarySidebar(viewModel: viewModel)
+                .navigationSplitViewColumnWidth(min: 170, ideal: 210, max: 260)
         } content: {
             ReaderPane(
                 viewModel: viewModel,
@@ -21,9 +22,11 @@ struct ContentView: View {
                     showingFileImporter = true
                 }
             )
+            .navigationSplitViewColumnWidth(min: 520, ideal: 760)
         } detail: {
             ExplanationPanel(viewModel: viewModel)
-                .frame(minWidth: 320)
+                .frame(minWidth: 340, idealWidth: 430, maxWidth: 520)
+                .navigationSplitViewColumnWidth(min: 340, ideal: 430, max: 520)
         }
         .navigationTitle("Native Speaker Reader")
         .toolbar {

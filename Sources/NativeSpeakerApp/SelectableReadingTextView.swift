@@ -21,8 +21,13 @@ struct SelectableReadingTextView: NSViewRepresentable {
         textView.isSelectable = true
         textView.allowsUndo = false
         textView.font = .preferredFont(forTextStyle: .body)
-        textView.textContainerInset = NSSize(width: 24, height: 24)
+        textView.textColor = .labelColor
+        textView.backgroundColor = .textBackgroundColor
+        textView.textContainerInset = NSSize(width: 34, height: 30)
+        textView.textContainer?.lineFragmentPadding = 0
+        textView.textContainer?.widthTracksTextView = true
         textView.string = text
+        textView.applyReaderStyle()
         return scrollView
     }
 
@@ -31,6 +36,7 @@ struct SelectableReadingTextView: NSViewRepresentable {
             return
         }
         textView.string = text
+        textView.applyReaderStyle()
     }
 
     final class Coordinator: NSObject, NSTextViewDelegate {
@@ -54,6 +60,24 @@ struct SelectableReadingTextView: NSViewRepresentable {
             let context = fullText.contextSnippet(around: range)
             onSelectionChange(selected, context)
         }
+    }
+}
+
+private extension NSTextView {
+    func applyReaderStyle() {
+        let paragraphStyle = NSMutableParagraphStyle()
+        paragraphStyle.lineSpacing = 4
+        paragraphStyle.paragraphSpacing = 14
+        paragraphStyle.lineBreakMode = .byWordWrapping
+
+        let font = NSFont.preferredFont(forTextStyle: .body)
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: font,
+            .foregroundColor: NSColor.labelColor,
+            .paragraphStyle: paragraphStyle
+        ]
+        textStorage?.setAttributes(attributes, range: NSRange(location: 0, length: (string as NSString).length))
+        typingAttributes = attributes
     }
 }
 

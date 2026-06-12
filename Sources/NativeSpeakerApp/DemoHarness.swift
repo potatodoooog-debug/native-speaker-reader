@@ -47,7 +47,11 @@ enum DemoHarness {
         }
     }
 
-    private static let demoTitle = "Demo: Small Talk That Actually Works"
+    static func isDemoDocument(_ document: ReadingDocument?) -> Bool {
+        document?.title == demoTitle
+    }
+
+    static let demoTitle = "Demo: Small Talk That Actually Works"
 
     private static let demoArticle = """
     Small talk is often misunderstood. It is not about saying something brilliant. It is about creating a small bridge between two people.
