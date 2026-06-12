@@ -40,8 +40,10 @@ Expected purpose: verify the learning loop without any OpenAI API key.
 8. Confirm the newest History row is selected without duplicating the full explanation detail below the current result.
 9. Click the History row to open `History Detail`, then click `Current` to return to the current explanation.
 10. Click the star button and confirm the item can be favorited.
+11. Open the toolbar `Layout` menu and switch between `Reading Focus`, `Balanced`, `Review Mode`, and `Compact`.
+12. Confirm the Reader and Explain columns resize in a useful way, then restart the app and confirm the selected layout is remembered.
 
-Pass criteria: demo explanation, history save feedback, history selection, and favorite toggle all work.
+Pass criteria: demo explanation, history save feedback, history selection, favorite toggle, and layout preset persistence all work.
 
 Fallback: if the app launches in normal mode or the Library is empty, click `Load Demo Article` in the empty Reader screen. The app should switch to `Preview Mode`, so `Explain Selection` works without an API key.
 
@@ -110,6 +112,20 @@ http://127.0.0.1:8765/dashboard.html
 ```
 
 Confirm the current round, verification evidence, and next-step roadmap match the latest Git tag.
+
+## Layout Preset Check
+
+Expected purpose: compare reading-focused and review-focused workspace proportions without changing code.
+
+1. Launch the app.
+2. Open the toolbar `Layout` menu.
+3. Choose `Reading Focus` and confirm the Reader becomes the dominant column.
+4. Choose `Review Mode` and confirm the Explain panel becomes wider for reviewing explanation/history detail.
+5. Choose `Compact` and confirm the app remains usable in a smaller window.
+6. Quit and reopen the app.
+7. Confirm the last chosen preset is still active.
+
+Pass criteria: all four presets are selectable, visually distinct, and persisted across relaunch.
 
 ## Stop The Background App
 

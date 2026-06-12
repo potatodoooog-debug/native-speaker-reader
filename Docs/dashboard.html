@@ -798,8 +798,58 @@
       grid-template-columns: 0.75fr 1.45fr 0.95fr;
     }
 
+    .mock-reader.reading-focus {
+      grid-template-columns: 0.55fr 1.95fr 0.75fr;
+    }
+
+    .mock-reader.review-mode {
+      grid-template-columns: 0.7fr 1.15fr 1.05fr;
+    }
+
+    .mock-reader.compact {
+      grid-template-columns: 0.55fr 1.25fr 0.7fr;
+    }
+
     .mock-dashboard {
       grid-template-columns: 0.8fr 1.4fr;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .preset-preview {
+      min-width: 0;
+    }
+
+    .preset-preview strong {
+      display: block;
+      margin-bottom: 7px;
+      font-size: 0.88rem;
+    }
+
+    .preset-preview .mock-window {
+      min-height: 122px;
+    }
+
+    .preset-preview .mock-body {
+      min-height: 88px;
+    }
+
+    .preset-preview .mock-col {
+      padding: 8px;
+    }
+
+    .preset-preview .mock-fill {
+      height: 38px;
+      margin-top: 8px;
+    }
+
+    .preset-preview .mock-line {
+      height: 6px;
+      margin-bottom: 7px;
     }
 
     .mock-col {
@@ -893,7 +943,8 @@
       .hero,
       .grid-2,
       .timeline-visual,
-      .ui-grid {
+      .ui-grid,
+      .preset-grid {
         grid-template-columns: 1fr;
       }
 
@@ -1014,7 +1065,7 @@
     </div>
     <div class="status-line">
       <span class="status-dot" aria-hidden="true"></span>
-      <span>当前轮次：R17 Explain Detail Focus</span>
+      <span>当前轮次：R18 Layout Presets</span>
     </div>
   </header>
 
@@ -1071,13 +1122,13 @@
         <div class="try-primary">
           <span class="eyebrow">Try now</span>
           <h2 id="tryTitle">启动当前 App 体验真实工作台</h2>
-          <p>Explain 面板现在先展示当前解释，History 作为可点选的复习入口，不再重复堆叠同一份内容。</p>
+          <p>Toolbar 现在提供 Layout 预设，可在专注阅读、均衡、复习和紧凑窗口之间快速切换。</p>
           <div class="command-line">cd /Users/elriclee/Documents/native-speaker-reader && swift run NativeSpeakerApp</div>
         </div>
         <div class="try-steps" aria-label="体验步骤">
           <div class="try-step"><strong>1. 普通启动</strong><p>用于体验真实文档库、Keychain 状态和 Settings 连接检查。</p></div>
           <div class="try-step"><strong>2. Demo 启动</strong><p>无 API Key 时运行 env NSR_DEMO=1 swift run NativeSpeakerApp，可直接看完整解释流程。</p></div>
-          <div class="try-step"><strong>3. History 验收</strong><p>解释后保持当前结果；点击 History row 才进入详情，再点 Current 返回。</p></div>
+          <div class="try-step"><strong>3. Layout 验收</strong><p>切换 Reading Focus、Review Mode 和 Compact，确认 Reader / Explain 比例变化符合当前任务。</p></div>
         </div>
       </section>
 
@@ -1085,16 +1136,16 @@
         <article class="panel">
           <h3 id="currentRoundTitle">本轮可感知变化</h3>
           <ul class="flow-list">
-            <li><strong>1</strong><span>Explain 默认显示当前解释，不再自动展开 History Detail。</span></li>
-            <li><strong>2</strong><span>History row 仍高亮最新记录，但只作为进入详情的入口。</span></li>
-            <li><strong>3</strong><span>点击历史记录才进入 History Detail，并可点 Current 回到当前解释。</span></li>
+            <li><strong>1</strong><span>Toolbar 新增 Layout 菜单，直接切换三栏比例。</span></li>
+            <li><strong>2</strong><span>提供 Reading Focus、Balanced、Review Mode、Compact 四套预设。</span></li>
+            <li><strong>3</strong><span>选择通过 AppStorage 持久化，重启 App 后保持上次布局。</span></li>
           </ul>
         </article>
         <article class="panel">
           <h3>体验路径</h3>
-          <p class="hint">先解释，再点历史记录检查详情切换。</p>
+          <p class="hint">先切布局，再读示例文章，观察阅读和解释两种任务的空间感。</p>
           <div class="command-line">swift run NativeSpeakerApp</div>
-          <div class="command-line">Explain Selection → History row → Current</div>
+          <div class="command-line">Layout → Reading Focus / Review Mode / Compact</div>
         </article>
       </section>
 
@@ -1170,32 +1221,55 @@
         <div class="section-header">
           <div>
             <h2 id="uiTitle">前端展示追踪</h2>
-            <p>当前先用结构化示意记录 UI 面；后续能启动 App 后补真实截图。</p>
+            <p>用比例示意先记录当前 UI 方向；后续补真实 App 截图做前后对比。</p>
           </div>
         </div>
         <div class="ui-grid">
           <article class="panel">
-            <h3>App MVP Shell</h3>
-            <div class="mock-window" aria-label="App 三栏界面示意">
-              <div class="mock-toolbar"><span class="mock-dot"></span><span class="mock-dot"></span><span class="mock-dot"></span></div>
-              <div class="mock-body mock-reader">
-                <div class="mock-col">
-                  <div class="mock-line mid"></div>
-                  <div class="mock-line"></div>
-                  <div class="mock-line short"></div>
-                  <div class="mock-fill"></div>
+            <h3>App Layout Presets</h3>
+            <div class="preset-grid" aria-label="App 三栏比例预设示意">
+              <div class="preset-preview">
+                <strong>Reading Focus</strong>
+                <div class="mock-window">
+                  <div class="mock-toolbar"><span class="mock-dot"></span><span class="mock-dot"></span><span class="mock-dot"></span></div>
+                  <div class="mock-body mock-reader reading-focus">
+                    <div class="mock-col"><div class="mock-line mid"></div><div class="mock-fill"></div></div>
+                    <div class="mock-col"><div class="mock-line mid"></div><div class="mock-line"></div><div class="mock-fill"></div></div>
+                    <div class="mock-col"><div class="mock-line short"></div><div class="mock-fill"></div></div>
+                  </div>
                 </div>
-                <div class="mock-col">
-                  <div class="mock-line mid"></div>
-                  <div class="mock-line"></div>
-                  <div class="mock-line"></div>
-                  <div class="mock-line"></div>
-                  <div class="mock-fill"></div>
+              </div>
+              <div class="preset-preview">
+                <strong>Balanced</strong>
+                <div class="mock-window">
+                  <div class="mock-toolbar"><span class="mock-dot"></span><span class="mock-dot"></span><span class="mock-dot"></span></div>
+                  <div class="mock-body mock-reader">
+                    <div class="mock-col"><div class="mock-line mid"></div><div class="mock-fill"></div></div>
+                    <div class="mock-col"><div class="mock-line mid"></div><div class="mock-line"></div><div class="mock-fill"></div></div>
+                    <div class="mock-col"><div class="mock-line short"></div><div class="mock-fill"></div></div>
+                  </div>
                 </div>
-                <div class="mock-col">
-                  <div class="mock-line short"></div>
-                  <div class="mock-line"></div>
-                  <div class="mock-fill"></div>
+              </div>
+              <div class="preset-preview">
+                <strong>Review Mode</strong>
+                <div class="mock-window">
+                  <div class="mock-toolbar"><span class="mock-dot"></span><span class="mock-dot"></span><span class="mock-dot"></span></div>
+                  <div class="mock-body mock-reader review-mode">
+                    <div class="mock-col"><div class="mock-line mid"></div><div class="mock-fill"></div></div>
+                    <div class="mock-col"><div class="mock-line mid"></div><div class="mock-line"></div><div class="mock-fill"></div></div>
+                    <div class="mock-col"><div class="mock-line short"></div><div class="mock-fill"></div></div>
+                  </div>
+                </div>
+              </div>
+              <div class="preset-preview">
+                <strong>Compact</strong>
+                <div class="mock-window">
+                  <div class="mock-toolbar"><span class="mock-dot"></span><span class="mock-dot"></span><span class="mock-dot"></span></div>
+                  <div class="mock-body mock-reader compact">
+                    <div class="mock-col"><div class="mock-line mid"></div><div class="mock-fill"></div></div>
+                    <div class="mock-col"><div class="mock-line mid"></div><div class="mock-line"></div><div class="mock-fill"></div></div>
+                    <div class="mock-col"><div class="mock-line short"></div><div class="mock-fill"></div></div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1885,7 +1959,7 @@
       {
         id: "R17",
         title: "Explain Detail Focus",
-        date: "当前轮次",
+        date: "2026-06-12",
         status: "已落地",
         summary: "收敛 Explain 面板信息层级，当前解释和 History Detail 不再同时展开。",
         modules: ["SwiftUI", "Explain", "History", "Workflow", "Docs"],
@@ -1918,17 +1992,57 @@
           ["SwiftUI", "compact history rows", "减少右侧重复内容高度", "HistoryRow summary lineLimit 2"],
           ["Docs", "manual check update", "验收脚本覆盖详情切换", "manual-app-smoke-test 增加 History row / Current 步骤"]
         ]
+      },
+      {
+        id: "R18",
+        title: "Layout Presets",
+        date: "当前轮次",
+        status: "已落地",
+        summary: "新增可保存的三栏布局预设，让阅读、解释复习和小窗口体验可以快速切换。",
+        modules: ["SwiftUI", "Reader", "Explain", "UX", "Docs"],
+        commit: "Add layout presets",
+        purpose: "把用户对三栏比例的反馈转成可试用的前端控制，让不同学习场景不再依赖单一固定比例。",
+        features: [
+          "新增 LayoutPreset，集中管理 Library / Reader / Explain 三栏宽度",
+          "Toolbar 新增 Layout 菜单",
+          "提供 Reading Focus、Balanced、Review Mode、Compact 四套预设",
+          "布局选择通过 AppStorage 保存，重启后继续使用",
+          "Dashboard 增加四套比例示意，方便网页里先看方向",
+          "手动验收脚本加入布局切换和持久化检查"
+        ],
+        files: [
+          "Sources/NativeSpeakerApp/LayoutPreset.swift",
+          "Sources/NativeSpeakerApp/ContentView.swift",
+          "README.md",
+          "Docs/manual-app-smoke-test.md",
+          "Docs/dashboard.html"
+        ],
+        checks: [
+          "swift build 通过",
+          "swift run NativeSpeakerCoreChecks 通过",
+          "swift run NativeSpeakerSmokeTests 通过",
+          "swift run NativeSpeakerAIValidation 通过或无 Key 安全跳过",
+          "Dashboard 本地链接返回 200 OK"
+        ],
+        log: [
+          ["SwiftUI", "LayoutPreset", "把比例设计集中成可维护模型", "四套 preset 定义 sidebar、reader、inspector 宽度"],
+          ["SwiftUI", "AppStorage layout state", "重启后保留用户选择", "LayoutPreset.storageKey 持久化 rawValue"],
+          ["UX", "Reading Focus", "长文阅读时让 Reader 成为主区域", "Reader ideal 900，Explain 收窄"],
+          ["UX", "Review Mode", "复习解释和历史详情时给右侧更多空间", "Explain ideal 500，Reader 适度收窄"],
+          ["UX", "Compact", "小窗口里减少横向压力", "三栏都采用更紧凑宽度"],
+          ["Docs", "preset visual tracking", "让网页里也能感知前端比例变化", "Dashboard 增加四套 mock layout"]
+        ]
       }
     ];
 
     const progress = [
       ["Import", 82, "文本、图片、PDF 导入可用，并有 smoke test 覆盖"],
-      ["Reader", 78, "基础阅读、选区、空库上手入口和更平衡的阅读区可用"],
+      ["Reader", 84, "基础阅读、选区、空库上手入口、平衡布局和 Reading Focus 预设可用"],
       ["Explain", 94, "AI 状态、Preview Mode、保存反馈和当前/历史详情切换已可用"],
       ["History", 84, "历史、收藏、筛选、详情按需展开、自动选中新保存项和 smoke persistence 已可用"],
       ["Storage", 76, "本地 JSON、导入文件清理、损坏备份、reload smoke test 已完成"],
-      ["Dashboard", 90, "可网页查看，当前页突出启动、体验、验证和本轮成果"],
-      ["Testing", 80, "CoreChecks、AI validation、SmokeTests、App connection check 和手动验收脚本可用"],
+      ["Dashboard", 92, "可网页查看，当前页突出启动、体验、验证、本轮成果和布局示意"],
+      ["Testing", 82, "CoreChecks、AI validation、SmokeTests、App connection check、布局手动验收脚本可用"],
       ["GitHub", 100, "private remote repo 已创建，main 和 tags 已推送"],
       ["iOS", 12, "架构保留，尚未建 target"]
     ];
@@ -1949,6 +2063,8 @@
       ["Empty onboarding", "空库页面提供 Load Demo Article / Paste Text / Import File"],
       ["Preview mode", "Load Demo Article 后无需 API Key 即可解释"],
       ["Layout balance", "Reader 主区域变宽，Explain 最大宽度收敛"],
+      ["Layout presets", "Toolbar 可切换 Reading Focus / Balanced / Review Mode / Compact"],
+      ["Layout persistence", "AppStorage 保存上次选择，重启后保持布局"],
       ["Explain focus", "当前解释和 History Detail 不再同时堆叠"],
       ["GitHub remote", "https://github.com/potatodoooog-debug/native-speaker-reader"],
       ["Git", "每轮已形成独立提交"]
@@ -1956,14 +2072,15 @@
 
     const roadmap = [
       ["真实 API live check", "在 App Settings 保存 Key 后，点击 Check Connection，并按需运行 NativeSpeakerAIValidation。"],
-      ["推荐比例样式", "设计 Reading Focus、Balanced、Review Mode、Compact 等布局预设，并考虑用户自定义比例。"],
+      ["布局预设手动验收", "按 manual-app-smoke-test.md 比较四套布局，记录哪套最适合默认体验。"],
+      ["自定义比例规划", "在预设稳定后，再设计可拖拽比例保存或用户自定义 preset。"],
       ["继续按脚本手动体验", "确认 Explain 当前结果、History row、History Detail、Current 返回和收藏切换。"],
       ["截图与体验回放", "补录 App 关键界面截图，让 Dashboard 从示意图升级为真实前端对比。"],
       ["iOS 与同步规划", "等 macOS 闭环稳定后，再设计 iOS target、Share Extension、SwiftData / CloudKit。"]
     ];
 
     const state = {
-      selectedId: "R17",
+      selectedId: "R18",
       module: "全部",
       query: ""
     };

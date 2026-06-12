@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 
 struct ContentView: View {
     @ObservedObject var viewModel: ReaderViewModel
+    @AppStorage(LayoutPreset.storageKey) private var layoutPresetRawValue = LayoutPreset.balanced.rawValue
     @State private var showingTextImport = false
     @State private var showingSettings = false
     @State private var showingFileImporter = false
@@ -11,7 +12,11 @@ struct ContentView: View {
     var body: some View {
         NavigationSplitView {
             LibrarySidebar(viewModel: viewModel)
-                .navigationSplitViewColumnWidth(min: 170, ideal: 210, max: 260)
+                .navigationSplitViewColumnWidth(
+                    min: layoutPreset.sidebar.min,
+                    ideal: layoutPreset.sidebar.ideal,
+                    max: layoutPreset.sidebar.max
+                )
         } content: {
             ReaderPane(
                 viewModel: viewModel,
@@ -22,11 +27,23 @@ struct ContentView: View {
                     showingFileImporter = true
                 }
             )
-            .navigationSplitViewColumnWidth(min: 520, ideal: 760)
+            .navigationSplitViewColumnWidth(
+                min: layoutPreset.reader.min,
+                ideal: layoutPreset.reader.ideal,
+                max: layoutPreset.reader.max
+            )
         } detail: {
             ExplanationPanel(viewModel: viewModel)
-                .frame(minWidth: 340, idealWidth: 430, maxWidth: 520)
-                .navigationSplitViewColumnWidth(min: 340, ideal: 430, max: 520)
+                .frame(
+                    minWidth: layoutPreset.inspector.min,
+                    idealWidth: layoutPreset.inspector.ideal,
+                    maxWidth: layoutPreset.inspector.max
+                )
+                .navigationSplitViewColumnWidth(
+                    min: layoutPreset.inspector.min,
+                    ideal: layoutPreset.inspector.ideal,
+                    max: layoutPreset.inspector.max
+                )
         }
         .navigationTitle("Native Speaker Reader")
         .toolbar {
@@ -37,6 +54,18 @@ struct ContentView: View {
                 }
             }
             ToolbarItemGroup {
+                Menu {
+                    ForEach(LayoutPreset.allCases) { preset in
+                        Button {
+                            layoutPresetRawValue = preset.rawValue
+                        } label: {
+                            Label(preset.title, systemImage: layoutPreset == preset ? "checkmark" : preset.systemImage)
+                        }
+                    }
+                } label: {
+                    Label("Layout", systemImage: layoutPreset.systemImage)
+                }
+
                 Button {
                     showingTextImport = true
                 } label: {
@@ -102,6 +131,10 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .explainSelectionShortcut)) { _ in
             viewModel.explainSelection()
         }
+    }
+
+    private var layoutPreset: LayoutPreset {
+        LayoutPreset(rawValue: layoutPresetRawValue) ?? .balanced
     }
 }
 

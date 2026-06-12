@@ -10,6 +10,7 @@ A personal English reading assistant for macOS first, with iOS-ready shared Swif
 - Send only the selection plus nearby context to OpenAI for Chinese explanations.
 - Store API keys in Keychain.
 - Save lookup history automatically and mark useful items as favorites.
+- Switch between saved layout presets for reading-focused, balanced, review, or compact workflows.
 
 ## Project Layout
 
@@ -64,6 +65,17 @@ Use `swift run` for demo mode so the `NSR_DEMO` environment variable reaches the
 In normal mode, the empty reader screen also offers `Load Demo Article`. That loads the sample article and uses preview explanations, so it does not require an API key.
 
 When the sample article is selected after relaunching the app, the Explain panel should remain in `Preview Mode`.
+
+## Layout Presets
+
+Use the app toolbar's `Layout` menu to switch between four saved three-column layouts:
+
+- `Reading Focus`: wider Reader, narrower Explain panel.
+- `Balanced`: default general-purpose reading layout.
+- `Review Mode`: wider Explain panel for history and explanation review.
+- `Compact`: tighter layout for smaller windows.
+
+The selected preset is stored with `AppStorage`, so it remains active after restarting the app.
 
 ## AI Validation
 
