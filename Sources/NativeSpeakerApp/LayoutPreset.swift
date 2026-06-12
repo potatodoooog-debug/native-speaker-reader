@@ -41,39 +41,39 @@ enum LayoutPreset: String, CaseIterable, Identifiable {
     var sidebar: LayoutColumnWidth {
         switch self {
         case .readingFocus:
-            LayoutColumnWidth(min: 160, ideal: 190, max: 230)
+            LayoutColumnWidth(min: 145, ideal: 170, max: 200)
         case .balanced:
             LayoutColumnWidth(min: 170, ideal: 210, max: 260)
         case .reviewMode:
-            LayoutColumnWidth(min: 180, ideal: 230, max: 290)
+            LayoutColumnWidth(min: 200, ideal: 250, max: 320)
         case .compact:
-            LayoutColumnWidth(min: 150, ideal: 175, max: 220)
+            LayoutColumnWidth(min: 135, ideal: 155, max: 180)
         }
     }
 
     var reader: LayoutColumnWidth {
         switch self {
         case .readingFocus:
-            LayoutColumnWidth(min: 620, ideal: 900, max: 1500)
+            LayoutColumnWidth(min: 760, ideal: 1120, max: 1800)
         case .balanced:
             LayoutColumnWidth(min: 520, ideal: 760, max: 1320)
         case .reviewMode:
-            LayoutColumnWidth(min: 460, ideal: 640, max: 1120)
+            LayoutColumnWidth(min: 420, ideal: 560, max: 900)
         case .compact:
-            LayoutColumnWidth(min: 420, ideal: 590, max: 980)
+            LayoutColumnWidth(min: 360, ideal: 500, max: 760)
         }
     }
 
     var inspector: LayoutColumnWidth {
         switch self {
         case .readingFocus:
-            LayoutColumnWidth(min: 300, ideal: 360, max: 440)
+            LayoutColumnWidth(min: 260, ideal: 310, max: 360)
         case .balanced:
             LayoutColumnWidth(min: 340, ideal: 430, max: 520)
         case .reviewMode:
-            LayoutColumnWidth(min: 420, ideal: 500, max: 620)
+            LayoutColumnWidth(min: 520, ideal: 640, max: 780)
         case .compact:
-            LayoutColumnWidth(min: 300, ideal: 340, max: 400)
+            LayoutColumnWidth(min: 260, ideal: 300, max: 340)
         }
     }
 }

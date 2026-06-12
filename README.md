@@ -77,6 +77,8 @@ Use the app toolbar's `Layout` menu to switch between four saved three-column la
 
 The selected preset is stored with `AppStorage`, so it remains active after restarting the app.
 
+These presets are task-oriented rather than purely decorative. `Reading Focus` is for long-form reading, `Review Mode` is for comparing the current explanation with history, and `Compact` keeps the app usable in split-screen or smaller windows. Native `NavigationSplitView` still allows manual divider dragging in the running app, while a future custom preset flow can persist user-defined ratios.
+
 ## AI Validation
 
 Run a live OpenAI Responses API check without printing or storing the API key in logs. The command reads `OPENAI_API_KEY` first, then the app's Keychain entry. If no key is found, it exits cleanly without making a network call:
@@ -99,7 +101,9 @@ All smoke data is written to a temporary directory and removed after the run.
 
 ## Project Dashboard
 
-Open `Docs/dashboard.html` in a browser to review each development round, technical purpose, implemented behavior, touched files, verification results, architecture view, and UI tracking notes.
+Open `Docs/dashboard.html` in a browser to review the current app screenshot, launch commands, latest round, verification evidence, layout guidance, and searchable development history.
+
+Recent UI review screenshots live in `Docs/assets/`. The Dashboard should favor real app screenshots over abstract mockups whenever local screen capture permission is available.
 
 ## Manual App Smoke Test
 

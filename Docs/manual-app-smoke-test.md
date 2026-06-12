@@ -42,6 +42,8 @@ Expected purpose: verify the learning loop without any OpenAI API key.
 10. Click the star button and confirm the item can be favorited.
 11. Open the toolbar `Layout` menu and switch between `Reading Focus`, `Balanced`, `Review Mode`, and `Compact`.
 12. Confirm the Reader and Explain columns resize in a useful way, then restart the app and confirm the selected layout is remembered.
+13. In `Reading Focus`, confirm the Reader clearly feels dominant.
+14. In `Review Mode`, confirm the Explain panel has enough room for explanation and History Detail review.
 
 Pass criteria: demo explanation, history save feedback, history selection, favorite toggle, and layout preset persistence all work.
 
@@ -124,8 +126,11 @@ Expected purpose: compare reading-focused and review-focused workspace proportio
 5. Choose `Compact` and confirm the app remains usable in a smaller window.
 6. Quit and reopen the app.
 7. Confirm the last chosen preset is still active.
+8. Drag a split divider manually and confirm the app still allows temporary manual adjustment.
 
-Pass criteria: all four presets are selectable, visually distinct, and persisted across relaunch.
+Pass criteria: all four presets are selectable, visually distinct, manual divider dragging still works, and the selected preset is persisted across relaunch.
+
+Current limitation: manual divider dragging is handled by macOS at runtime, but those exact custom ratios are not saved as user-defined presets yet.
 
 ## Stop The Background App
 

@@ -7,21 +7,20 @@
   <style>
     :root {
       color-scheme: light;
-      --bg: #f6f7f5;
+      --bg: #f4f5f7;
       --surface: #ffffff;
-      --surface-quiet: #eef2ef;
-      --ink: #1d2521;
-      --muted: #65706b;
-      --line: #d8ded9;
-      --accent: #176b5b;
-      --accent-quiet: #dcebe6;
-      --amber: #a86512;
-      --amber-quiet: #f3e6d2;
-      --blue: #285c8f;
-      --blue-quiet: #dce8f4;
-      --red: #9b3f36;
-      --red-quiet: #f2ddda;
-      --shadow: 0 18px 45px rgba(34, 44, 39, 0.08);
+      --surface-soft: #f9fafb;
+      --ink: #15191d;
+      --muted: #65707b;
+      --line: #d9dee4;
+      --accent: #0f766e;
+      --accent-strong: #0b5f59;
+      --accent-soft: #e2f3f1;
+      --blue: #2563eb;
+      --blue-soft: #eaf1ff;
+      --amber: #b45309;
+      --amber-soft: #fff3df;
+      --shadow: 0 22px 70px rgba(20, 27, 34, 0.11);
       --radius: 8px;
       font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
@@ -38,8 +37,7 @@
     }
 
     button,
-    input,
-    select {
+    input {
       font: inherit;
     }
 
@@ -50,330 +48,262 @@
     .topbar {
       position: sticky;
       top: 0;
-      z-index: 10;
+      z-index: 20;
       display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 18px;
-      min-height: 68px;
+      min-height: 64px;
       padding: 0 28px;
-      background: rgba(246, 247, 245, 0.94);
-      border-bottom: 1px solid var(--line);
-      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(217, 222, 228, 0.86);
+      background: rgba(244, 245, 247, 0.9);
+      backdrop-filter: blur(18px);
     }
 
     .brand {
       display: flex;
       align-items: baseline;
-      gap: 12px;
+      gap: 10px;
       min-width: 0;
     }
 
     .brand strong {
-      font-size: clamp(1.15rem, 2vw, 1.55rem);
-      line-height: 1;
+      font-size: 1.08rem;
       white-space: nowrap;
     }
 
-    .brand span {
+    .brand span,
+    .status {
       color: var(--muted);
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       white-space: nowrap;
     }
 
-    .status-line {
-      margin-left: auto;
-      display: flex;
+    .status {
+      display: inline-flex;
       align-items: center;
-      gap: 10px;
-      color: var(--muted);
-      font-size: 0.9rem;
-      white-space: nowrap;
+      gap: 9px;
     }
 
-    .status-dot {
-      width: 9px;
-      height: 9px;
+    .status::before {
+      content: "";
+      width: 8px;
+      height: 8px;
       border-radius: 999px;
       background: var(--accent);
-      box-shadow: 0 0 0 5px var(--accent-quiet);
+      box-shadow: 0 0 0 5px var(--accent-soft);
     }
 
     main {
-      display: grid;
-      grid-template-columns: minmax(250px, 310px) minmax(0, 1fr);
-      min-height: calc(100svh - 68px);
-    }
-
-    aside {
-      position: sticky;
-      top: 68px;
-      align-self: start;
-      height: calc(100svh - 68px);
-      overflow: auto;
-      padding: 24px;
-      border-right: 1px solid var(--line);
-      background: #fbfcfa;
-    }
-
-    .workspace {
-      min-width: 0;
-      padding: 28px;
-    }
-
-    .section {
-      margin-bottom: 34px;
-    }
-
-    .section-header {
-      display: flex;
-      align-items: end;
-      justify-content: space-between;
-      gap: 18px;
-      margin-bottom: 14px;
-    }
-
-    .section-header h2,
-    .panel h3,
-    aside h2 {
-      margin: 0;
-      letter-spacing: 0;
-    }
-
-    .section-header h2 {
-      font-size: clamp(1.25rem, 2vw, 1.85rem);
-    }
-
-    .section-header p,
-    .panel p,
-    .hint {
-      margin: 0;
-      color: var(--muted);
-      line-height: 1.55;
+      width: min(1440px, calc(100vw - 40px));
+      margin: 0 auto;
+      padding: 28px 0 54px;
     }
 
     .hero {
       display: grid;
-      grid-template-columns: minmax(0, 1.1fr) minmax(300px, 0.9fr);
-      gap: 28px;
+      grid-template-columns: minmax(0, 1.38fr) minmax(320px, 0.62fr);
+      gap: 22px;
       align-items: stretch;
-      margin-bottom: 32px;
+      margin-bottom: 26px;
     }
 
-    .hero-copy {
+    .snapshot {
+      min-width: 0;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #111418;
+      box-shadow: var(--shadow);
+    }
+
+    .snapshot img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-height: 460px;
+      object-fit: cover;
+      object-position: center top;
+    }
+
+    .hero-panel,
+    .panel,
+    .round-detail {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+
+    .hero-panel {
       display: flex;
       flex-direction: column;
-      justify-content: center;
-      min-height: 330px;
-      padding: 12px 0;
+      justify-content: space-between;
+      min-height: 460px;
+      padding: 22px;
     }
 
     .eyebrow {
-      color: var(--accent);
-      font-size: 0.8rem;
-      font-weight: 750;
-      letter-spacing: 0.08em;
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      min-height: 26px;
+      padding: 0 9px;
+      border-radius: 999px;
+      color: var(--accent-strong);
+      background: var(--accent-soft);
+      font-size: 0.74rem;
+      font-weight: 780;
       text-transform: uppercase;
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
     }
 
     h1 {
-      margin: 12px 0 14px;
-      max-width: 780px;
-      font-size: clamp(2.3rem, 7vw, 5.7rem);
-      line-height: 0.96;
+      margin-top: 16px;
+      max-width: 520px;
+      font-size: clamp(2.25rem, 4.7vw, 4.45rem);
+      line-height: 0.98;
       letter-spacing: 0;
     }
 
-    .hero-copy p {
-      max-width: 700px;
-      margin: 0;
+    .lead {
+      margin-top: 16px;
+      max-width: 560px;
       color: var(--muted);
-      font-size: clamp(1rem, 1.8vw, 1.18rem);
-      line-height: 1.65;
+      font-size: 1.02rem;
+      line-height: 1.62;
     }
 
-    .control-block {
-      margin-bottom: 22px;
+    .command {
+      margin-top: 14px;
+      padding: 12px;
+      overflow-x: auto;
+      border-radius: 7px;
+      color: #f7fafc;
+      background: #15191d;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 0.88rem;
+      white-space: nowrap;
     }
 
-    .control-label {
-      display: block;
-      margin-bottom: 8px;
-      color: var(--muted);
-      font-size: 0.78rem;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-    }
-
-    .search {
-      width: 100%;
-      height: 42px;
-      padding: 0 12px;
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      color: var(--ink);
-      background: var(--surface);
-      outline: none;
-      transition: border-color 160ms ease, box-shadow 160ms ease;
-    }
-
-    .search:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 4px var(--accent-quiet);
-    }
-
-    .chip-grid {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .chip {
-      min-height: 32px;
-      padding: 0 10px;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      color: var(--muted);
-      background: var(--surface);
-      transition: transform 160ms ease, border-color 160ms ease, color 160ms ease, background 160ms ease;
-    }
-
-    .chip:hover {
-      transform: translateY(-1px);
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
-    .chip.active {
-      color: #fff;
-      border-color: var(--accent);
-      background: var(--accent);
-    }
-
-    .iteration-list {
+    .quick-list {
       display: grid;
       gap: 10px;
+      margin: 20px 0 0;
+      padding: 0;
+      list-style: none;
     }
 
-    .iteration-button {
-      width: 100%;
-      padding: 12px;
+    .quick-list li {
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr);
+      gap: 10px;
+      align-items: start;
+      color: var(--muted);
+      line-height: 1.48;
+    }
+
+    .quick-list strong {
+      display: grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      color: var(--accent);
+      background: var(--accent-soft);
+      font-size: 0.78rem;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 24px;
+    }
+
+    .link-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 36px;
+      padding: 0 12px;
       border: 1px solid var(--line);
-      border-radius: var(--radius);
+      border-radius: 7px;
       color: var(--ink);
       background: var(--surface);
-      text-align: left;
-      transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 680;
     }
 
-    .iteration-button:hover,
-    .iteration-button.active {
-      transform: translateY(-1px);
+    .link-button.primary {
       border-color: var(--accent);
-      box-shadow: var(--shadow);
-    }
-
-    .iteration-button strong {
-      display: block;
-      margin-bottom: 4px;
-      font-size: 0.98rem;
-    }
-
-    .iteration-button span {
-      display: block;
-      color: var(--muted);
-      font-size: 0.82rem;
-      line-height: 1.45;
-    }
-
-    .visual-board {
-      min-height: 330px;
-      padding: 22px;
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      background: var(--surface);
-      box-shadow: var(--shadow);
-      overflow: hidden;
-    }
-
-    .timeline-visual {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 14px;
-      height: 100%;
-    }
-
-    .visual-lane {
-      position: relative;
-      min-height: 278px;
-      padding: 16px;
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      background: var(--surface-quiet);
-      overflow: hidden;
-    }
-
-    .visual-lane::before {
-      content: "";
-      position: absolute;
-      inset: 14px auto 14px 17px;
-      width: 2px;
-      background: var(--line);
-    }
-
-    .visual-lane h3 {
-      position: relative;
-      margin: 0 0 18px 20px;
-      font-size: 0.95rem;
-    }
-
-    .rail-item {
-      position: relative;
-      margin: 0 0 12px 20px;
-      padding: 10px 10px 10px 12px;
-      border-radius: var(--radius);
-      background: var(--surface);
-      border: 1px solid transparent;
-      transition: transform 180ms ease, border-color 180ms ease;
-    }
-
-    .rail-item::before {
-      content: "";
-      position: absolute;
-      left: -25px;
-      top: 15px;
-      width: 9px;
-      height: 9px;
-      border-radius: 999px;
+      color: #fff;
       background: var(--accent);
     }
 
-    .rail-item:hover {
-      transform: translateX(2px);
-      border-color: var(--accent);
+    .section {
+      margin-top: 26px;
     }
 
-    .rail-item strong,
-    .rail-item span {
-      display: block;
+    .section-head {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 12px;
     }
 
-    .rail-item span {
-      margin-top: 3px;
+    .section-head h2 {
+      font-size: clamp(1.32rem, 2vw, 1.95rem);
+      letter-spacing: 0;
+    }
+
+    .section-head p {
+      max-width: 720px;
       color: var(--muted);
-      font-size: 0.82rem;
-      line-height: 1.45;
+      line-height: 1.55;
     }
 
-    .metrics {
+    .panel-grid {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 14px;
-      margin-bottom: 30px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .panel {
+      min-width: 0;
+      padding: 16px;
+    }
+
+    .panel h3 {
+      font-size: 1rem;
+      letter-spacing: 0;
+    }
+
+    .panel p,
+    .panel span {
+      display: block;
+      margin-top: 7px;
+      color: var(--muted);
+      line-height: 1.5;
+      font-size: 0.92rem;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 26px;
     }
 
     .metric {
-      padding: 16px;
+      padding: 13px 14px;
       border: 1px solid var(--line);
       border-radius: var(--radius);
       background: var(--surface);
@@ -382,242 +312,226 @@
     .metric span {
       display: block;
       color: var(--muted);
-      font-size: 0.78rem;
-      font-weight: 750;
-      letter-spacing: 0.06em;
+      font-size: 0.76rem;
+      font-weight: 760;
       text-transform: uppercase;
     }
 
     .metric strong {
       display: block;
-      margin-top: 8px;
-      font-size: clamp(1.2rem, 2vw, 1.55rem);
-      line-height: 1.1;
+      margin-top: 6px;
+      font-size: 1rem;
     }
 
-    .try-now {
+    .layout-section {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(300px, 0.86fr);
+      grid-template-columns: minmax(320px, 0.86fr) minmax(0, 1.14fr);
       gap: 18px;
       align-items: stretch;
-      margin-bottom: 34px;
     }
 
-    .try-primary,
-    .try-steps,
-    .try-step {
-      min-width: 0;
+    .layout-picker {
+      display: grid;
+      gap: 8px;
     }
 
-    .try-primary {
-      padding: 20px;
-      border: 1px solid var(--accent);
-      border-radius: var(--radius);
-      background: var(--accent-quiet);
-    }
-
-    .try-primary h2 {
-      margin: 0 0 10px;
-      font-size: clamp(1.35rem, 2.4vw, 2.1rem);
-      letter-spacing: 0;
-    }
-
-    .try-primary p,
-    .try-step p {
-      margin: 0;
-      color: var(--muted);
-      line-height: 1.55;
-    }
-
-    .command-line {
-      margin: 16px 0 0;
+    .preset-button {
+      width: 100%;
       padding: 12px;
-      border-radius: 6px;
-      color: #f8fbf9;
-      background: #202722;
-      overflow-x: auto;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-      font-size: 0.9rem;
-      white-space: nowrap;
-    }
-
-    .try-steps {
-      display: grid;
-      gap: 10px;
-    }
-
-    .try-step {
-      padding: 14px;
       border: 1px solid var(--line);
       border-radius: var(--radius);
+      color: var(--ink);
       background: var(--surface);
+      text-align: left;
+      transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
     }
 
-    .try-step strong {
+    .preset-button:hover,
+    .preset-button.active {
+      transform: translateY(-1px);
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .preset-button strong {
       display: block;
-      margin-bottom: 5px;
+      margin-bottom: 4px;
     }
 
-    .progress-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px;
-    }
-
-    .progress-item {
-      padding: 14px;
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      background: var(--surface);
-    }
-
-    .progress-item strong,
-    .progress-item span {
+    .preset-button span {
       display: block;
-    }
-
-    .progress-item span {
-      margin-top: 6px;
       color: var(--muted);
-      font-size: 0.84rem;
-      line-height: 1.42;
-    }
-
-    .progress-track {
-      height: 7px;
-      margin-top: 12px;
-      border-radius: 999px;
-      background: var(--surface-quiet);
-      overflow: hidden;
-    }
-
-    .progress-fill {
-      height: 100%;
-      border-radius: inherit;
-      background: var(--accent);
-    }
-
-    .evidence-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
-    }
-
-    .evidence-item {
-      padding: 14px;
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      background: var(--surface);
-    }
-
-    .evidence-item strong,
-    .evidence-item span {
-      display: block;
-    }
-
-    .evidence-item span {
-      margin-top: 6px;
-      color: var(--muted);
-      font-size: 0.86rem;
       line-height: 1.45;
+      font-size: 0.88rem;
     }
 
-    .flow-list {
-      display: grid;
-      gap: 10px;
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-
-    .flow-list li {
-      display: grid;
-      grid-template-columns: 34px minmax(0, 1fr);
-      gap: 10px;
-      align-items: start;
-      padding: 10px 0;
-      border-bottom: 1px solid var(--line);
-    }
-
-    .flow-list li:last-child {
-      border-bottom: 0;
-    }
-
-    .flow-list strong {
-      display: grid;
-      place-items: center;
-      width: 28px;
-      height: 28px;
-      border-radius: 999px;
-      color: var(--accent);
-      background: var(--accent-quiet);
-      font-size: 0.84rem;
-    }
-
-    .flow-list span {
-      display: block;
-      color: var(--muted);
-      line-height: 1.5;
-    }
-
-    .advanced-log {
-      padding: 0;
-    }
-
-    .advanced-log > summary {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 16px 0;
-      cursor: pointer;
-      list-style: none;
-    }
-
-    .advanced-log > summary::-webkit-details-marker {
-      display: none;
-    }
-
-    .advanced-log > summary h2 {
-      margin: 0;
-      font-size: clamp(1.2rem, 2vw, 1.65rem);
-    }
-
-    .advanced-log-body {
-      padding-bottom: 10px;
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: minmax(0, 1.05fr) minmax(280px, 0.95fr);
-      gap: 18px;
-      align-items: start;
-    }
-
-    .panel {
+    .layout-stage {
+      min-width: 0;
       padding: 18px;
       border: 1px solid var(--line);
       border-radius: var(--radius);
       background: var(--surface);
     }
 
-    .panel h3 {
-      margin-bottom: 10px;
-      font-size: 1.08rem;
+    .layout-bars {
+      display: grid;
+      grid-template-columns: var(--sidebar, 0.7fr) var(--reader, 1.5fr) var(--explain, 0.9fr);
+      gap: 8px;
+      height: 230px;
+      transition: grid-template-columns 220ms ease;
+    }
+
+    .layout-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-width: 0;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface-soft);
+    }
+
+    .layout-col.reader {
+      border-color: rgba(15, 118, 110, 0.35);
+      background: #f1faf8;
+    }
+
+    .layout-col.explain {
+      border-color: rgba(37, 99, 235, 0.25);
+      background: var(--blue-soft);
+    }
+
+    .layout-col strong,
+    .layout-col span {
+      display: block;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .layout-col span {
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.42;
+    }
+
+    .layout-note {
+      margin-top: 12px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .timeline-shell {
+      display: grid;
+      grid-template-columns: 320px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .search-panel {
+      position: sticky;
+      top: 84px;
+      display: grid;
+      gap: 12px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+
+    .search {
+      width: 100%;
+      height: 40px;
+      padding: 0 11px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      color: var(--ink);
+      background: var(--surface-soft);
+      outline: none;
+    }
+
+    .search:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-soft);
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .chip {
+      min-height: 30px;
+      padding: 0 9px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: var(--surface);
+      font-size: 0.82rem;
+    }
+
+    .chip.active {
+      border-color: var(--accent);
+      color: #fff;
+      background: var(--accent);
+    }
+
+    .round-list {
+      display: grid;
+      gap: 8px;
+      max-height: 560px;
+      overflow: auto;
+    }
+
+    .round-button {
+      width: 100%;
+      padding: 11px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: var(--ink);
+      background: var(--surface);
+      text-align: left;
+    }
+
+    .round-button.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .round-button strong,
+    .round-button span {
+      display: block;
+    }
+
+    .round-button span {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 0.84rem;
+      line-height: 1.42;
+    }
+
+    .round-detail {
+      min-width: 0;
+      padding: 20px;
     }
 
     .detail-title {
       display: flex;
       align-items: start;
       justify-content: space-between;
-      gap: 16px;
+      gap: 14px;
       margin-bottom: 16px;
     }
 
     .detail-title h2 {
-      margin: 0;
-      font-size: clamp(1.5rem, 2.7vw, 2.25rem);
-      letter-spacing: 0;
+      font-size: clamp(1.42rem, 2.4vw, 2rem);
+    }
+
+    .detail-title p {
+      margin-top: 6px;
+      color: var(--muted);
+      line-height: 1.52;
     }
 
     .badge {
@@ -626,48 +540,52 @@
       min-height: 28px;
       padding: 0 9px;
       border-radius: 999px;
-      color: var(--accent);
-      background: var(--accent-quiet);
+      color: var(--blue);
+      background: var(--blue-soft);
       font-size: 0.78rem;
-      font-weight: 750;
+      font-weight: 760;
       white-space: nowrap;
     }
 
-    .badge.amber {
-      color: var(--amber);
-      background: var(--amber-quiet);
+    .badge.current {
+      color: var(--accent-strong);
+      background: var(--accent-soft);
     }
 
-    .badge.blue {
-      color: var(--blue);
-      background: var(--blue-quiet);
-    }
-
-    .stack {
+    .detail-grid {
       display: grid;
-      gap: 12px;
+      grid-template-columns: minmax(0, 1fr) minmax(260px, 0.8fr);
+      gap: 18px;
+    }
+
+    .label {
+      display: block;
+      margin-bottom: 7px;
+      color: var(--muted);
+      font-size: 0.75rem;
+      font-weight: 760;
+      text-transform: uppercase;
     }
 
     .item-list {
-      margin: 10px 0 0;
-      padding: 0;
-      list-style: none;
       display: grid;
       gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
     }
 
     .item-list li {
       position: relative;
-      padding-left: 18px;
-      color: var(--ink);
-      line-height: 1.55;
+      padding-left: 16px;
+      line-height: 1.52;
     }
 
     .item-list li::before {
       content: "";
       position: absolute;
       left: 0;
-      top: 0.72em;
+      top: 0.74em;
       width: 7px;
       height: 2px;
       background: var(--accent);
@@ -676,294 +594,64 @@
     .file-list {
       display: grid;
       gap: 7px;
-      margin-top: 10px;
+      margin-top: 8px;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
     }
 
     .file-list code {
       display: block;
-      overflow-wrap: anywhere;
-      padding: 8px 10px;
-      border-radius: 6px;
-      color: #26332d;
-      background: var(--surface-quiet);
-      font-size: 0.86rem;
-    }
-
-    .log-table {
-      width: 100%;
-      border-collapse: collapse;
-      overflow: hidden;
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      background: var(--surface);
-    }
-
-    .log-table th,
-    .log-table td {
-      padding: 12px;
-      border-bottom: 1px solid var(--line);
-      text-align: left;
-      vertical-align: top;
-      line-height: 1.48;
-    }
-
-    .log-table th {
-      color: var(--muted);
-      font-size: 0.78rem;
-      font-weight: 750;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      background: #fbfcfa;
-    }
-
-    .log-table tr:last-child td {
-      border-bottom: 0;
-    }
-
-    .module-cell {
-      min-width: 104px;
-      font-weight: 750;
-      color: var(--accent);
-    }
-
-    .architecture {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 10px;
-      align-items: stretch;
-    }
-
-    .arch-node {
-      min-height: 92px;
-      padding: 12px;
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      background: var(--surface);
-    }
-
-    .arch-node strong,
-    .arch-node span {
-      display: block;
-    }
-
-    .arch-node span {
-      margin-top: 6px;
-      color: var(--muted);
-      font-size: 0.85rem;
-      line-height: 1.45;
-    }
-
-    .arch-node.highlight {
-      border-color: var(--accent);
-      background: var(--accent-quiet);
-    }
-
-    .ui-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 16px;
-    }
-
-    .mock-window {
-      min-height: 236px;
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      background: var(--surface);
-      overflow: hidden;
-    }
-
-    .mock-toolbar {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      height: 34px;
-      padding: 0 12px;
-      border-bottom: 1px solid var(--line);
-      background: #fbfcfa;
-    }
-
-    .mock-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 999px;
-      background: var(--line);
-    }
-
-    .mock-body {
-      display: grid;
-      min-height: 202px;
-    }
-
-    .mock-reader {
-      grid-template-columns: 0.75fr 1.45fr 0.95fr;
-    }
-
-    .mock-reader.reading-focus {
-      grid-template-columns: 0.55fr 1.95fr 0.75fr;
-    }
-
-    .mock-reader.review-mode {
-      grid-template-columns: 0.7fr 1.15fr 1.05fr;
-    }
-
-    .mock-reader.compact {
-      grid-template-columns: 0.55fr 1.25fr 0.7fr;
-    }
-
-    .mock-dashboard {
-      grid-template-columns: 0.8fr 1.4fr;
-    }
-
-    .preset-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-    }
-
-    .preset-preview {
-      min-width: 0;
-    }
-
-    .preset-preview strong {
-      display: block;
-      margin-bottom: 7px;
-      font-size: 0.88rem;
-    }
-
-    .preset-preview .mock-window {
-      min-height: 122px;
-    }
-
-    .preset-preview .mock-body {
-      min-height: 88px;
-    }
-
-    .preset-preview .mock-col {
       padding: 8px;
+      overflow-wrap: anywhere;
+      border-radius: 6px;
+      color: #26323d;
+      background: var(--surface-soft);
+      font-size: 0.82rem;
     }
 
-    .preset-preview .mock-fill {
-      height: 38px;
-      margin-top: 8px;
-    }
-
-    .preset-preview .mock-line {
-      height: 6px;
-      margin-bottom: 7px;
-    }
-
-    .mock-col {
-      padding: 12px;
-      border-right: 1px solid var(--line);
-    }
-
-    .mock-col:last-child {
-      border-right: 0;
-    }
-
-    .mock-line {
-      height: 8px;
-      margin-bottom: 9px;
-      border-radius: 999px;
-      background: var(--line);
-    }
-
-    .mock-line.short {
-      width: 48%;
-    }
-
-    .mock-line.mid {
-      width: 72%;
-    }
-
-    .mock-fill {
-      height: 96px;
-      margin-top: 12px;
+    details {
+      border: 1px solid var(--line);
       border-radius: var(--radius);
-      background: var(--surface-quiet);
+      background: var(--surface);
     }
 
-    .roadmap {
-      counter-reset: step;
-      display: grid;
-      gap: 10px;
+    summary {
+      padding: 15px 16px;
+      cursor: pointer;
+      font-weight: 760;
     }
 
-    .roadmap-item {
-      counter-increment: step;
-      display: grid;
-      grid-template-columns: 38px minmax(0, 1fr);
-      gap: 12px;
-      padding: 12px 0;
-      border-bottom: 1px solid var(--line);
-    }
-
-    .roadmap-item:last-child {
-      border-bottom: 0;
-    }
-
-    .roadmap-item::before {
-      content: counter(step);
-      display: grid;
-      place-items: center;
-      width: 32px;
-      height: 32px;
-      border-radius: 999px;
-      color: var(--accent);
-      background: var(--accent-quiet);
-      font-weight: 800;
-    }
-
-    .roadmap-item strong,
-    .roadmap-item span {
-      display: block;
-    }
-
-    .roadmap-item span {
-      margin-top: 4px;
+    .details-body {
+      padding: 0 16px 16px;
       color: var(--muted);
-      line-height: 1.5;
+      line-height: 1.58;
     }
 
-    .empty-state {
-      display: none;
-      padding: 18px;
-      border: 1px dashed var(--line);
-      border-radius: var(--radius);
-      color: var(--muted);
-      background: #fbfcfa;
-    }
+    @media (max-width: 1120px) {
+      main {
+        width: min(100vw - 28px, 980px);
+      }
 
-    .empty-state.visible {
-      display: block;
-    }
-
-    @media (max-width: 1040px) {
-      main,
       .hero,
-      .grid-2,
-      .timeline-visual,
-      .ui-grid,
-      .preset-grid {
+      .layout-section,
+      .timeline-shell,
+      .detail-grid {
         grid-template-columns: 1fr;
       }
 
-      aside {
+      .hero-panel,
+      .snapshot img {
+        min-height: auto;
+      }
+
+      .search-panel {
         position: static;
-        height: auto;
-        border-right: 0;
-        border-bottom: 1px solid var(--line);
       }
 
-      .workspace {
-        padding: 22px;
-      }
-
-      .metrics,
-      .architecture,
-      .progress-grid,
-      .evidence-grid,
-      .try-now {
+      .metric-grid,
+      .panel-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
       }
     }
@@ -972,85 +660,33 @@
       .topbar {
         align-items: start;
         flex-direction: column;
-        gap: 8px;
         min-height: auto;
         padding: 14px 18px;
       }
 
-      .status-line {
-        margin-left: 0;
-      }
-
       main {
-        min-height: auto;
+        width: min(100vw - 24px, 560px);
+        padding-top: 18px;
       }
 
-      aside {
-        top: 0;
-        padding: 18px;
+      h1 {
+        font-size: clamp(2.1rem, 12vw, 3.2rem);
       }
 
-      .workspace {
-        padding: 18px;
-      }
-
-      .brand {
-        display: grid;
-        gap: 4px;
-      }
-
-      .metrics,
-      .architecture,
-      .progress-grid,
-      .evidence-grid,
-      .try-now {
+      .metric-grid,
+      .panel-grid {
         grid-template-columns: 1fr;
       }
 
-      .log-table,
-      .log-table thead,
-      .log-table tbody,
-      .log-table tr,
-      .log-table td {
-        display: block;
-        width: 100%;
-      }
-
-      .log-table thead {
-        display: none;
-      }
-
-      .log-table tr {
-        padding: 10px 0;
-        border-bottom: 1px solid var(--line);
-      }
-
-      .log-table tr:last-child {
-        border-bottom: 0;
-      }
-
-      .log-table td {
-        display: grid;
-        grid-template-columns: 88px minmax(0, 1fr);
-        gap: 12px;
-        padding: 7px 12px;
-        border-bottom: 0;
-      }
-
-      .log-table td::before {
-        content: attr(data-label);
-        color: var(--muted);
-        font-size: 0.78rem;
-        font-weight: 750;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
+      .layout-bars {
+        height: 180px;
       }
 
       .detail-title {
         display: grid;
       }
 
-      .command-line {
+      .command {
         white-space: normal;
         overflow-wrap: anywhere;
       }
@@ -1063,1205 +699,564 @@
       <strong>Native Speaker Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status-line">
-      <span class="status-dot" aria-hidden="true"></span>
-      <span>当前轮次：R18 Layout Presets</span>
-    </div>
+    <div class="status">当前轮次：R19 Visual Review</div>
   </header>
 
   <main>
-    <aside aria-label="查询筛选">
-      <div class="control-block">
-        <label class="control-label" for="search">查询</label>
-        <input id="search" class="search" type="search" placeholder="搜索技术、模块、目的、文件">
-      </div>
+    <section class="metric-grid" aria-label="项目状态">
+      <div class="metric"><span>App</span><strong>可启动</strong></div>
+      <div class="metric"><span>Demo</span><strong>可体验</strong></div>
+      <div class="metric"><span>Build</span><strong>通过</strong></div>
+      <div class="metric"><span>Checks</span><strong>通过</strong></div>
+      <div class="metric"><span>Dashboard</span><strong>已重设计</strong></div>
+      <div class="metric"><span>GitHub</span><strong>已推送</strong></div>
+    </section>
 
-      <div class="control-block">
-        <span class="control-label">模块</span>
-        <div id="moduleFilters" class="chip-grid"></div>
-      </div>
+    <section class="hero" aria-labelledby="pageTitle">
+      <figure class="snapshot">
+        <img src="assets/r19-native-speaker-reader-demo.png" alt="Native Speaker Reader Demo App 当前界面截图">
+      </figure>
 
-      <div class="control-block">
-        <span class="control-label">轮次</span>
-        <div id="iterationList" class="iteration-list"></div>
-      </div>
-    </aside>
-
-    <section class="workspace">
-      <section class="hero" aria-labelledby="pageTitle">
-        <div class="hero-copy">
-          <span class="eyebrow">Local project dashboard</span>
-          <h1 id="pageTitle">每一轮开发都有迹可查</h1>
-          <p>这里记录每轮完成的技术、目的、功能、验证结果和前端可视化状态。后续每次迭代都会追加记录，用来快速沟通下一步怎么调。</p>
-        </div>
-        <div class="visual-board" aria-label="轮次和系统状态概览">
-          <div class="timeline-visual">
-            <div class="visual-lane">
-              <h3>已落地轮次</h3>
-              <div id="heroIterationRail"></div>
-            </div>
-            <div class="visual-lane">
-              <h3>核心系统线</h3>
-              <div class="rail-item"><strong>Reader UI</strong><span>Library、Reader、Explain 三栏体验</span></div>
-              <div class="rail-item"><strong>Local Data</strong><span>JSON repository、导入文件、历史记录</span></div>
-              <div class="rail-item"><strong>AI Explain</strong><span>OpenAI Responses API、Keychain、上下文控制</span></div>
-              <div class="rail-item"><strong>Project Ops</strong><span>Git、README、checks、Dashboard</span></div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="metrics" aria-label="项目状态指标">
-        <div class="metric"><span>Git</span><strong>已初始化</strong></div>
-        <div class="metric"><span>Build</span><strong>通过</strong></div>
-        <div class="metric"><span>Checks</span><strong>通过</strong></div>
-        <div class="metric"><span>GitHub</span><strong>已推送</strong></div>
-      </section>
-
-      <section class="try-now" aria-labelledby="tryTitle">
-        <div class="try-primary">
-          <span class="eyebrow">Try now</span>
-          <h2 id="tryTitle">启动当前 App 体验真实工作台</h2>
-          <p>Toolbar 现在提供 Layout 预设，可在专注阅读、均衡、复习和紧凑窗口之间快速切换。</p>
-          <div class="command-line">cd /Users/elriclee/Documents/native-speaker-reader && swift run NativeSpeakerApp</div>
-        </div>
-        <div class="try-steps" aria-label="体验步骤">
-          <div class="try-step"><strong>1. 普通启动</strong><p>用于体验真实文档库、Keychain 状态和 Settings 连接检查。</p></div>
-          <div class="try-step"><strong>2. Demo 启动</strong><p>无 API Key 时运行 env NSR_DEMO=1 swift run NativeSpeakerApp，可直接看完整解释流程。</p></div>
-          <div class="try-step"><strong>3. Layout 验收</strong><p>切换 Reading Focus、Review Mode 和 Compact，确认 Reader / Explain 比例变化符合当前任务。</p></div>
-        </div>
-      </section>
-
-      <section class="section grid-2" aria-labelledby="currentRoundTitle">
-        <article class="panel">
-          <h3 id="currentRoundTitle">本轮可感知变化</h3>
-          <ul class="flow-list">
-            <li><strong>1</strong><span>Toolbar 新增 Layout 菜单，直接切换三栏比例。</span></li>
-            <li><strong>2</strong><span>提供 Reading Focus、Balanced、Review Mode、Compact 四套预设。</span></li>
-            <li><strong>3</strong><span>选择通过 AppStorage 持久化，重启 App 后保持上次布局。</span></li>
+      <aside class="hero-panel">
+        <div>
+          <span class="eyebrow">R19 Visual Review</span>
+          <h1 id="pageTitle">先看真实界面，再谈下一步</h1>
+          <p class="lead">Dashboard 现在把当前 App 截图放到首屏，并把技术流水账收进查询区。你可以先看真实体验，再定位某一轮做了什么。</p>
+          <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && env NSR_DEMO=1 swift run NativeSpeakerApp</div>
+          <ul class="quick-list">
+            <li><strong>1</strong><span>打开 App 后先试工具栏的 Layout 菜单。</span></li>
+            <li><strong>2</strong><span>用 Reading Focus 看长文，用 Review Mode 看解释和历史。</span></li>
+            <li><strong>3</strong><span>截图区后续每轮更新，用来直观看 UI 变化。</span></li>
           </ul>
+        </div>
+        <div class="hero-actions">
+          <a class="link-button primary" href="assets/r19-native-speaker-reader-demo-full.png">查看原始截图</a>
+          <a class="link-button" href="#rounds">查询轮次</a>
+          <a class="link-button" href="#next">下一步</a>
+        </div>
+      </aside>
+    </section>
+
+    <section class="section" aria-labelledby="currentTitle">
+      <div class="section-head">
+        <div>
+          <h2 id="currentTitle">本轮解决什么</h2>
+          <p>R19 主要回应两个反馈：布局预设差别不明显，以及 Dashboard 内容臃肿。</p>
+        </div>
+      </div>
+      <div class="panel-grid">
+        <article class="panel">
+          <h3>布局差异拉大</h3>
+          <p>Reading Focus 更偏阅读主区，Review Mode 明显给 Explain 更多空间，Compact 更适合小窗口。</p>
         </article>
         <article class="panel">
-          <h3>体验路径</h3>
-          <p class="hint">先切布局，再读示例文章，观察阅读和解释两种任务的空间感。</p>
-          <div class="command-line">swift run NativeSpeakerApp</div>
-          <div class="command-line">Layout → Reading Focus / Review Mode / Compact</div>
+          <h3>真实截图入库</h3>
+          <p>Demo App 截图已保存到 Docs/assets，Dashboard 首屏直接显示真实界面。</p>
         </article>
-      </section>
-
-      <section class="section" aria-labelledby="progressTitle">
-        <div class="section-header">
-          <div>
-            <h2 id="progressTitle">体验进度</h2>
-            <p>先看能不能试，再看哪些模块还需要真实验证。</p>
-          </div>
-        </div>
-        <div id="progressGrid" class="progress-grid"></div>
-      </section>
-
-      <section class="section" aria-labelledby="evidenceTitle">
-        <div class="section-header">
-          <div>
-            <h2 id="evidenceTitle">验证证据</h2>
-            <p>每轮只保留能证明当前状态的关键证据。</p>
-          </div>
-        </div>
-        <div id="evidenceGrid" class="evidence-grid"></div>
-      </section>
-
-      <section class="section grid-2" aria-labelledby="detailTitle">
-        <article class="panel" id="iterationDetail"></article>
         <article class="panel">
-          <h3>本轮涉及文件</h3>
-          <p id="fileIntro" class="hint"></p>
-          <div id="fileList" class="file-list"></div>
+          <h3>Dashboard 收敛</h3>
+          <p>首页只保留当前状态、体验入口和关键证据；历史技术细节放进可搜索区域。</p>
         </article>
-      </section>
+      </div>
+    </section>
 
-      <details class="section advanced-log" aria-labelledby="logTitle">
-        <summary>
-          <div>
-            <h2 id="logTitle">Advanced Log</h2>
-            <p class="hint">按关键词和模块筛选，查看每项技术的目的和落地功能。</p>
+    <section class="section" aria-labelledby="layoutTitle">
+      <div class="section-head">
+        <div>
+          <h2 id="layoutTitle">布局模式怎么选</h2>
+          <p>四套预设按任务设计，不是装饰项。点击下面的模式可以看到三栏比例意图。</p>
+        </div>
+      </div>
+      <div class="layout-section">
+        <div class="layout-picker" id="layoutPicker"></div>
+        <div class="layout-stage">
+          <div class="layout-bars" id="layoutBars">
+            <div class="layout-col"><strong>Library</strong><span>文档导航和收藏入口</span></div>
+            <div class="layout-col reader"><strong>Reader</strong><span>长文阅读、选区和上下文</span></div>
+            <div class="layout-col explain"><strong>Explain</strong><span>解释、历史、复习</span></div>
           </div>
-          <span id="resultCount" class="badge blue"></span>
-        </summary>
-        <div class="advanced-log-body">
-          <div id="emptyState" class="empty-state">没有匹配结果。换一个关键词或模块试试。</div>
-          <table class="log-table" id="logTable">
-            <thead>
-              <tr>
-                <th>模块</th>
-                <th>技术或术语</th>
-                <th>目的</th>
-                <th>实现功能</th>
-              </tr>
-            </thead>
-            <tbody id="logBody"></tbody>
-          </table>
+          <p class="layout-note" id="layoutNote"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="evidenceTitle">
+      <div class="section-head">
+        <div>
+          <h2 id="evidenceTitle">验证和体验入口</h2>
+          <p>这些是当前最值得你实际跑一遍的入口。</p>
+        </div>
+      </div>
+      <div class="panel-grid">
+        <article class="panel">
+          <h3>启动 Demo App</h3>
+          <div class="command">env NSR_DEMO=1 swift run NativeSpeakerApp</div>
+          <p>无 API Key 时体验 Demo 文章和 Preview explanation。</p>
+        </article>
+        <article class="panel">
+          <h3>跑自动检查</h3>
+          <div class="command">swift build && swift run NativeSpeakerSmokeTests</div>
+          <p>验证导入、OCR、PDF、Preview AI、History persistence。</p>
+        </article>
+        <article class="panel">
+          <h3>真实 API 检查</h3>
+          <div class="command">swift run NativeSpeakerAIValidation</div>
+          <p>有 Key 时做 live check；无 Key 时安全跳过并跑本地验证。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="rounds" aria-labelledby="roundsTitle">
+      <div class="section-head">
+        <div>
+          <h2 id="roundsTitle">轮次查询</h2>
+          <p>需要复盘某一轮时再展开看。默认选中当前轮次，支持按模块和关键词筛选。</p>
+        </div>
+      </div>
+      <div class="timeline-shell">
+        <aside class="search-panel" aria-label="轮次筛选">
+          <input id="search" class="search" type="search" placeholder="搜索轮次、模块、目的、文件">
+          <div class="chip-row" id="moduleFilters"></div>
+          <div class="round-list" id="roundList"></div>
+        </aside>
+        <article class="round-detail" id="roundDetail"></article>
+      </div>
+    </section>
+
+    <section class="section" id="next" aria-labelledby="nextTitle">
+      <div class="section-head">
+        <div>
+          <h2 id="nextTitle">下一步建议</h2>
+          <p>我建议先做 Focus Mode，再做可保存的自定义比例。这样能先解决“全屏/沉浸阅读”的高频痛点，再进入更复杂的个性化布局。</p>
+        </div>
+      </div>
+      <div class="panel-grid">
+        <article class="panel">
+          <h3>R20 Focus Mode</h3>
+          <p>增加 Reader Focus 和 Explain Focus，让某一栏临时成为主视图。macOS 原生全屏继续保留。</p>
+        </article>
+        <article class="panel">
+          <h3>Custom Layout</h3>
+          <p>在预设稳定后，再保存用户自定义比例。建议做成 Save Current Layout，而不是一开始塞很多滑杆。</p>
+        </article>
+        <article class="panel">
+          <h3>Screenshot Timeline</h3>
+          <p>每轮保留一张真实 App 截图，Dashboard 展示前后变化，方便你直接指出哪里需要调整。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <details>
+        <summary>术语说明和当前限制</summary>
+        <div class="details-body">
+          <p><strong>AppStorage</strong>：SwiftUI 对 UserDefaults 的轻量封装，用来保存 Layout 选择。它适合保存小型偏好，不适合保存大文档。</p>
+          <p><strong>NavigationSplitView</strong>：SwiftUI 的系统三栏导航容器。它支持系统式分栏和一定程度的拖拽，但 exact ratio 不完全由我们强制控制。</p>
+          <p><strong>当前限制</strong>：四套 preset 已持久化，但用户手动拖出的具体比例还没有保存为自定义 preset。全屏建议拆成 macOS 原生全屏和 App 内 Focus Mode 两层处理。</p>
         </div>
       </details>
-
-      <section class="section" aria-labelledby="archTitle">
-        <div class="section-header">
-          <div>
-            <h2 id="archTitle">当前架构视图</h2>
-            <p>从 SwiftUI 界面到本地数据、OCR、PDF 和 AI 解释的主要关系。</p>
-          </div>
-        </div>
-        <div class="architecture">
-          <div class="arch-node highlight"><strong>SwiftUI App</strong><span>Library、Reader、Explain、Settings</span></div>
-          <div class="arch-node"><strong>ReaderViewModel</strong><span>导入、选区、解释、状态消息</span></div>
-          <div class="arch-node"><strong>NativeSpeakerCore</strong><span>Repository、FileStore、OCR、PDF、AIClient</span></div>
-          <div class="arch-node"><strong>Local / External</strong><span>Library.json、Imports、Keychain、OpenAI API</span></div>
-        </div>
-      </section>
-
-      <section class="section" aria-labelledby="uiTitle">
-        <div class="section-header">
-          <div>
-            <h2 id="uiTitle">前端展示追踪</h2>
-            <p>用比例示意先记录当前 UI 方向；后续补真实 App 截图做前后对比。</p>
-          </div>
-        </div>
-        <div class="ui-grid">
-          <article class="panel">
-            <h3>App Layout Presets</h3>
-            <div class="preset-grid" aria-label="App 三栏比例预设示意">
-              <div class="preset-preview">
-                <strong>Reading Focus</strong>
-                <div class="mock-window">
-                  <div class="mock-toolbar"><span class="mock-dot"></span><span class="mock-dot"></span><span class="mock-dot"></span></div>
-                  <div class="mock-body mock-reader reading-focus">
-                    <div class="mock-col"><div class="mock-line mid"></div><div class="mock-fill"></div></div>
-                    <div class="mock-col"><div class="mock-line mid"></div><div class="mock-line"></div><div class="mock-fill"></div></div>
-                    <div class="mock-col"><div class="mock-line short"></div><div class="mock-fill"></div></div>
-                  </div>
-                </div>
-              </div>
-              <div class="preset-preview">
-                <strong>Balanced</strong>
-                <div class="mock-window">
-                  <div class="mock-toolbar"><span class="mock-dot"></span><span class="mock-dot"></span><span class="mock-dot"></span></div>
-                  <div class="mock-body mock-reader">
-                    <div class="mock-col"><div class="mock-line mid"></div><div class="mock-fill"></div></div>
-                    <div class="mock-col"><div class="mock-line mid"></div><div class="mock-line"></div><div class="mock-fill"></div></div>
-                    <div class="mock-col"><div class="mock-line short"></div><div class="mock-fill"></div></div>
-                  </div>
-                </div>
-              </div>
-              <div class="preset-preview">
-                <strong>Review Mode</strong>
-                <div class="mock-window">
-                  <div class="mock-toolbar"><span class="mock-dot"></span><span class="mock-dot"></span><span class="mock-dot"></span></div>
-                  <div class="mock-body mock-reader review-mode">
-                    <div class="mock-col"><div class="mock-line mid"></div><div class="mock-fill"></div></div>
-                    <div class="mock-col"><div class="mock-line mid"></div><div class="mock-line"></div><div class="mock-fill"></div></div>
-                    <div class="mock-col"><div class="mock-line short"></div><div class="mock-fill"></div></div>
-                  </div>
-                </div>
-              </div>
-              <div class="preset-preview">
-                <strong>Compact</strong>
-                <div class="mock-window">
-                  <div class="mock-toolbar"><span class="mock-dot"></span><span class="mock-dot"></span><span class="mock-dot"></span></div>
-                  <div class="mock-body mock-reader compact">
-                    <div class="mock-col"><div class="mock-line mid"></div><div class="mock-fill"></div></div>
-                    <div class="mock-col"><div class="mock-line mid"></div><div class="mock-line"></div><div class="mock-fill"></div></div>
-                    <div class="mock-col"><div class="mock-line short"></div><div class="mock-fill"></div></div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </article>
-          <article class="panel">
-            <h3>Project Dashboard</h3>
-            <div class="mock-window" aria-label="项目驾驶舱界面示意">
-              <div class="mock-toolbar"><span class="mock-dot"></span><span class="mock-dot"></span><span class="mock-dot"></span></div>
-              <div class="mock-body mock-dashboard">
-                <div class="mock-col">
-                  <div class="mock-line"></div>
-                  <div class="mock-line mid"></div>
-                  <div class="mock-line short"></div>
-                  <div class="mock-fill"></div>
-                </div>
-                <div class="mock-col">
-                  <div class="mock-line mid"></div>
-                  <div class="mock-line"></div>
-                  <div class="mock-fill"></div>
-                  <div class="mock-line short"></div>
-                </div>
-              </div>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      <section class="section grid-2" aria-labelledby="nextTitle">
-        <article class="panel">
-          <h3 id="nextTitle">下一步建议</h3>
-          <div id="roadmap" class="roadmap"></div>
-        </article>
-        <article class="panel">
-          <h3>验证记录</h3>
-          <ul id="checksList" class="item-list"></ul>
-        </article>
-      </section>
     </section>
   </main>
 
   <script>
-    const iterations = [
+    const layoutPresets = [
+      {
+        id: "readingFocus",
+        title: "Reading Focus",
+        ratio: ["0.45fr", "2.4fr", "0.58fr"],
+        detail: "长文阅读优先。Library 和 Explain 都收窄，Reader 成为视觉中心。"
+      },
+      {
+        id: "balanced",
+        title: "Balanced",
+        ratio: ["0.72fr", "1.62fr", "0.92fr"],
+        detail: "默认日常比例。适合边读边查，但不会让解释面板压过阅读。"
+      },
+      {
+        id: "reviewMode",
+        title: "Review Mode",
+        ratio: ["0.88fr", "1.05fr", "1.35fr"],
+        detail: "复习解释优先。Explain 更宽，适合看 History Detail、语法和重点表达。"
+      },
+      {
+        id: "compact",
+        title: "Compact",
+        ratio: ["0.42fr", "1.22fr", "0.58fr"],
+        detail: "小窗口和分屏优先。三栏都收紧，保留最基本的阅读闭环。"
+      }
+    ];
+
+    const rounds = [
       {
         id: "R0",
         title: "MVP 骨架",
         date: "已有基础",
         status: "已完成",
-        summary: "完成 macOS-first SwiftUI MVP 闭环，覆盖导入、阅读、解释、历史和本地存储。",
-        modules: ["SwiftUI", "Import", "OCR", "PDF", "AI", "Keychain", "Storage", "History"],
-        commit: "baseline before Git",
-        purpose: "先跑通英语阅读学习 App 的最小可用闭环，让核心体验能被真实试用。",
-        features: [
-          "Library 文档库、Reader 阅读区、Explain 解释面板",
-          "支持文本粘贴导入、图片 OCR 导入、PDF 文本提取",
-          "选中文本后调用 OpenAI Responses API 获取中文解释",
-          "API Key 存入 Keychain，本地 JSON 保存文档和查询历史",
-          "查询历史自动保存，收藏手动标记"
-        ],
-        files: [
-          "Sources/NativeSpeakerApp/",
-          "Sources/NativeSpeakerCore/",
-          "Sources/NativeSpeakerCoreChecks/main.swift"
-        ],
-        checks: [
-          "swift build 已在上轮通过",
-          "swift run NativeSpeakerCoreChecks 已在上轮通过"
-        ],
-        log: [
-          ["SwiftUI App", "NavigationSplitView", "建立 Library / Reader / Explain 三栏布局", "形成 macOS-first 阅读工作台"],
-          ["Import", "Vision OCR", "把截图或图片中的英文转成可解释文本", "图片导入后进入文档库"],
-          ["PDF", "PDFKit", "优先提取 PDF 内嵌文本，无文本时走 OCR", "PDF 能进入阅读和解释流程"],
-          ["AI", "OpenAI Responses API", "只发送选区和上下文，控制隐私范围", "返回中文精讲、语法、场景、重点表达"],
-          ["Storage", "ReadingRepository", "隔离存储实现，后续可换 SwiftData 或 CloudKit", "当前用 LocalReadingRepository 写入 JSON"]
-        ]
+        modules: ["SwiftUI", "Import", "OCR", "PDF", "AI", "Storage"],
+        purpose: "跑通英语阅读学习 App 的最小闭环。",
+        features: ["Library / Reader / Explain 三栏", "文本、图片 OCR、PDF 导入", "OpenAI 解释、Keychain、本地 JSON 历史"],
+        files: ["Sources/NativeSpeakerApp/", "Sources/NativeSpeakerCore/"],
+        checks: ["swift build", "NativeSpeakerCoreChecks"]
       },
       {
         id: "R1",
         title: "Git 化与持久化保护",
         date: "2026-06-10",
         status: "已落地",
-        summary: "建立 Git baseline，补齐忽略规则，增强本地文件和 JSON 存储安全。",
-        modules: ["Git", "Docs", "Storage", "Checks"],
-        commit: "af22bd8",
-        purpose: "让项目可追踪、可回退，并减少本地数据因为删除或 JSON 损坏带来的风险。",
-        features: [
-          "初始化 Git 仓库并创建 main 分支",
-          "新增 .gitignore，排除构建产物、Xcode 用户状态、本地数据和环境文件",
-          "删除导入文档时同步删除 Imports 内的复制文件",
-          "Library.json 损坏时自动移动为 Library.corrupt-*.json 备份",
-          "扩展 NativeSpeakerCoreChecks，覆盖持久化、文件删除和坏 JSON 保护"
-        ],
-        files: [
-          ".gitignore",
-          "README.md",
-          "Sources/NativeSpeakerCore/FileStore.swift",
-          "Sources/NativeSpeakerCore/ReadingRepository.swift",
-          "Sources/NativeSpeakerCoreChecks/main.swift"
-        ],
-        checks: [
-          "swift build 通过",
-          "swift run NativeSpeakerCoreChecks 通过",
-          "swift test 当前工具链没有 XCTest / Testing 模块，因此暂不作为本机验证入口"
-        ],
-        log: [
-          ["Git", "baseline commit", "建立第一个可回退状态", "提交 af22bd8，工作区保持干净"],
-          ["Git", ".gitignore", "避免把构建产物、本地数据、密钥提交进仓库", "忽略 .build、.env、Library.json、Imports 等"],
-          ["Storage", "removeImportedFile", "删除文档时避免 Imports 文件残留", "FileStore 支持安全删除导入文件"],
-          ["Storage", "corrupt JSON backup", "JSON 损坏时保留原始文件，降低误清空风险", "坏文件移动为 Library.corrupt-*.json"],
-          ["Checks", "NativeSpeakerCoreChecks", "在无完整 Xcode 的环境下做核心回归验证", "新增持久化、删除文件、坏 JSON 检查"]
-        ]
+        modules: ["Git", "Storage", "Checks"],
+        purpose: "让项目可追踪、可回退，并保护本地 JSON 数据。",
+        features: [".gitignore", "坏 JSON 自动备份", "删除文档同步清理导入文件"],
+        files: [".gitignore", "ReadingRepository.swift", "FileStore.swift"],
+        checks: ["swift build", "NativeSpeakerCoreChecks"]
       },
       {
         id: "R2",
         title: "项目驾驶舱",
         date: "2026-06-10",
         status: "已落地",
-        summary: "新增本地可视化 Dashboard，用来查询每轮技术目的、实现功能、文件和验证结果。",
         modules: ["Docs", "Frontend", "Workflow"],
-        commit: "Add project dashboard",
-        purpose: "让每轮成果不只停留在文字总结里，而是能被直观看到、搜索、筛选和复盘。",
-        features: [
-          "新增单文件静态 Dashboard，可直接在浏览器打开",
-          "支持关键词搜索和模块筛选",
-          "展示轮次详情、技术说明、涉及文件、验证记录",
-          "展示当前架构视图和 UI 展示追踪",
-          "为后续真实截图和前端对比预留区域"
-        ],
-        files: [
-          "Docs/dashboard.html",
-          "README.md"
-        ],
-        checks: [
-          "swift build 通过",
-          "swift run NativeSpeakerCoreChecks 通过",
-          "Chrome 渲染检查通过，移动端无横向溢出"
-        ],
-        log: [
-          ["Docs", "single-file dashboard", "无需后端即可查看项目进展", "Docs/dashboard.html 可本地打开"],
-          ["Frontend", "query filters", "快速定位某个模块或技术", "搜索框和模块 chip 联动查询完成项"],
-          ["Workflow", "iteration log", "每轮结束都有固定记录格式", "轮次、目的、功能、文件、验证结果集中展示"]
-        ]
+        purpose: "把每轮成果变成可查询的网页记录。",
+        features: ["单文件 Dashboard", "关键词搜索", "模块筛选"],
+        files: ["Docs/dashboard.html", "README.md"],
+        checks: ["Chrome 渲染检查", "移动端无横向溢出"]
       },
       {
         id: "R3",
         title: "导入流程打磨",
         date: "2026-06-10",
         status: "已落地",
-        summary: "导入前能看字数和建议标题，导入后能看到文档规模，空 OCR/PDF 有明确错误。",
-        modules: ["Import", "SwiftUI", "Storage", "Checks", "Docs"],
-        commit: "Import flow polish",
-        purpose: "让用户在导入前知道内容规模，导入后知道是否成功，并在无可读文本时得到可行动的提示。",
-        features: [
-          "粘贴导入界面实时显示 words / characters",
-          "标题为空时根据首个有效文本行生成建议标题",
-          "文件导入成功消息包含文档标题和文本统计",
-          "图片 OCR、PDF、文本文件提取为空时直接提示原因",
-          "Library 和 Reader 标题栏展示文档字数",
-          "CoreChecks 覆盖文本统计和建议标题"
-        ],
-        files: [
-          "Sources/NativeSpeakerCore/TextMetrics.swift",
-          "Sources/NativeSpeakerCore/Models.swift",
-          "Sources/NativeSpeakerApp/ImportTextSheet.swift",
-          "Sources/NativeSpeakerApp/ReaderViewModel.swift",
-          "Sources/NativeSpeakerApp/LibrarySidebar.swift",
-          "Sources/NativeSpeakerApp/ReaderPane.swift",
-          "Sources/NativeSpeakerCoreChecks/main.swift",
-          "Docs/dashboard.html"
-        ],
-        checks: [
-          "swift build 通过",
-          "swift run NativeSpeakerCoreChecks 通过",
-          "Dashboard Chrome 渲染检查通过，移动端无横向溢出"
-        ],
-        log: [
-          ["Import", "TextMetrics", "导入前后给出内容规模反馈", "统计 wordCount、characterCount 并格式化展示"],
-          ["Import", "suggested title", "减少空标题文档，让文档库更可扫读", "从首个有效文本行生成标题"],
-          ["Import", "empty extraction guard", "OCR/PDF 没识别到文字时不创建空文档", "按文本、图片、PDF 给出不同错误提示"],
-          ["SwiftUI", "import summary", "粘贴导入时即时反馈输入规模", "ImportTextSheet 显示字数、字符数、建议标题"],
-          ["SwiftUI", "document metadata", "导入后在 Library 和 Reader 快速识别内容规模", "文档行和阅读标题栏展示 word count"],
-          ["Checks", "text import checks", "防止统计和标题建议回归", "NativeSpeakerCoreChecks 新增 TextMetrics 和 title checks"]
-        ]
+        modules: ["Import", "SwiftUI", "Checks"],
+        purpose: "让导入前后都有明确反馈，避免创建空文档。",
+        features: ["字数和字符数统计", "建议标题", "空 OCR/PDF 错误提示"],
+        files: ["TextMetrics.swift", "ImportTextSheet.swift", "ReaderViewModel.swift"],
+        checks: ["swift build", "NativeSpeakerCoreChecks"]
       },
       {
         id: "R4",
         title: "Explain 面板升级",
         date: "2026-06-10",
         status: "已落地",
-        summary: "解释区增加空状态、内联错误重试、历史筛选和历史详情，收藏筛选刷新更及时。",
-        modules: ["Explain", "SwiftUI", "History", "Storage", "Docs"],
-        commit: "Explain panel upgrade",
-        purpose: "把解释面板从单次查询入口升级为可复盘的学习侧栏，让失败、收藏和历史回看都有明确操作。",
-        features: [
-          "无选区时显示明确空状态",
-          "解释失败时在面板内显示错误并提供 Retry",
-          "历史支持 All / Favorites 分段筛选",
-          "可按当前文档过滤历史",
-          "点击历史行查看完整解释详情",
-          "收藏切换会主动通知 SwiftUI 刷新"
-        ],
-        files: [
-          "Sources/NativeSpeakerApp/ExplanationPanel.swift",
-          "Sources/NativeSpeakerApp/ReaderViewModel.swift",
-          "Sources/NativeSpeakerCore/ReadingRepository.swift",
-          "Docs/dashboard.html"
-        ],
-        checks: [
-          "swift build 通过",
-          "swift run NativeSpeakerCoreChecks 通过",
-          "Dashboard Chrome 渲染检查通过，移动端无横向溢出"
-        ],
-        log: [
-          ["Explain", "inline error state", "解释失败不打断阅读流", "面板内显示错误并保留 Retry 操作"],
-          ["Explain", "retryExplanation", "同一选区失败后可快速重试", "ReaderViewModel 暴露 retryExplanation"],
-          ["History", "segmented filter", "收藏复习入口更快", "History 支持 All / Favorites 切换"],
-          ["History", "document filter", "只看当前文档的解释记录", "This Document toggle 过滤 documentID"],
-          ["History", "detail view", "历史不只是摘要，能回看完整解释", "点击历史行展示中文精讲、语法、场景、重点表达"],
-          ["Storage", "objectWillChange", "收藏切换后 UI 立即刷新", "toggleFavorite 主动发送刷新通知"]
-        ]
+        modules: ["Explain", "History", "SwiftUI"],
+        purpose: "把解释侧栏升级成可重试、可筛选、可复习的学习面板。",
+        features: ["无选区空状态", "内联错误 Retry", "History All / Favorites", "History Detail"],
+        files: ["ExplanationPanel.swift", "ReaderViewModel.swift"],
+        checks: ["swift build", "NativeSpeakerCoreChecks"]
       },
       {
         id: "R5",
         title: "真实界面验证",
         date: "2026-06-10",
         status: "部分完成",
-        summary: "Dashboard 已通过本地 HTTP 提供；NativeSpeakerApp 可启动为进程，但自动截图受 macOS 权限限制。",
-        modules: ["Docs", "Workflow", "SwiftUI", "Verification"],
-        commit: "App launch verification",
-        purpose: "把项目展示从文件打开升级为本地网页访问，并尝试验证 macOS App 是否能在当前环境启动。",
-        features: [
-          "Dashboard 本地服务通过 HTTP 访问",
-          "curl 验证 dashboard.html 返回 200 OK",
-          "swift run NativeSpeakerApp 能启动 NativeSpeakerApp 进程",
-          "screencapture 当前环境无法创建显示截图",
-          "osascript 可看到 NativeSpeakerApp 进程，但窗口枚举缺少 assistive access",
-          "验证结束后已停止 NativeSpeakerApp 进程"
-        ],
-        files: [
-          "Docs/dashboard.html"
-        ],
-        checks: [
-          "http://127.0.0.1:8765/dashboard.html 返回 200 OK",
-          "swift run NativeSpeakerApp 构建完成并保持进程运行",
-          "自动截图受 macOS 显示/辅助功能权限限制"
-        ],
-        log: [
-          ["Docs", "local HTTP dashboard", "让 Dashboard 以网页链接形式查看", "127.0.0.1:8765/dashboard.html 可访问"],
-          ["Verification", "curl check", "确认本地网页服务实际可用", "dashboard.html 返回 200 OK"],
-          ["SwiftUI", "NativeSpeakerApp process", "验证 App 在当前环境能启动", "进程 NativeSpeakerApp 保持运行"],
-          ["Verification", "screencapture", "尝试生成真实 App 截图", "当前显示会话无法创建截图"],
-          ["Verification", "assistive access", "尝试枚举 App 窗口", "System Events 缺少辅助功能权限"]
-        ]
+        modules: ["Verification", "Docs"],
+        purpose: "验证 Dashboard 本地链接和 macOS App 进程可启动。",
+        features: ["Dashboard HTTP 访问", "App 进程启动验证", "记录截图权限限制"],
+        files: ["Docs/dashboard.html"],
+        checks: ["curl 200 OK", "NativeSpeakerApp 进程可运行"]
       },
       {
         id: "R6",
         title: "Demo Harness",
         date: "2026-06-10",
         status: "已落地",
-        summary: "新增无 API Key 的 Demo 启动模式，并把 Dashboard 改成优先展示 Try Now、进度和证据。",
-        modules: ["Harness", "SwiftUI", "AI", "Docs", "Workflow"],
-        commit: "Demo harness and dashboard v2",
-        purpose: "让你能马上体验完整学习闭环，同时让 Dashboard 先回答“现在怎么试”和“进度到哪”。",
-        features: [
-          "支持 NSR_DEMO=1 或 --demo 启动 Demo 模式",
-          "Demo 模式自动 seed 示例英文文章",
-          "Demo 模式使用 PreviewAIClient，不调用真实 OpenAI",
-          "Demo 使用独立 NativeSpeakerReaderDemo 本地存储",
-          "App 工具栏和 Settings 明确标识 Demo 模式",
-          "Dashboard v2 新增 Try Now、体验进度、验证证据，Advanced Log 默认折叠"
-        ],
-        files: [
-          "Sources/NativeSpeakerApp/DemoHarness.swift",
-          "Sources/NativeSpeakerApp/RootView.swift",
-          "Sources/NativeSpeakerApp/ReaderViewModel.swift",
-          "Sources/NativeSpeakerApp/ContentView.swift",
-          "Sources/NativeSpeakerApp/SettingsSheet.swift",
-          "Docs/dashboard.html"
-        ],
-        checks: [
-          "swift build 通过",
-          "swift run NativeSpeakerCoreChecks 通过",
-          "NSR_DEMO=1 swift run NativeSpeakerApp 可启动进程",
-          "Demo Library.json 已 seed 示例文章",
-          "Dashboard Chrome 渲染检查通过"
-        ],
-        log: [
-          ["Harness", "NSR_DEMO", "提供无 API Key 的试用入口", "环境变量 NSR_DEMO=1 启用 Demo 模式"],
-          ["Harness", "demo seed", "打开 App 就有可读材料", "自动创建 Demo: Small Talk That Actually Works"],
-          ["AI", "PreviewAIClient", "试用时不调用真实 OpenAI", "Demo 解释由本地 preview client 生成"],
-          ["Storage", "demo store", "避免污染真实阅读库", "使用 NativeSpeakerReaderDemo 独立目录"],
-          ["SwiftUI", "demo badge", "避免误解当前是否真实调用 API", "工具栏和 Settings 显示 Demo 模式"],
-          ["Docs", "Dashboard v2", "减少流水账感，突出体验路径", "Try Now、Progress、Evidence 置顶，Advanced Log 折叠"]
-        ]
+        modules: ["Harness", "Demo", "AI", "Docs"],
+        purpose: "无 API Key 也能体验完整学习闭环。",
+        features: ["NSR_DEMO=1", "自动 seed 示例文章", "PreviewAIClient"],
+        files: ["DemoHarness.swift", "RootView.swift", "SettingsSheet.swift"],
+        checks: ["swift build", "NativeSpeakerCoreChecks", "Demo App 可启动"]
       },
       {
         id: "R7",
         title: "AI Validation",
         date: "2026-06-12",
         status: "已落地",
-        summary: "增强 Responses API 返回解析，新增不会泄露 API Key 的 live validation harness。",
-        modules: ["AI", "Harness", "Checks", "Docs", "Security"],
-        commit: "AI validation harness",
-        purpose: "在不泄露密钥的前提下，为真实 OpenAI 调用建立可重复验证入口，并提升结构化解释解析稳定性。",
-        features: [
-          "Responses 解析支持 output_text 和 output[].content[].text",
-          "支持 fenced JSON 和正文中提取 JSON object",
-          "非 JSON 返回会保留 prose fallback",
-          "新增 NativeSpeakerAIValidation 可执行 harness",
-          "验证 harness 优先读取 OPENAI_API_KEY，其次读取 Keychain",
-          "没有 Key 时安全跳过 live call，不打印 Key"
-        ],
-        files: [
-          "Sources/NativeSpeakerCore/ExplanationResultParser.swift",
-          "Sources/NativeSpeakerCore/AIClient.swift",
-          "Sources/NativeSpeakerCore/KeychainStore.swift",
-          "Sources/NativeSpeakerAIValidation/main.swift",
-          "Sources/NativeSpeakerCoreChecks/main.swift",
-          "Package.swift",
-          "README.md",
-          "Docs/dashboard.html"
-        ],
-        checks: [
-          "swift build 通过",
-          "swift run NativeSpeakerCoreChecks 通过",
-          "swift run NativeSpeakerAIValidation 无 Key 时安全跳过",
-          "Dashboard Chrome 渲染检查通过，移动端无横向溢出"
-        ],
-        log: [
-          ["AI", "ExplanationResultParser", "隔离 Responses 返回解析逻辑", "支持 output_text、nested content、fenced JSON、prose fallback"],
-          ["AI", "parser checks", "防止返回结构变化造成回归", "CoreChecks 覆盖四种解析路径"],
-          ["Harness", "NativeSpeakerAIValidation", "建立真实 API 验证入口", "有 Key 时 live call，无 Key 时安全跳过"],
-          ["Security", "Keychain account constant", "App 和 harness 共享 Keychain account", "NativeSpeakerKeychainAccount.openAIAPIKey"],
-          ["Docs", "AI validation docs", "说明如何运行验证且不打印密钥", "README 增加 AI Validation 章节"]
-        ]
+        modules: ["AI", "Harness", "Security"],
+        purpose: "验证 Responses API 路径，同时避免泄露 API Key。",
+        features: ["NativeSpeakerAIValidation", "无 Key 安全跳过 live call", "Preview 本地验证"],
+        files: ["NativeSpeakerAIValidation/main.swift", "AIClient.swift"],
+        checks: ["swift run NativeSpeakerAIValidation"]
       },
       {
         id: "R8",
-        title: "Validation Persistence",
+        title: "Settings Connection Check",
         date: "2026-06-12",
         status: "已落地",
-        summary: "AI validation harness 现在会验证 explanation result 到 repository history 的保存闭环。",
-        modules: ["AI", "Harness", "Storage", "History", "Docs"],
-        commit: "Persist AI validation results",
-        purpose: "即使没有真实 API Key，也能验证解释结果会正确写入独立本地 history；有 Key 时则同时验证真实 API 通路和 history 持久化。",
-        features: [
-          "NativeSpeakerAIValidation 使用独立 validation store",
-          "没有 API Key 时使用 PreviewAIClient 做本地闭环验证",
-          "有 API Key 时执行 live Responses API 调用",
-          "验证结果会写入 repository history",
-          "检查 persisted lookup 保留 documentID 且 history count 增加",
-          "README 说明 validation store 位置"
-        ],
-        files: [
-          "Sources/NativeSpeakerAIValidation/main.swift",
-          "README.md",
-          "Docs/dashboard.html"
-        ],
-        checks: [
-          "swift build 通过",
-          "swift run NativeSpeakerCoreChecks 通过",
-          "swift run NativeSpeakerAIValidation 无 Key 时安全跳过 live call",
-          "PreviewAIClient 本地 validation lookup 持久化通过",
-          "Dashboard Chrome 渲染检查通过，移动端无横向溢出"
-        ],
-        log: [
-          ["Harness", "validation store", "验证数据和真实 Library 隔离", "使用 NativeSpeakerReaderValidation 独立目录"],
-          ["Storage", "history persistence", "确认解释结果能写入复习历史", "recordLookup 后 history count 增加"],
-          ["History", "document link", "确认历史记录关联源文档", "检查 item.documentID == document.id"],
-          ["AI", "preview fallback", "无 Key 时仍可验证本地闭环", "PreviewAIClient 生成结构化结果"],
-          ["Docs", "validation store docs", "让用户知道验证数据存在哪里", "README 补充 validation store 路径"]
-        ]
+        modules: ["Settings", "AI", "SwiftUI"],
+        purpose: "让用户在 App 内确认 API Key 和 OpenAI 连接是否可用。",
+        features: ["Check Connection", "Connection OK / error", "不显示 API Key"],
+        files: ["SettingsSheet.swift", "ReaderViewModel.swift"],
+        checks: ["swift build", "AI validation"]
       },
       {
         id: "R9",
-        title: "AI Status Panel",
+        title: "Manual Test Script",
         date: "2026-06-12",
         status: "已落地",
-        summary: "App 内现在能显示 Demo、Missing Key、Live API Ready，并把解释失败分类。",
-        modules: ["SwiftUI", "AI", "Settings", "Explain", "Docs"],
-        commit: "Show AI status in app",
-        purpose: "让用户在软件里直接知道点击 Explain 会走 Demo、缺少 Key，还是会调用真实 OpenAI。",
-        features: [
-          "新增 AIServiceStatus UI 状态模型",
-          "Settings 显示 AI Status 区块",
-          "Explain 面板顶部显示当前 AI 模式",
-          "解释失败按 Empty Selection、Missing API Key、Request Failed、Parse Failed、System Error 分类",
-          "保存或删除 API Key 后状态立即刷新",
-          "Demo 模式继续明确提示不调用 OpenAI"
-        ],
-        files: [
-          "Sources/NativeSpeakerApp/AIServiceStatus.swift",
-          "Sources/NativeSpeakerApp/ReaderViewModel.swift",
-          "Sources/NativeSpeakerApp/ExplanationPanel.swift",
-          "Sources/NativeSpeakerApp/SettingsSheet.swift",
-          "Docs/dashboard.html"
-        ],
-        checks: [
-          "swift build 通过",
-          "swift run NativeSpeakerCoreChecks 通过",
-          "swift run NativeSpeakerAIValidation 通过",
-          "Dashboard Chrome 渲染检查通过，移动端无横向溢出"
-        ],
-        log: [
-          ["SwiftUI", "AIServiceStatus", "App 内显示当前 AI 使用模式", "Demo、Missing API Key、Live API Ready 三种状态"],
-          ["Settings", "AI Status section", "保存 Key 前后可确认当前状态", "Settings 增加 AI Status 区块"],
-          ["Explain", "AI status banner", "解释前知道会不会调用 OpenAI", "Explain 面板顶部显示状态说明"],
-          ["Explain", "failure classification", "失败原因更可行动", "错误分类为空选区、缺 Key、请求失败、解析失败、系统错误"],
-          ["AI", "status refresh", "Keychain 状态变化后 UI 立即更新", "saveAPIKey 后重算 aiServiceStatus"]
-        ]
+        modules: ["Docs", "Workflow"],
+        purpose: "把真实 UI 验收变成可重复执行的步骤。",
+        features: ["Demo path", "Normal path", "Import / OCR / PDF / Explain checklist"],
+        files: ["Docs/manual-app-smoke-test.md"],
+        checks: ["文档路径可打开"]
       },
       {
         id: "R10",
         title: "App Connection Check",
         date: "2026-06-12",
         status: "已落地",
-        summary: "Settings 内新增 AI connection check，可在 App 里验证当前 AI 路径。",
-        modules: ["SwiftUI", "AI", "Settings", "Verification", "Docs"],
-        commit: "Add AI connection check",
-        purpose: "把 live check 从命令行推进到 App 内，让用户保存 Key 后能直接验证当前 AI 通路。",
-        features: [
-          "新增 AIConnectionCheckStatus",
-          "ReaderViewModel 暴露 verifyAIConnection()",
-          "Settings AI Status 区块展示 Connection 状态",
-          "Settings 提供 Check Connection 按钮",
-          "Demo 模式会通过 PreviewAIClient 验证",
-          "非 Demo 模式会使用当前 Keychain API Key 验证"
-        ],
-        files: [
-          "Sources/NativeSpeakerApp/AIServiceStatus.swift",
-          "Sources/NativeSpeakerApp/ReaderViewModel.swift",
-          "Sources/NativeSpeakerApp/SettingsSheet.swift",
-          "Docs/dashboard.html"
-        ],
-        checks: [
-          "swift build 通过",
-          "swift run NativeSpeakerCoreChecks 通过",
-          "swift run NativeSpeakerAIValidation 通过",
-          "Dashboard Chrome 渲染检查通过，移动端无横向溢出"
-        ],
-        log: [
-          ["Settings", "Check Connection", "在 App 内验证当前 AI 路径", "Settings 新增 Check Connection 按钮"],
-          ["AI", "AIConnectionCheckStatus", "显示连接检查过程和结果", "Idle、Checking、Passed、Failed"],
-          ["AI", "verifyAIConnection", "复用当前 aiClient 验证解释能力", "发送 No worries 小样例请求"],
-          ["Security", "no key logging", "连接检查不显示密钥内容", "只展示状态和错误分类"],
-          ["SwiftUI", "connection feedback", "用户保存 Key 后能立刻确认通路", "Settings 展示 Connection 标题和详情"]
-        ]
+        modules: ["Settings", "AI"],
+        purpose: "补齐 App 内真实 API 连接检查体验。",
+        features: ["Settings 连接状态", "失败时清晰提示", "Preview 模式兼容"],
+        files: ["SettingsSheet.swift", "AIServiceStatus.swift"],
+        checks: ["swift build", "NativeSpeakerAIValidation"]
       },
       {
         id: "R11",
         title: "History Save Feedback",
         date: "2026-06-12",
         status: "已落地",
-        summary: "解释成功后在 Explain 面板显示保存证据，并自动选中新写入的 History 项。",
-        modules: ["SwiftUI", "Explain", "History", "Storage", "Checks", "Docs"],
-        commit: "History save feedback",
-        purpose: "让你在真实试用时清楚看到解释结果已经保存到复习历史，减少“到底有没有落库”的不确定感。",
-        features: [
-          "ReaderViewModel 记录 latestSavedLookup",
-          "换选区时清空旧解释和旧保存提示",
-          "Explain 面板在解释结果上方显示 Saved to History",
-          "History 列表自动选中刚保存的记录",
-          "收藏切换后 ViewModel 主动刷新界面",
-          "CoreChecks 增加 recordLookup 返回最新 history item 的检查"
-        ],
-        files: [
-          "Sources/NativeSpeakerApp/ReaderViewModel.swift",
-          "Sources/NativeSpeakerApp/ExplanationPanel.swift",
-          "Sources/NativeSpeakerCoreChecks/main.swift",
-          "README.md",
-          "Docs/dashboard.html"
-        ],
-        checks: [
-          "swift build 通过",
-          "swift run NativeSpeakerCoreChecks 通过",
-          "swift run NativeSpeakerAIValidation 通过",
-          "NativeSpeakerApp 普通模式已后台启动",
-          "Dashboard 本地链接返回 200 OK"
-        ],
-        log: [
-          ["Explain", "latestSavedLookup", "解释成功后保留刚写入的历史项", "Explain 面板可展示保存时间和状态"],
-          ["History", "auto-select saved item", "解释后立即能看到对应复习记录", "selectedHistoryItemID 自动跟随 latestSavedLookup.id"],
-          ["SwiftUI", "selection reset", "避免换选区后继续显示上一句解释", "选区或上下文变化时清空旧 explanation"],
-          ["Storage", "recordLookup contract", "明确 repository 返回值代表新保存项", "CoreChecks 验证返回 item 是 history.first"],
-          ["Docs", "startup commands", "让用户能复制启动和停止 App", "README 和 Dashboard 增加普通模式/后台模式指令"]
-        ]
+        modules: ["History", "Explain"],
+        purpose: "让解释保存进入 History 的反馈可见。",
+        features: ["Saved to History", "最新历史自动选中", "收藏状态显示"],
+        files: ["ExplanationPanel.swift", "ReaderViewModel.swift"],
+        checks: ["swift run NativeSpeakerSmokeTests"]
       },
       {
         id: "R12",
         title: "Smoke Test Harness",
         date: "2026-06-12",
         status: "已落地",
-        summary: "新增可重复运行的本地 smoke test，覆盖文本、截图 OCR、PDF、PreviewAI 和历史持久化。",
-        modules: ["Harness", "Import", "OCR", "PDF", "AI", "History", "Storage", "Checks", "Docs"],
-        commit: "Smoke test harness",
-        purpose: "把真实材料验证从手动体验变成一条可复制命令，每次继续开发前都能快速确认核心学习闭环没有坏。",
-        features: [
-          "新增 NativeSpeakerSmokeTests 可执行目标",
-          "运行时生成临时文本、截图 PNG 和 PDF fixture",
-          "验证文本导入、Vision OCR、PDFKit embedded text extraction",
-          "使用 PreviewAIClient 验证解释结果，不需要 API Key",
-          "验证 lookup history 写入、最新历史项和 documentID 关联",
-          "重新加载 LocalReadingRepository，确认文档和历史能从 JSON 恢复"
-        ],
-        files: [
-          "Package.swift",
-          "Sources/NativeSpeakerSmokeTests/main.swift",
-          "README.md",
-          "Docs/dashboard.html"
-        ],
-        checks: [
-          "swift build 通过",
-          "swift run NativeSpeakerCoreChecks 通过",
-          "swift run NativeSpeakerSmokeTests 通过",
-          "swift run NativeSpeakerAIValidation 通过",
-          "Dashboard 本地链接返回 200 OK"
-        ],
-        log: [
-          ["Harness", "NativeSpeakerSmokeTests", "一条命令验证核心学习闭环", "swift run NativeSpeakerSmokeTests"],
-          ["Import", "fixture import", "验证真实文件导入路径可用", "临时 text、png、pdf 都写入独立 repository"],
-          ["OCR", "VisionOCRService", "检查截图类材料能转成文本", "生成 PNG 后调用 Vision 识别英文"],
-          ["PDF", "PDFTextExtractor", "检查 PDF embedded text extraction", "生成 PDF 后用 PDFKit 提取段落"],
-          ["AI", "PreviewAIClient", "无 Key 也能验证解释结构", "Preview explanation 非空并进入 history"],
-          ["Storage", "repository reload", "确认 JSON 持久化可恢复", "重新实例化 LocalReadingRepository 后保留 3 个文档和 history"],
-          ["Docs", "smoke test docs", "让验证方式可复制", "README 和 Dashboard 增加 Smoke Tests 说明"]
-        ]
+        modules: ["Harness", "Testing"],
+        purpose: "用命令行覆盖导入和解释闭环。",
+        features: ["文本 fixture", "图片 OCR fixture", "PDF fixture", "Preview explanation persistence"],
+        files: ["Sources/NativeSpeakerSmokeTests/main.swift", "Package.swift"],
+        checks: ["swift run NativeSpeakerSmokeTests"]
       },
       {
         id: "R13",
         title: "Manual App Checklist",
         date: "2026-06-12",
         status: "已落地",
-        summary: "新增真实 App 手动验收脚本，并把本地 Git 仓库推送到 GitHub private repo。",
-        modules: ["Docs", "Workflow", "Git", "GitHub", "Verification", "SwiftUI"],
-        commit: "Manual app checklist",
-        purpose: "让你能按固定脚本体验真实 UI，同时确认 Git 化不只停留在本地，而是已经同步到 GitHub。",
-        features: [
-          "新增 Docs/manual-app-smoke-test.md",
-          "覆盖 Demo、普通模式、文本导入、截图 OCR、PDF 导入、History、Favorites",
-          "每个场景写明 purpose、steps 和 pass criteria",
-          "README 增加手动验收入口和 GitHub remote 地址",
-          "GitHub 创建 private repo potatodoooog-debug/native-speaker-reader",
-          "origin/main 和 r6-r12 tags 已推送"
-        ],
-        files: [
-          "Docs/manual-app-smoke-test.md",
-          "README.md",
-          "Docs/dashboard.html"
-        ],
-        checks: [
-          "GitHub repo 已创建并可查询",
-          "origin 指向 https://github.com/potatodoooog-debug/native-speaker-reader.git",
-          "main 已推送到 origin/main",
-          "r6-r12 tags 已推送",
-          "Dashboard 本地链接返回 200 OK"
-        ],
-        log: [
-          ["Docs", "manual app smoke test", "把真实 UI 验收变成固定脚本", "Docs/manual-app-smoke-test.md"],
-          ["Workflow", "pass criteria", "每个体验场景都能判断是否通过", "Demo、Normal、Text、Image、PDF 都有验收标准"],
-          ["GitHub", "private remote repo", "让本地 Git 记录出现在 GitHub", "potatodoooog-debug/native-speaker-reader"],
-          ["Git", "push main and tags", "同步代码和轮次标签", "origin/main、r6 到 r12 tags 已推送"],
-          ["Docs", "remote documentation", "避免误解本地 commit 和 GitHub repo 的区别", "README 增加 remote 地址和 push 说明"]
-        ]
+        modules: ["Docs", "Workflow"],
+        purpose: "支持真实人工验收，而不是只看命令行通过。",
+        features: ["Demo path", "Normal path", "Dashboard check", "Stop app command"],
+        files: ["Docs/manual-app-smoke-test.md"],
+        checks: ["手动脚本可执行"]
       },
       {
         id: "R14",
         title: "Empty Library Onboarding",
         date: "2026-06-12",
         status: "已落地",
-        summary: "修复 Demo 启动误导，并为空 Library 增加可点击的上手入口。",
-        modules: ["SwiftUI", "Demo", "Import", "Reader", "Docs", "Verification"],
-        commit: "Improve empty library onboarding",
-        purpose: "解决真实验收中卡在空库的问题，让用户不需要理解启动参数也能加载示例文章或导入内容。",
-        features: [
-          "Demo seed 逻辑可被普通模式主动调用",
-          "ReaderViewModel 增加 loadDemoArticle()",
-          "空 Reader 页面增加 Load Demo Article、Paste Text、Import File",
-          "ContentView 将空状态按钮接到现有导入 sheet 和 file importer",
-          "Library/Favorites 空状态显示说明行",
-          "文档说明 Demo 必须用 swift run 传入 NSR_DEMO"
-        ],
-        files: [
-          "Sources/NativeSpeakerApp/DemoHarness.swift",
-          "Sources/NativeSpeakerApp/ReaderViewModel.swift",
-          "Sources/NativeSpeakerApp/ReaderPane.swift",
-          "Sources/NativeSpeakerApp/ContentView.swift",
-          "Sources/NativeSpeakerApp/LibrarySidebar.swift",
-          "README.md",
-          "Docs/manual-app-smoke-test.md",
-          "Docs/dashboard.html"
-        ],
-        checks: [
-          "swift build 通过",
-          "env NSR_DEMO=1 swift run NativeSpeakerApp 可启动 Demo 进程",
-          "空库页面现在有明确动作按钮",
-          "Dashboard 本地链接返回 200 OK"
-        ],
-        log: [
-          ["Demo", "swift run demo launch", "确保 NSR_DEMO 进入 App 进程", "使用 env NSR_DEMO=1 swift run NativeSpeakerApp"],
-          ["SwiftUI", "EmptyReaderView actions", "空库时不再只显示说明文字", "Load Demo Article、Paste Text、Import File 三个按钮"],
-          ["Reader", "loadDemoArticle", "普通模式也能一键加载示例内容", "调用 DemoHarness.seedDemoContentIfNeeded"],
-          ["Import", "empty state action wiring", "空状态按钮复用现有导入流程", "ContentView 传入 showingTextImport / showingFileImporter"],
-          ["SwiftUI", "sidebar empty rows", "解释 Library/Favorites 为空而不是按钮失效", "No documents yet、No favorites yet"],
-          ["Docs", "manual test correction", "修正错误 Demo 启动方式", "说明不要用 NSR_DEMO=1 open ..."]
-        ]
+        modules: ["SwiftUI", "Reader", "Demo"],
+        purpose: "解决空 Library 看起来不可点击、不可体验的问题。",
+        features: ["Load Demo Article", "Paste Text", "Import File", "空 Favorites 说明"],
+        files: ["ReaderPane.swift", "LibrarySidebar.swift"],
+        checks: ["swift build", "SmokeTests"]
       },
       {
         id: "R15",
         title: "Preview Explanation Mode",
         date: "2026-06-12",
         status: "已落地",
-        summary: "加载示例文章后自动使用 PreviewAIClient，让普通模式也能无 Key 完成解释和保存。",
-        modules: ["SwiftUI", "AI", "Demo", "Explain", "History", "Docs"],
-        commit: "Add preview explanation mode",
-        purpose: "解决用户点 Load Demo Article 后仍看到 Missing API Key 的断点，让示例体验能直接跑通。",
-        features: [
-          "新增 AIServiceStatus.preview",
-          "ReaderViewModel 加载示例文章后切换到 Preview Mode",
-          "Preview Mode 使用 PreviewAIClient 解释和连接检查",
-          "导入真实文本、图片或 PDF 后刷新回真实 AI 状态",
-          "Settings 对 Preview Mode 给出不调用 OpenAI 的说明",
-          "手动验收文档说明 Load Demo Article fallback 可无 Key 解释"
-        ],
-        files: [
-          "Sources/NativeSpeakerApp/AIServiceStatus.swift",
-          "Sources/NativeSpeakerApp/ReaderViewModel.swift",
-          "Sources/NativeSpeakerApp/SettingsSheet.swift",
-          "README.md",
-          "Docs/manual-app-smoke-test.md",
-          "Docs/dashboard.html"
-        ],
-        checks: [
-          "swift build 通过",
-          "swift run NativeSpeakerCoreChecks 通过",
-          "swift run NativeSpeakerSmokeTests 通过",
-          "Dashboard 本地链接返回 200 OK"
-        ],
-        log: [
-          ["AI", "Preview Mode", "示例文章可无 Key 解释", "AIServiceStatus.preview"],
-          ["AI", "dynamic explanation client", "根据当前状态选择 Preview 或 OpenAI client", "explanationClient 使用 aiServiceStatus"],
-          ["Demo", "Load Demo Article behavior", "普通模式加载示例后直接可体验", "loadDemoArticle 切换到 Preview Mode"],
-          ["Explain", "preview history persistence", "Preview 解释仍进入 History", "recordLookup 保持同一路径"],
-          ["Settings", "preview status copy", "用户知道不会调用 OpenAI", "Settings 显示 Preview Mode 说明"],
-          ["Docs", "manual test update", "脚本和 README 跟上真实体验", "说明 Load Demo Article 后无需 API Key"]
-        ]
+        modules: ["AI", "Demo", "Explain"],
+        purpose: "让普通模式加载示例文章后也能无 Key 解释。",
+        features: ["AIServiceStatus.preview", "Load Demo Article 切换 Preview", "Preview history persistence"],
+        files: ["AIServiceStatus.swift", "ReaderViewModel.swift", "SettingsSheet.swift"],
+        checks: ["swift build", "SmokeTests"]
       },
       {
         id: "R16",
         title: "Reader Layout Balance",
         date: "2026-06-12",
         status: "已落地",
-        summary: "重新分配 Library、Reader、Explain 三栏比例，并修复示例文章重启后 Preview Mode 丢失。",
-        modules: ["SwiftUI", "Reader", "Explain", "AI", "Demo", "Docs"],
-        commit: "Balance reader layout",
-        purpose: "让阅读成为主任务，把 Explain 收回为右侧辅助检查器，同时保证示例体验重启后仍能无 Key 解释。",
-        features: [
-          "NavigationSplitView 设置 Library / Reader / Explain 列宽",
-          "Reader 作为主区域，Explain 设置最大宽度",
-          "阅读文本增加内边距、行距、段落间距",
-          "DemoHarness 暴露 isDemoDocument()",
-          "ReaderViewModel 初始化、刷新和选中文档变化时识别 Preview 文档",
-          "文档说明重新打开 App 后示例文章仍应显示 Preview Mode"
-        ],
-        files: [
-          "Sources/NativeSpeakerApp/ContentView.swift",
-          "Sources/NativeSpeakerApp/SelectableReadingTextView.swift",
-          "Sources/NativeSpeakerApp/DemoHarness.swift",
-          "Sources/NativeSpeakerApp/ReaderViewModel.swift",
-          "README.md",
-          "Docs/manual-app-smoke-test.md",
-          "Docs/dashboard.html"
-        ],
-        checks: [
-          "swift build 通过",
-          "swift run NativeSpeakerCoreChecks 通过",
-          "swift run NativeSpeakerSmokeTests 通过",
-          "Dashboard 本地链接返回 200 OK"
-        ],
-        log: [
-          ["SwiftUI", "column width balance", "把 Reader 还给阅读主任务", "Library 170-260，Reader ideal 760，Explain 340-520"],
-          ["Reader", "reader typography", "改善狭长文本的阅读体验", "增加 NSTextView inset、lineSpacing、paragraphSpacing"],
-          ["Explain", "inspector sizing", "避免解释区横向吞没主内容", "Explain frame maxWidth 520"],
-          ["AI", "preview restoration", "示例文章重启后仍可无 Key 解释", "初始化和 selectedDocument didSet 识别 Demo 文档"],
-          ["Demo", "isDemoDocument", "集中判断示例文档身份", "DemoHarness.isDemoDocument"],
-          ["Docs", "layout feedback record", "把用户截图反馈转成可追踪轮次", "Dashboard R16 记录比例和状态修复"]
-        ]
+        modules: ["Reader", "Explain", "SwiftUI"],
+        purpose: "重新分配三栏比例，让 Reader 成为主任务。",
+        features: ["Library 收窄", "Reader 变宽", "Explain 设最大宽度", "阅读排版改善"],
+        files: ["ContentView.swift", "SelectableReadingTextView.swift"],
+        checks: ["swift build", "SmokeTests"]
       },
       {
         id: "R17",
         title: "Explain Detail Focus",
         date: "2026-06-12",
         status: "已落地",
-        summary: "收敛 Explain 面板信息层级，当前解释和 History Detail 不再同时展开。",
-        modules: ["SwiftUI", "Explain", "History", "Workflow", "Docs"],
-        commit: "Focus explain detail flow",
-        purpose: "减少右侧面板重复信息，让用户先看当前解释，再按需进入历史详情复习。",
-        features: [
-          "新增 DetailMode，在 current 和 history detail 之间切换",
-          "解释保存后默认保持当前解释视图",
-          "History row 仍高亮最新记录，但不自动展开详情",
-          "点击 History row 才进入 History Detail",
-          "History Detail 增加 Current 返回按钮",
-          "History row 摘要收敛为最多两行"
-        ],
-        files: [
-          "Sources/NativeSpeakerApp/ExplanationPanel.swift",
-          "Docs/manual-app-smoke-test.md",
-          "Docs/dashboard.html"
-        ],
-        checks: [
-          "swift build 通过",
-          "swift run NativeSpeakerCoreChecks 通过",
-          "swift run NativeSpeakerSmokeTests 通过",
-          "Dashboard 本地链接返回 200 OK"
-        ],
-        log: [
-          ["Explain", "DetailMode", "区分当前解释和历史详情", "current / history 两种面板状态"],
-          ["History", "manual detail open", "避免解释后自动重复完整内容", "点击 HistoryRow 才进入 HistoryDetailView"],
-          ["History", "Current button", "从历史详情回到当前解释", "HistoryDetailView 新增 Current 按钮"],
-          ["Explain", "latest save behavior", "保存后保留当前解释焦点", "latestSavedLookup 更新时 detailMode = current"],
-          ["SwiftUI", "compact history rows", "减少右侧重复内容高度", "HistoryRow summary lineLimit 2"],
-          ["Docs", "manual check update", "验收脚本覆盖详情切换", "manual-app-smoke-test 增加 History row / Current 步骤"]
-        ]
+        modules: ["Explain", "History", "SwiftUI"],
+        purpose: "减少右侧面板重复信息。",
+        features: ["DetailMode", "History row 点击进入详情", "Current 返回按钮"],
+        files: ["ExplanationPanel.swift", "manual-app-smoke-test.md"],
+        checks: ["swift build", "SmokeTests"]
       },
       {
         id: "R18",
         title: "Layout Presets",
+        date: "2026-06-12",
+        status: "已落地",
+        modules: ["SwiftUI", "Reader", "UX", "Docs"],
+        purpose: "把三栏比例反馈转成可保存的布局预设。",
+        features: ["Layout 菜单", "四套 preset", "AppStorage 保存选择", "Dashboard 比例示意"],
+        files: ["LayoutPreset.swift", "ContentView.swift", "Docs/dashboard.html"],
+        checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation"]
+      },
+      {
+        id: "R19",
+        title: "Visual Review Dashboard",
         date: "当前轮次",
         status: "已落地",
-        summary: "新增可保存的三栏布局预设，让阅读、解释复习和小窗口体验可以快速切换。",
-        modules: ["SwiftUI", "Reader", "Explain", "UX", "Docs"],
-        commit: "Add layout presets",
-        purpose: "把用户对三栏比例的反馈转成可试用的前端控制，让不同学习场景不再依赖单一固定比例。",
-        features: [
-          "新增 LayoutPreset，集中管理 Library / Reader / Explain 三栏宽度",
-          "Toolbar 新增 Layout 菜单",
-          "提供 Reading Focus、Balanced、Review Mode、Compact 四套预设",
-          "布局选择通过 AppStorage 保存，重启后继续使用",
-          "Dashboard 增加四套比例示意，方便网页里先看方向",
-          "手动验收脚本加入布局切换和持久化检查"
-        ],
-        files: [
-          "Sources/NativeSpeakerApp/LayoutPreset.swift",
-          "Sources/NativeSpeakerApp/ContentView.swift",
-          "README.md",
-          "Docs/manual-app-smoke-test.md",
-          "Docs/dashboard.html"
-        ],
-        checks: [
-          "swift build 通过",
-          "swift run NativeSpeakerCoreChecks 通过",
-          "swift run NativeSpeakerSmokeTests 通过",
-          "swift run NativeSpeakerAIValidation 通过或无 Key 安全跳过",
-          "Dashboard 本地链接返回 200 OK"
-        ],
-        log: [
-          ["SwiftUI", "LayoutPreset", "把比例设计集中成可维护模型", "四套 preset 定义 sidebar、reader、inspector 宽度"],
-          ["SwiftUI", "AppStorage layout state", "重启后保留用户选择", "LayoutPreset.storageKey 持久化 rawValue"],
-          ["UX", "Reading Focus", "长文阅读时让 Reader 成为主区域", "Reader ideal 900，Explain 收窄"],
-          ["UX", "Review Mode", "复习解释和历史详情时给右侧更多空间", "Explain ideal 500，Reader 适度收窄"],
-          ["UX", "Compact", "小窗口里减少横向压力", "三栏都采用更紧凑宽度"],
-          ["Docs", "preset visual tracking", "让网页里也能感知前端比例变化", "Dashboard 增加四套 mock layout"]
-        ]
+        modules: ["UX", "Docs", "SwiftUI", "Verification"],
+        purpose: "让布局差异更明显，并把 Dashboard 从技术堆叠页改成真实界面评审页。",
+        features: ["布局 preset 差异加大", "Demo App 真实截图入库", "Dashboard 首屏展示截图", "轮次查询区收敛"],
+        files: ["LayoutPreset.swift", "README.md", "manual-app-smoke-test.md", "Docs/dashboard.html", "Docs/assets/"],
+        checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation", "Dashboard 浏览器检查"]
       }
     ];
 
-    const progress = [
-      ["Import", 82, "文本、图片、PDF 导入可用，并有 smoke test 覆盖"],
-      ["Reader", 84, "基础阅读、选区、空库上手入口、平衡布局和 Reading Focus 预设可用"],
-      ["Explain", 94, "AI 状态、Preview Mode、保存反馈和当前/历史详情切换已可用"],
-      ["History", 84, "历史、收藏、筛选、详情按需展开、自动选中新保存项和 smoke persistence 已可用"],
-      ["Storage", 76, "本地 JSON、导入文件清理、损坏备份、reload smoke test 已完成"],
-      ["Dashboard", 92, "可网页查看，当前页突出启动、体验、验证、本轮成果和布局示意"],
-      ["Testing", 82, "CoreChecks、AI validation、SmokeTests、App connection check、布局手动验收脚本可用"],
-      ["GitHub", 100, "private remote repo 已创建，main 和 tags 已推送"],
-      ["iOS", 12, "架构保留，尚未建 target"]
-    ];
-
-    const evidence = [
-      ["Normal app", "swift run NativeSpeakerApp"],
-      ["Demo command", "NSR_DEMO=1 swift run NativeSpeakerApp"],
-      ["Seeded sample", "NativeSpeakerReaderDemo/Library.json 含示例文章"],
-      ["Dashboard URL", "http://127.0.0.1:8765/dashboard.html"],
-      ["Build", "swift build 通过"],
-      ["Core checks", "NativeSpeakerCoreChecks 通过"],
-      ["Smoke tests", "NativeSpeakerSmokeTests 通过"],
-      ["AI validation", "无 Key 时安全跳过 live call，并保存 preview history"],
-      ["AI status", "App 内可见 Demo / Missing Key / Live Ready"],
-      ["Connection check", "Settings 内可运行 AI connection check"],
-      ["History feedback", "解释成功后显示 Saved to History 并选中历史项"],
-      ["Manual checklist", "Docs/manual-app-smoke-test.md"],
-      ["Empty onboarding", "空库页面提供 Load Demo Article / Paste Text / Import File"],
-      ["Preview mode", "Load Demo Article 后无需 API Key 即可解释"],
-      ["Layout balance", "Reader 主区域变宽，Explain 最大宽度收敛"],
-      ["Layout presets", "Toolbar 可切换 Reading Focus / Balanced / Review Mode / Compact"],
-      ["Layout persistence", "AppStorage 保存上次选择，重启后保持布局"],
-      ["Explain focus", "当前解释和 History Detail 不再同时堆叠"],
-      ["GitHub remote", "https://github.com/potatodoooog-debug/native-speaker-reader"],
-      ["Git", "每轮已形成独立提交"]
-    ];
-
-    const roadmap = [
-      ["真实 API live check", "在 App Settings 保存 Key 后，点击 Check Connection，并按需运行 NativeSpeakerAIValidation。"],
-      ["布局预设手动验收", "按 manual-app-smoke-test.md 比较四套布局，记录哪套最适合默认体验。"],
-      ["自定义比例规划", "在预设稳定后，再设计可拖拽比例保存或用户自定义 preset。"],
-      ["继续按脚本手动体验", "确认 Explain 当前结果、History row、History Detail、Current 返回和收藏切换。"],
-      ["截图与体验回放", "补录 App 关键界面截图，让 Dashboard 从示意图升级为真实前端对比。"],
-      ["iOS 与同步规划", "等 macOS 闭环稳定后，再设计 iOS target、Share Extension、SwiftData / CloudKit。"]
-    ];
-
     const state = {
-      selectedId: "R18",
+      selectedRound: "R19",
       module: "全部",
-      query: ""
+      query: "",
+      selectedPreset: "readingFocus"
     };
 
-    const allModules = ["全部", ...Array.from(new Set(iterations.flatMap(item => item.modules)))].sort((a, b) => {
+    const modules = ["全部", ...Array.from(new Set(rounds.flatMap(round => round.modules)))].sort((a, b) => {
       if (a === "全部") return -1;
       if (b === "全部") return 1;
       return a.localeCompare(b, "zh-Hans-CN");
     });
 
     const el = {
-      search: document.getElementById("search"),
+      layoutPicker: document.getElementById("layoutPicker"),
+      layoutBars: document.getElementById("layoutBars"),
+      layoutNote: document.getElementById("layoutNote"),
       moduleFilters: document.getElementById("moduleFilters"),
-      iterationList: document.getElementById("iterationList"),
-      heroIterationRail: document.getElementById("heroIterationRail"),
-      iterationDetail: document.getElementById("iterationDetail"),
-      fileIntro: document.getElementById("fileIntro"),
-      fileList: document.getElementById("fileList"),
-      logBody: document.getElementById("logBody"),
-      resultCount: document.getElementById("resultCount"),
-      emptyState: document.getElementById("emptyState"),
-      logTable: document.getElementById("logTable"),
-      roadmap: document.getElementById("roadmap"),
-      checksList: document.getElementById("checksList"),
-      progressGrid: document.getElementById("progressGrid"),
-      evidenceGrid: document.getElementById("evidenceGrid")
+      roundList: document.getElementById("roundList"),
+      roundDetail: document.getElementById("roundDetail"),
+      search: document.getElementById("search")
     };
 
-    function textMatch(values) {
+    function renderLayoutPicker() {
+      el.layoutPicker.innerHTML = layoutPresets.map(preset => `
+        <button class="preset-button ${preset.id === state.selectedPreset ? "active" : ""}" type="button" data-preset="${preset.id}">
+          <strong>${preset.title}</strong>
+          <span>${preset.detail}</span>
+        </button>
+      `).join("");
+
+      const preset = layoutPresets.find(item => item.id === state.selectedPreset) || layoutPresets[0];
+      el.layoutBars.style.setProperty("--sidebar", preset.ratio[0]);
+      el.layoutBars.style.setProperty("--reader", preset.ratio[1]);
+      el.layoutBars.style.setProperty("--explain", preset.ratio[2]);
+      el.layoutNote.textContent = preset.detail;
+
+      el.layoutPicker.querySelectorAll("button").forEach(button => {
+        button.addEventListener("click", () => {
+          state.selectedPreset = button.dataset.preset;
+          renderLayoutPicker();
+        });
+      });
+    }
+
+    function valuesForSearch(round) {
+      return [
+        round.id,
+        round.title,
+        round.date,
+        round.status,
+        round.purpose,
+        ...round.modules,
+        ...round.features,
+        ...round.files,
+        ...round.checks
+      ].join(" ").toLowerCase();
+    }
+
+    function filteredRounds() {
       const q = state.query.trim().toLowerCase();
-      if (!q) return true;
-      return values.join(" ").toLowerCase().includes(q);
-    }
-
-    function getSelectedIteration() {
-      return iterations.find(item => item.id === state.selectedId) || iterations[0];
-    }
-
-    function flattenedLog() {
-      return iterations.flatMap(iteration => iteration.log.map(entry => ({
-        iteration,
-        module: entry[0],
-        term: entry[1],
-        purpose: entry[2],
-        feature: entry[3]
-      })));
+      return rounds.filter(round => {
+        const moduleMatch = state.module === "全部" || round.modules.includes(state.module);
+        const queryMatch = !q || valuesForSearch(round).includes(q);
+        return moduleMatch && queryMatch;
+      });
     }
 
     function renderFilters() {
-      el.moduleFilters.innerHTML = allModules.map(module => `
+      el.moduleFilters.innerHTML = modules.map(module => `
         <button class="chip ${module === state.module ? "active" : ""}" type="button" data-module="${module}">${module}</button>
       `).join("");
 
       el.moduleFilters.querySelectorAll("button").forEach(button => {
         button.addEventListener("click", () => {
           state.module = button.dataset.module;
-          render();
+          renderRounds();
+          renderFilters();
         });
       });
     }
 
-    function renderIterations() {
-      el.iterationList.innerHTML = iterations.map(item => `
-        <button class="iteration-button ${item.id === state.selectedId ? "active" : ""}" type="button" data-id="${item.id}">
-          <strong>${item.id} · ${item.title}</strong>
-          <span>${item.status} · ${item.summary}</span>
+    function renderRounds() {
+      const items = filteredRounds();
+      if (!items.some(item => item.id === state.selectedRound) && items.length > 0) {
+        state.selectedRound = items[items.length - 1].id;
+      }
+
+      el.roundList.innerHTML = items.map(round => `
+        <button class="round-button ${round.id === state.selectedRound ? "active" : ""}" type="button" data-round="${round.id}">
+          <strong>${round.id} · ${round.title}</strong>
+          <span>${round.status} · ${round.purpose}</span>
         </button>
-      `).join("");
+      `).join("") || `<p style="color: var(--muted); line-height: 1.5;">没有匹配结果。换一个关键词或模块试试。</p>`;
 
-      el.heroIterationRail.innerHTML = iterations.map(item => `
-        <div class="rail-item">
-          <strong>${item.id} · ${item.title}</strong>
-          <span>${item.status} · ${item.commit}</span>
-        </div>
-      `).join("");
-
-      el.iterationList.querySelectorAll("button").forEach(button => {
+      el.roundList.querySelectorAll("button").forEach(button => {
         button.addEventListener("click", () => {
-          state.selectedId = button.dataset.id;
-          render();
+          state.selectedRound = button.dataset.round;
+          renderRounds();
         });
       });
+
+      renderRoundDetail();
     }
 
-    function renderDetail() {
-      const item = getSelectedIteration();
-      el.iterationDetail.innerHTML = `
+    function renderRoundDetail() {
+      const round = rounds.find(item => item.id === state.selectedRound) || rounds[rounds.length - 1];
+      el.roundDetail.innerHTML = `
         <div class="detail-title">
           <div>
-            <h2 id="detailTitle">${item.id} · ${item.title}</h2>
-            <p>${item.date} · ${item.summary}</p>
+            <h2>${round.id} · ${round.title}</h2>
+            <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${item.status === "进行中" ? "amber" : ""}">${item.status}</span>
+          <span class="badge ${round.id === "R19" ? "current" : ""}">${round.status}</span>
         </div>
-        <div class="stack">
+        <div class="detail-grid">
           <div>
-            <span class="control-label">目的</span>
-            <p>${item.purpose}</p>
+            <span class="label">实现功能</span>
+            <ul class="item-list">
+              ${round.features.map(item => `<li>${item}</li>`).join("")}
+            </ul>
+            <div style="margin-top: 18px;">
+              <span class="label">验证</span>
+              <ul class="item-list">
+                ${round.checks.map(item => `<li>${item}</li>`).join("")}
+              </ul>
+            </div>
           </div>
           <div>
-            <span class="control-label">实现功能</span>
-            <ul class="item-list">
-              ${item.features.map(feature => `<li>${feature}</li>`).join("")}
-            </ul>
+            <span class="label">模块</span>
+            <div class="chip-row">${round.modules.map(item => `<span class="chip">${item}</span>`).join("")}</div>
+            <div style="margin-top: 18px;">
+              <span class="label">涉及文件</span>
+              <div class="file-list">${round.files.map(item => `<code>${item}</code>`).join("")}</div>
+            </div>
           </div>
         </div>
       `;
-
-      el.fileIntro.textContent = `${item.id} 本轮记录的主要文件。`;
-      el.fileList.innerHTML = item.files.map(file => `<code>${file}</code>`).join("");
-      el.checksList.innerHTML = item.checks.map(check => `<li>${check}</li>`).join("");
-    }
-
-    function renderLog() {
-      const rows = flattenedLog().filter(item => {
-        const moduleMatch = state.module === "全部" || item.module === state.module || item.iteration.modules.includes(state.module);
-        const queryMatch = textMatch([item.iteration.title, item.module, item.term, item.purpose, item.feature]);
-        return moduleMatch && queryMatch;
-      });
-
-      el.resultCount.textContent = `${rows.length} 项`;
-      el.emptyState.classList.toggle("visible", rows.length === 0);
-      el.logTable.style.display = rows.length === 0 ? "none" : "table";
-      el.logBody.innerHTML = rows.map(item => `
-        <tr>
-          <td class="module-cell" data-label="模块">${item.module}<br><span class="hint">${item.iteration.id}</span></td>
-          <td data-label="术语">${item.term}</td>
-          <td data-label="目的">${item.purpose}</td>
-          <td data-label="功能">${item.feature}</td>
-        </tr>
-      `).join("");
-    }
-
-    function renderRoadmap() {
-      el.roadmap.innerHTML = roadmap.map(item => `
-        <div class="roadmap-item">
-          <div>
-            <strong>${item[0]}</strong>
-            <span>${item[1]}</span>
-          </div>
-        </div>
-      `).join("");
-    }
-
-    function renderProgress() {
-      el.progressGrid.innerHTML = progress.map(item => `
-        <div class="progress-item">
-          <strong>${item[0]} · ${item[1]}%</strong>
-          <span>${item[2]}</span>
-          <div class="progress-track" aria-hidden="true">
-            <div class="progress-fill" style="width: ${item[1]}%"></div>
-          </div>
-        </div>
-      `).join("");
-    }
-
-    function renderEvidence() {
-      el.evidenceGrid.innerHTML = evidence.map(item => `
-        <div class="evidence-item">
-          <strong>${item[0]}</strong>
-          <span>${item[1]}</span>
-        </div>
-      `).join("");
-    }
-
-    function render() {
-      renderFilters();
-      renderIterations();
-      renderDetail();
-      renderLog();
-      renderRoadmap();
-      renderProgress();
-      renderEvidence();
     }
 
     el.search.addEventListener("input", event => {
       state.query = event.target.value;
-      renderLog();
+      renderRounds();
     });
 
-    render();
+    renderLayoutPicker();
+    renderFilters();
+    renderRounds();
   </script>
 </body>
 </html>
