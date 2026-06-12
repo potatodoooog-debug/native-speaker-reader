@@ -1,12 +1,25 @@
 import NativeSpeakerCore
+#if os(macOS)
+import AppKit
+#endif
 import SwiftUI
 
 @main
 struct NativeSpeakerReaderApp: App {
+    init() {
+        #if os(macOS)
+        NSApplication.shared.setActivationPolicy(.regular)
+        DispatchQueue.main.async {
+            NSApplication.shared.activate(ignoringOtherApps: true)
+        }
+        #endif
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView()
         }
+        .defaultSize(width: 1320, height: 860)
         .commands {
             CommandGroup(after: .newItem) {
                 Button("Explain Selection") {

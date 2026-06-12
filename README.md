@@ -10,7 +10,7 @@ A personal English reading assistant for macOS first, with iOS-ready shared Swif
 - Send only the selection plus nearby context to OpenAI for Chinese explanations.
 - Store API keys in Keychain.
 - Save lookup history automatically and mark useful items as favorites.
-- Switch between saved layout presets for reading-focused, balanced, review, or compact workflows.
+- Switch between saved layout presets for reading-focused, balanced, review, split-screen, or custom workflows.
 - Switch into temporary Reader Focus or Explain Focus workspaces.
 
 ## Project Layout
@@ -69,18 +69,21 @@ When the sample article is selected after relaunching the app, the Explain panel
 
 ## Layout Presets
 
-Use the app toolbar's `Layout` menu to switch between four saved three-column layouts:
+Use the app toolbar's `Layout` menu to switch between recommended three-column layouts, then drag the column handles if you want a custom ratio:
 
 - `Reading Focus`: wider Reader, narrower Explain panel.
 - `Balanced`: default general-purpose reading layout.
 - `Review Mode`: wider Explain panel for history and explanation review.
-- `Compact`: narrower Library and Explain panels for split-screen work while Reader keeps the remaining space.
+- `Split Screen`: narrower Library and Explain panels for split-screen work while Reader keeps the remaining space.
+- `Custom`: the ratio saved from your current dragged layout.
 
 The selected preset is stored with `AppStorage`, so it remains active after restarting the app.
 
-These presets are task-oriented rather than purely decorative. `Reading Focus` is for long-form reading, `Review Mode` is for comparing the current explanation with history, and `Compact` keeps the complete Library / Reader / Explain loop usable beside another app. A future custom preset flow can persist user-defined ratios.
+These presets are task-oriented rather than purely decorative. `Reading Focus` is for long-form reading, `Review Mode` is for comparing the current explanation with history, and `Split Screen` keeps the complete Library / Reader / Explain loop usable beside another app.
 
-The standard three-column workspace uses app-controlled column proportions so preset changes apply reliably and animate smoothly between modes. Reader is the elastic column in this calculation, so large windows do not leave unused blank space when a compact preset is selected.
+The standard three-column workspace uses app-controlled column proportions so preset changes apply reliably and animate smoothly between modes. Reader is the elastic column in this calculation, so large windows do not leave unused blank space when `Split Screen` is selected.
+
+Drag the slim handles between Library / Reader / Explain to adjust the current workspace. Choose `Layout` > `Save Current Layout` to persist that ratio as `Custom`. The app window has a default size and minimum size so macOS resizing remains available while the reading workspace stays usable.
 
 ## Focus Mode
 

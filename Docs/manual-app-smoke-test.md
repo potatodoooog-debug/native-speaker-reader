@@ -40,11 +40,11 @@ Expected purpose: verify the learning loop without any OpenAI API key.
 8. Confirm the newest History row is selected without duplicating the full explanation detail below the current result.
 9. Click the History row to open `History Detail`, then click `Current` to return to the current explanation.
 10. Click the star button and confirm the item can be favorited.
-11. Open the toolbar `Layout` menu and switch between `Reading Focus`, `Balanced`, `Review Mode`, and `Compact`.
+11. Open the toolbar `Layout` menu and switch between `Reading Focus`, `Balanced`, `Review Mode`, and `Split Screen`.
 12. Confirm the Reader and Explain columns resize in a useful way, then restart the app and confirm the selected layout is remembered.
 13. In `Reading Focus`, confirm the Reader clearly feels dominant.
 14. In `Review Mode`, confirm the Explain panel has enough room for explanation and History Detail review.
-15. From `Compact`, switch directly back to `Reading Focus` and confirm the workspace visibly refreshes.
+15. From `Split Screen`, switch directly back to `Reading Focus` and confirm the workspace visibly refreshes.
 16. Open the toolbar `Focus` menu, choose `Reader Focus`, and confirm Explain is hidden while Library and Reader remain.
 17. Choose `Explain Focus` and confirm the Explain panel becomes the main workspace.
 18. Choose `Standard` or any `Layout` preset and confirm the normal workspace returns.
@@ -129,16 +129,31 @@ Expected purpose: compare reading-focused and review-focused workspace proportio
 2. Open the toolbar `Layout` menu.
 3. Choose `Reading Focus` and confirm the Reader becomes the dominant column.
 4. Choose `Review Mode` and confirm the Explain panel becomes wider for reviewing explanation/history detail.
-5. Choose `Compact` and confirm Library and Explain become narrower while Reader still fills the remaining window width.
+5. Choose `Split Screen` and confirm Library and Explain become narrower while Reader still fills the remaining window width.
 6. Quit and reopen the app.
 7. Confirm the last chosen preset is still active.
 8. Choose `Reading Focus`, then `Balanced`, and confirm the workspace visibly changes with a smooth transition.
-9. Confirm no large unused blank area appears on the right side after choosing `Compact` in a wide window.
+9. Confirm no large unused blank area appears on the right side after choosing `Split Screen` in a wide window.
 10. Hover over the toolbar `Layout` button and confirm the in-app hint card appears near the top-right of the window.
 
-Pass criteria: all four presets are selectable, visually distinct, smoothly animated, and the selected preset is persisted across relaunch.
+Pass criteria: all recommended presets are selectable, visually distinct, smoothly animated, and the selected preset is persisted across relaunch.
 
-Current limitation: exact user-defined ratios are not saved yet. That belongs in the future `Save Current Layout` flow.
+## Custom Layout Check
+
+Expected purpose: verify the user can test a layout by hand before saving it.
+
+1. Launch the app.
+2. Resize the app window from an edge or corner and confirm the window size changes.
+3. Drag the slim handle between `Library` and `Reader`; confirm Library gets wider or narrower.
+4. Drag the slim handle between `Reader` and `Explain`; confirm Explain gets wider or narrower.
+5. Open the toolbar `Layout` menu and choose `Save Current Layout`.
+6. Confirm a `Custom layout saved` status appears.
+7. Switch to `Balanced`, then choose `Custom`.
+8. Confirm the saved custom ratio returns.
+9. Quit and reopen the app.
+10. Confirm `Custom` remains available and selected.
+
+Pass criteria: window resize works, column drag feels stable, and saved Custom layout survives relaunch.
 
 ## Focus Mode Check
 
@@ -152,8 +167,8 @@ Expected purpose: test near full-screen reading and explanation review without c
 6. Confirm the Explain panel becomes the main workspace for review.
 7. Choose `Standard`.
 8. Confirm the normal three-column workspace returns.
-9. Choose `Compact` from `Layout`, then choose `Reading Focus`.
-10. Confirm the workspace visibly updates instead of staying compact.
+9. Choose `Split Screen` from `Layout`, then choose `Reading Focus`.
+10. Confirm the workspace visibly updates instead of staying in Split Screen.
 11. Choose `Balanced` from `Layout`.
 12. Confirm the workspace visibly updates instead of staying in Reading Focus.
 

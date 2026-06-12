@@ -11,8 +11,9 @@ struct RootView: View {
                 ProgressView("Preparing reader...")
                     .task {
                         viewModel = DemoHarness.makeViewModel()
-                    }
+                }
             }
         }
+        .frame(minWidth: 980, minHeight: 640)
     }
 }

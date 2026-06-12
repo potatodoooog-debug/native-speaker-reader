@@ -5,8 +5,10 @@ enum LayoutPreset: String, CaseIterable, Identifiable {
     case balanced
     case reviewMode
     case compact
+    case custom
 
     static let storageKey = "NativeSpeakerReader.layoutPreset"
+    static let builtInCases: [LayoutPreset] = [.readingFocus, .balanced, .reviewMode, .compact]
 
     var id: String {
         rawValue
@@ -21,7 +23,9 @@ enum LayoutPreset: String, CaseIterable, Identifiable {
         case .reviewMode:
             "Review Mode"
         case .compact:
-            "Compact"
+            "Split Screen"
+        case .custom:
+            "Custom"
         }
     }
 
@@ -35,6 +39,8 @@ enum LayoutPreset: String, CaseIterable, Identifiable {
             "sidebar.right"
         case .compact:
             "rectangle.compress.vertical"
+        case .custom:
+            "slider.horizontal.3"
         }
     }
 
@@ -48,6 +54,8 @@ enum LayoutPreset: String, CaseIterable, Identifiable {
             LayoutColumnWidth(min: 200, ideal: 250, max: 320)
         case .compact:
             LayoutColumnWidth(min: 135, ideal: 155, max: 180)
+        case .custom:
+            LayoutColumnWidth(min: 120, ideal: 180, max: 360)
         }
     }
 
@@ -61,6 +69,8 @@ enum LayoutPreset: String, CaseIterable, Identifiable {
             LayoutColumnWidth(min: 420, ideal: 560, max: 900)
         case .compact:
             LayoutColumnWidth(min: 360, ideal: 500, max: 760)
+        case .custom:
+            LayoutColumnWidth(min: 360, ideal: 760, max: 2_400)
         }
     }
 
@@ -74,6 +84,8 @@ enum LayoutPreset: String, CaseIterable, Identifiable {
             LayoutColumnWidth(min: 520, ideal: 640, max: 780)
         case .compact:
             LayoutColumnWidth(min: 260, ideal: 300, max: 340)
+        case .custom:
+            LayoutColumnWidth(min: 240, ideal: 420, max: 860)
         }
     }
 
@@ -87,6 +99,8 @@ enum LayoutPreset: String, CaseIterable, Identifiable {
             LayoutColumnProportions(sidebar: 0.16, reader: 0.42, inspector: 0.42)
         case .compact:
             LayoutColumnProportions(sidebar: 0.12, reader: 0.58, inspector: 0.30)
+        case .custom:
+            LayoutColumnProportions(sidebar: 0.15, reader: 0.55, inspector: 0.30)
         }
     }
 
@@ -100,6 +114,8 @@ enum LayoutPreset: String, CaseIterable, Identifiable {
             "Give the explanation and history panel more room for review."
         case .compact:
             "Keep Library and Explain narrow while Reader keeps the remaining space for split-screen work."
+        case .custom:
+            "Use the three-column proportions you saved from the current workspace."
         }
     }
 }
@@ -110,10 +126,22 @@ struct LayoutColumnWidth {
     let max: CGFloat
 }
 
-struct LayoutColumnProportions {
+struct LayoutColumnProportions: Equatable {
     let sidebar: CGFloat
     let reader: CGFloat
     let inspector: CGFloat
+
+    func normalized() -> LayoutColumnProportions {
+        let total = sidebar + reader + inspector
+        guard total > 0 else {
+            return LayoutPreset.balanced.proportions
+        }
+        return LayoutColumnProportions(
+            sidebar: sidebar / total,
+            reader: reader / total,
+            inspector: inspector / total
+        )
+    }
 }
 
 enum WorkspaceMode: String, CaseIterable, Identifiable {

@@ -879,7 +879,7 @@
       <strong>Native Speaker Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R22 Interaction Clarity</div>
+    <div class="status">当前轮次：R23 Custom Layout</div>
   </header>
 
   <main>
@@ -894,22 +894,22 @@
 
     <section class="hero" aria-labelledby="pageTitle">
       <figure class="snapshot">
-        <button class="snapshot-button" type="button" data-screenshot-index="0" aria-label="打开 Native Speaker Reader Demo App 截图">
-          <img src="assets/r19-native-speaker-reader-demo.png" alt="Native Speaker Reader Demo App 当前界面截图">
+        <button class="snapshot-button" type="button" data-screenshot-index="0" aria-label="打开 Native Speaker Reader Demo App 最新截图">
+          <img src="assets/r23-custom-layout-app.png" alt="Native Speaker Reader R23 自定义布局界面截图">
           <span class="snapshot-badge">打开截图</span>
         </button>
       </figure>
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R22 Interaction Clarity</span>
-          <h1 id="pageTitle">让每个布局和图标都有明确价值</h1>
-          <p class="lead">Compact 现在不再浪费大屏空间，Reader 会吃掉剩余宽度；顶部工具栏改成 App 内即时悬停提示，Library 区域也去掉了重复标题。</p>
+          <span class="eyebrow">R23 Custom Layout</span>
+          <h1 id="pageTitle">把布局控制交到真实手感里</h1>
+          <p class="lead">App 现在会作为普通前台窗口启动，支持合理缩放；三栏之间可以拖拽调整，满意后可保存为 Custom 布局。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && env NSR_DEMO=1 swift run NativeSpeakerApp</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>在 Layout 中选择 Compact，确认右侧不再出现大片空白。</span></li>
-            <li><strong>2</strong><span>鼠标悬停顶部图标，查看右上角即时说明卡。</span></li>
-            <li><strong>3</strong><span>观察左侧栏，只保留真正有信息量的 Library 分组标题。</span></li>
+            <li><strong>1</strong><span>拖动三栏之间的细分隔线，确认 Library / Reader / Explain 能按手感调整。</span></li>
+            <li><strong>2</strong><span>在 Layout 菜单点击 Save Current Layout，再切回 Custom 验证保存效果。</span></li>
+            <li><strong>3</strong><span>缩放窗口边缘或角落，确认窗口尺寸可以调整。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -924,21 +924,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R22 回应三个反馈：Compact 价值不清晰且右侧空白、系统 tooltip 没出现、左侧 Library 标题重复。</p>
+          <p>R23 回应两个核心反馈：截图时间线没有持续记录，以及没有窗口缩放/手动比例时 Split Screen 难以真实评估。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>Compact 铺满窗口</h3>
-          <p>Reader 成为弹性主区域。Compact 只收紧 Library 和 Explain，不再把多余空间留成右侧空白。</p>
+          <h3>可拖拽三栏</h3>
+          <p>Library / Reader / Explain 之间加入细手柄，拖动即可临时调整当前比例。</p>
         </article>
         <article class="panel">
-          <h3>即时悬停提示</h3>
-          <p>顶部图标不再只依赖 macOS 系统 tooltip，而是在 App 内显示稳定的功能说明卡。</p>
+          <h3>Save Current Layout</h3>
+          <p>满意的比例可以保存为 Custom，再从 Layout 菜单恢复，重启后继续可用。</p>
         </article>
         <article class="panel">
-          <h3>Library 去重</h3>
-          <p>移除左上重复的导航标题，保留侧栏里的 Library 和 Favorites 分组，让层级更干净。</p>
+          <h3>真实截图记录</h3>
+          <p>Dashboard 时间线新增 R23 真实截图，并把首屏截图切换到当前最新界面。</p>
         </article>
       </div>
     </section>
@@ -1020,17 +1020,17 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>布局和提示更清楚后，下一步建议进入 Save Current Layout，把你认为舒服的比例保存成自定义 preset。</p>
+          <p>自定义布局跑通后，下一步建议做前后截图对比和窗口尺寸记忆，把每轮 UI 变化看得更清楚。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>Save Current Layout</h3>
-          <p>把用户手动拖拽出来的比例保存为自定义布局，避免每次重新调。</p>
+          <h3>截图对比</h3>
+          <p>给截图时间线增加 Compare 视图，用来并排比较 R19、R23 和后续 UI 调整。</p>
         </article>
         <article class="panel">
-          <h3>截图对比</h3>
-          <p>给截图时间线增加前后对比视图，用来比较 R19、R20、R21、R22 和后续 UI 调整。</p>
+          <h3>窗口记忆</h3>
+          <p>保存上次窗口尺寸和位置，让 App 每次打开都回到你习惯的工作状态。</p>
         </article>
         <article class="panel">
           <h3>真实 API 体验</h3>
@@ -1047,8 +1047,9 @@
           <p><strong>NavigationSplitView</strong>：SwiftUI 的系统三栏导航容器。它支持系统式分栏和一定程度的拖拽，但 exact ratio 不完全由我们强制控制。</p>
           <p><strong>Focus Mode</strong>：Standard 是普通三栏；Reader Focus 接近全屏阅读；Explain Focus 单独看解释和历史。它是临时工作状态，布局 preset 仍负责标准三栏比例。</p>
           <p><strong>Demo 状态图标</strong>：顶部的播放图标表示当前运行在 Demo Mode，不会调用 OpenAI。R22 改为 App 内即时悬停提示。</p>
-          <p><strong>Compact</strong>：面向分屏和小窗口。它收紧 Library / Explain，但 Reader 仍会铺满剩余宽度，避免大窗口下出现无意义空白。</p>
-          <p><strong>当前限制</strong>：标准模式已改为自控三栏宽度并支持动画，但用户手动拖出的具体比例还没有保存为自定义 preset。Focus Mode 已提供接近全屏的 App 内体验，macOS 原生全屏仍可一起使用。</p>
+          <p><strong>Split Screen</strong>：原 Compact 的产品化命名，面向分屏和小窗口。是否长期保留，建议基于可缩放窗口和 Custom 布局体验后再判断。</p>
+          <p><strong>Custom Layout</strong>：用户拖动三栏后主动保存的比例。它适合沉淀你的个人阅读习惯，不替代推荐 preset。</p>
+          <p><strong>当前限制</strong>：自定义比例已可保存，但窗口尺寸和位置还没有持久化。Focus Mode 已提供接近全屏的 App 内体验，macOS 原生全屏仍可一起使用。</p>
         </div>
       </details>
     </section>
@@ -1079,6 +1080,15 @@
 
   <script>
     const screenshots = [
+      {
+        round: "R23",
+        title: "Custom layout workspace",
+        date: "2026-06-12",
+        src: "assets/r23-custom-layout-app.png",
+        full: "assets/r23-custom-layout-app-full.png",
+        alt: "Native Speaker Reader R23 自定义布局界面截图",
+        description: "R23 新增可调整窗口、可拖拽三栏和 Save Current Layout 后的真实 App 截图。"
+      },
       {
         round: "R19",
         title: "Demo App baseline",
@@ -1111,9 +1121,15 @@
       },
       {
         id: "compact",
-        title: "Compact",
+        title: "Split Screen",
         ratio: ["0.42fr", "1.68fr", "0.64fr"],
         detail: "分屏和小窗口优先。Library / Explain 收紧，Reader 承接剩余空间，保留完整学习闭环。"
+      },
+      {
+        id: "custom",
+        title: "Custom",
+        ratio: ["0.62fr", "1.95fr", "0.82fr"],
+        detail: "你手动拖拽后保存的个人比例。适合把真实手感沉淀成默认工作区。"
       }
     ];
 
@@ -1363,18 +1379,29 @@
       {
         id: "R22",
         title: "Interaction Clarity",
-        date: "当前轮次",
+        date: "2026-06-12",
         status: "已落地",
         modules: ["SwiftUI", "UX", "Layout", "Docs"],
         purpose: "让 Compact、工具栏图标和 Library 区域的存在理由更清楚，并修复 Compact 大屏空白。",
         features: ["Reader 弹性填充剩余宽度", "Compact 不再留下右侧空白", "App 内即时 toolbar hover hint", "移除重复 Library 导航标题"],
         files: ["ContentView.swift", "LayoutPreset.swift", "LibrarySidebar.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/dashboard.html"],
         checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation", "Dashboard 浏览器检查"]
+      },
+      {
+        id: "R23",
+        title: "Custom Layout",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["SwiftUI", "UX", "Layout", "Docs", "Verification"],
+        purpose: "让窗口缩放、三栏拖拽和自定义比例保存成为真实可体验能力，并修复 Dashboard 截图时间线不更新的问题。",
+        features: ["macOS 前台窗口激活", "默认窗口尺寸和最小尺寸", "三栏拖拽调整", "Save Current Layout 保存 Custom", "R23 真实 App 截图进入 Dashboard 时间线"],
+        files: ["NativeSpeakerReaderApp.swift", "RootView.swift", "ContentView.swift", "LayoutPreset.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/dashboard.html", "Docs/assets/"],
+        checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation", "Dashboard 浏览器检查", "NativeSpeakerApp 截图采集"]
       }
     ];
 
     const state = {
-      selectedRound: "R22",
+      selectedRound: "R23",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -1545,7 +1572,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R22" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R23" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>

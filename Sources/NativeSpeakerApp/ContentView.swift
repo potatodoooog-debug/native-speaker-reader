@@ -5,11 +5,14 @@ import UniformTypeIdentifiers
 struct ContentView: View {
     @ObservedObject var viewModel: ReaderViewModel
     @AppStorage(LayoutPreset.storageKey) private var layoutPresetRawValue = LayoutPreset.balanced.rawValue
+    @AppStorage("NativeSpeakerReader.customLayoutProportions") private var customLayoutProportionsRawValue = ""
     @State private var workspaceMode: WorkspaceMode = .standard
     @State private var showingTextImport = false
     @State private var showingSettings = false
     @State private var showingFileImporter = false
     @State private var toolbarHint: ToolbarHint?
+    @State private var draftLayoutProportions: LayoutColumnProportions?
+    @State private var dragStartWidths: LayoutWidths?
 
     var body: some View {
         workspace
@@ -105,12 +108,26 @@ struct ContentView: View {
 
     private var standardWorkspace: some View {
         GeometryReader { proxy in
-            let widths = layoutPreset.widths(for: proxy.size.width)
+            let widths = activeLayoutProportions.widths(
+                for: proxy.size.width,
+                constraints: layoutConstraints
+            )
             HStack(spacing: 0) {
                 LibrarySidebar(viewModel: viewModel)
                     .frame(width: widths.sidebar)
 
-                Divider()
+                ColumnResizeHandle(
+                    label: "Resize Library",
+                    onDrag: { delta in
+                        adjustLayout(sidebarDelta: delta, inspectorDelta: 0, totalWidth: proxy.size.width, isStarting: false)
+                    },
+                    onStart: {
+                        beginLayoutDrag(totalWidth: proxy.size.width)
+                    },
+                    onCommit: {
+                        dragStartWidths = nil
+                    }
+                )
 
                 ReaderPane(
                     viewModel: viewModel,
@@ -123,7 +140,18 @@ struct ContentView: View {
                 )
                 .frame(width: widths.reader)
 
-                Divider()
+                ColumnResizeHandle(
+                    label: "Resize Explain",
+                    onDrag: { delta in
+                        adjustLayout(sidebarDelta: 0, inspectorDelta: -delta, totalWidth: proxy.size.width, isStarting: false)
+                    },
+                    onStart: {
+                        beginLayoutDrag(totalWidth: proxy.size.width)
+                    },
+                    onCommit: {
+                        dragStartWidths = nil
+                    }
+                )
 
                 ExplanationPanel(viewModel: viewModel)
                     .frame(width: widths.inspector)
@@ -166,9 +194,10 @@ struct ContentView: View {
 
     private var layoutMenu: some View {
         Menu {
-            ForEach(LayoutPreset.allCases) { preset in
+            ForEach(LayoutPreset.builtInCases) { preset in
                 Button {
                     withAnimation(.easeInOut(duration: 0.24)) {
+                        draftLayoutProportions = nil
                         layoutPresetRawValue = preset.rawValue
                         workspaceMode = .standard
                     }
@@ -180,6 +209,33 @@ struct ContentView: View {
                 }
                 .help(preset.helpText)
             }
+
+            Divider()
+
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    saveCurrentLayout()
+                    workspaceMode = .standard
+                }
+            } label: {
+                Label("Save Current Layout", systemImage: "tray.and.arrow.down")
+            }
+            .help("Save the currently dragged column proportions as Custom.")
+
+            Button {
+                withAnimation(.easeInOut(duration: 0.24)) {
+                    draftLayoutProportions = customLayoutProportions
+                    layoutPresetRawValue = LayoutPreset.custom.rawValue
+                    workspaceMode = .standard
+                }
+            } label: {
+                Label(
+                    LayoutPreset.custom.title,
+                    systemImage: layoutPreset == .custom && workspaceMode == .standard ? "checkmark" : LayoutPreset.custom.systemImage
+                )
+            }
+            .disabled(customLayoutProportions == nil)
+            .help(LayoutPreset.custom.helpText)
         } label: {
             ToolbarHintLabel(
                 title: "Layout",
@@ -265,26 +321,108 @@ struct ContentView: View {
     private var layoutPreset: LayoutPreset {
         LayoutPreset(rawValue: layoutPresetRawValue) ?? .balanced
     }
+
+    private var activeLayoutProportions: LayoutColumnProportions {
+        if let draftLayoutProportions {
+            return draftLayoutProportions.normalized()
+        }
+
+        if layoutPreset == .custom, let customLayoutProportions {
+            return customLayoutProportions.normalized()
+        }
+
+        return layoutPreset.proportions
+    }
+
+    private var customLayoutProportions: LayoutColumnProportions? {
+        LayoutColumnProportions(rawValue: customLayoutProportionsRawValue)
+    }
+
+    private var layoutConstraints: LayoutConstraints {
+        LayoutConstraints(
+            sidebar: layoutPreset.sidebar,
+            reader: layoutPreset.reader,
+            inspector: layoutPreset.inspector
+        )
+    }
+
+    private func beginLayoutDrag(totalWidth: CGFloat) {
+        dragStartWidths = activeLayoutProportions.widths(
+            for: totalWidth,
+            constraints: layoutConstraints
+        )
+    }
+
+    private func adjustLayout(sidebarDelta: CGFloat, inspectorDelta: CGFloat, totalWidth: CGFloat, isStarting: Bool) {
+        if isStarting || dragStartWidths == nil {
+            beginLayoutDrag(totalWidth: totalWidth)
+        }
+
+        let currentWidths = dragStartWidths ?? activeLayoutProportions.widths(
+            for: totalWidth,
+            constraints: layoutConstraints
+        )
+
+        let proposedSidebar = currentWidths.sidebar + sidebarDelta
+        let proposedInspector = currentWidths.inspector + inspectorDelta
+        let nextWidths = LayoutWidths(
+            sidebar: proposedSidebar,
+            reader: currentWidths.reader - sidebarDelta - inspectorDelta,
+            inspector: proposedInspector
+        )
+        .constrained(to: layoutConstraints, totalWidth: totalWidth)
+
+        draftLayoutProportions = nextWidths.proportions.normalized()
+    }
+
+    private func saveCurrentLayout() {
+        let proportions = activeLayoutProportions.normalized()
+        customLayoutProportionsRawValue = proportions.rawValue
+        draftLayoutProportions = proportions
+        dragStartWidths = nil
+        layoutPresetRawValue = LayoutPreset.custom.rawValue
+        viewModel.statusMessage = "Custom layout saved"
+    }
 }
 
-private extension LayoutPreset {
-    func widths(for totalWidth: CGFloat) -> LayoutWidths {
-        let dividerSpace: CGFloat = 2
-        let minimumWidth = sidebar.min + reader.min + inspector.min
-        let availableWidth = max(totalWidth - dividerSpace, minimumWidth)
-        let proportions = proportions
+private extension LayoutColumnProportions {
+    init?(rawValue: String) {
+        let values = rawValue
+            .split(separator: ",")
+            .compactMap { Double($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
+            .map { CGFloat($0) }
 
-        var sidebarWidth = (availableWidth * proportions.sidebar).clamped(to: sidebar.min...sidebar.max)
-        var inspectorWidth = (availableWidth * proportions.inspector).clamped(to: inspector.min...inspector.max)
+        guard values.count == 3 else {
+            return nil
+        }
+
+        self.init(sidebar: values[0], reader: values[1], inspector: values[2])
+    }
+
+    var rawValue: String {
+        let normalized = normalized()
+        return [normalized.sidebar, normalized.reader, normalized.inspector]
+            .map { String(format: "%.4f", Double($0)) }
+            .joined(separator: ",")
+    }
+
+    func widths(for totalWidth: CGFloat, constraints: LayoutConstraints) -> LayoutWidths {
+        let dividerSpace: CGFloat = 2
+        let minimumWidth = constraints.sidebar.min + constraints.reader.min + constraints.inspector.min
+        let availableWidth = max(totalWidth - dividerSpace, minimumWidth)
+        let proportions = normalized()
+
+        var sidebarWidth = (availableWidth * proportions.sidebar).clamped(to: constraints.sidebar.min...constraints.sidebar.max)
+        var inspectorWidth = (availableWidth * proportions.inspector).clamped(to: constraints.inspector.min...constraints.inspector.max)
         var readerWidth = availableWidth - sidebarWidth - inspectorWidth
 
-        if readerWidth < reader.min {
-            let shortage = reader.min - readerWidth
-            let inspectorReduction = min(shortage, inspectorWidth - inspector.min)
+        if readerWidth < constraints.reader.min {
+            let shortage = constraints.reader.min - readerWidth
+            let inspectorReduction = min(shortage, inspectorWidth - constraints.inspector.min)
             inspectorWidth -= inspectorReduction
 
             let remainingShortage = shortage - inspectorReduction
-            let sidebarReduction = min(remainingShortage, sidebarWidth - sidebar.min)
+            let sidebarReduction = min(remainingShortage, sidebarWidth - constraints.sidebar.min)
             sidebarWidth -= sidebarReduction
             readerWidth = availableWidth - sidebarWidth - inspectorWidth
         }
@@ -295,6 +433,12 @@ private extension LayoutPreset {
             inspector: inspectorWidth.rounded()
         )
     }
+}
+
+private struct LayoutConstraints {
+    let sidebar: LayoutColumnWidth
+    let reader: LayoutColumnWidth
+    let inspector: LayoutColumnWidth
 }
 
 private struct ToolbarHint: Equatable {
@@ -310,7 +454,7 @@ private struct ToolbarHint: Equatable {
 
     static let layout = ToolbarHint(
         title: "Layout",
-        detail: "Switch saved three-column presets for reading, balance, review, or compact work.",
+        detail: "Switch saved presets, adjust columns, or restore your custom layout.",
         systemImage: "rectangle.split.3x1"
     )
 
@@ -381,10 +525,86 @@ private struct ToolbarHintCard: View {
     }
 }
 
+private struct ColumnResizeHandle: View {
+    let label: String
+    let onDrag: (CGFloat) -> Void
+    let onStart: () -> Void
+    let onCommit: () -> Void
+    @State private var isHovering = false
+    @State private var isDragging = false
+
+    var body: some View {
+        Rectangle()
+            .fill(isHovering || isDragging ? Color.teal.opacity(0.5) : Color.secondary.opacity(0.22))
+            .frame(width: 5)
+            .contentShape(Rectangle())
+            .onHover { hovering in
+                isHovering = hovering
+            }
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { value in
+                        if !isDragging {
+                            isDragging = true
+                            onStart()
+                        }
+                        onDrag(value.translation.width)
+                    }
+                    .onEnded { _ in
+                        isDragging = false
+                        onCommit()
+                    }
+            )
+            .help(label)
+            .accessibilityLabel(label)
+    }
+}
+
 private struct LayoutWidths {
     let sidebar: CGFloat
     let reader: CGFloat
     let inspector: CGFloat
+
+    var proportions: LayoutColumnProportions {
+        let total = sidebar + reader + inspector
+        guard total > 0 else {
+            return LayoutPreset.balanced.proportions
+        }
+        return LayoutColumnProportions(
+            sidebar: sidebar / total,
+            reader: reader / total,
+            inspector: inspector / total
+        )
+    }
+
+    func constrained(to constraints: LayoutConstraints, totalWidth: CGFloat) -> LayoutWidths {
+        let dividerSpace: CGFloat = 2
+        let availableWidth = max(
+            totalWidth - dividerSpace,
+            constraints.sidebar.min + constraints.reader.min + constraints.inspector.min
+        )
+
+        var nextSidebar = sidebar.clamped(to: constraints.sidebar.min...constraints.sidebar.max)
+        var nextInspector = inspector.clamped(to: constraints.inspector.min...constraints.inspector.max)
+        var nextReader = availableWidth - nextSidebar - nextInspector
+
+        if nextReader < constraints.reader.min {
+            let shortage = constraints.reader.min - nextReader
+            let inspectorReduction = min(shortage, nextInspector - constraints.inspector.min)
+            nextInspector -= inspectorReduction
+
+            let remainingShortage = shortage - inspectorReduction
+            let sidebarReduction = min(remainingShortage, nextSidebar - constraints.sidebar.min)
+            nextSidebar -= sidebarReduction
+            nextReader = availableWidth - nextSidebar - nextInspector
+        }
+
+        return LayoutWidths(
+            sidebar: nextSidebar.rounded(),
+            reader: nextReader.rounded(),
+            inspector: nextInspector.rounded()
+        )
+    }
 }
 
 private extension Comparable {
