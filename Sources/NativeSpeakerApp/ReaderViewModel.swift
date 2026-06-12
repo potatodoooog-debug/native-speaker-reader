@@ -20,6 +20,7 @@ final class ReaderViewModel: ObservableObject {
 
     let repository: LocalReadingRepository
     private let aiClient: any AIClient
+    private let previewAIClient = PreviewAIClient()
     private let keychain: KeychainStore
     private let fileStore: FileStore
     private let ocrService: any OCRService
@@ -83,6 +84,7 @@ final class ReaderViewModel: ObservableObject {
             )
             selectedDocument = document
             clearSelection()
+            refreshAIServiceStatus()
             statusMessage = "Imported \(document.title) · \(document.textMetrics.formattedSummary)."
         } catch {
             errorMessage = error.localizedDescription
@@ -96,6 +98,8 @@ final class ReaderViewModel: ObservableObject {
         }
         selectedDocument = document
         clearSelection()
+        aiServiceStatus = .preview
+        aiConnectionCheckStatus = .idle
         statusMessage = "Loaded \(document.title)."
     }
 
@@ -197,6 +201,7 @@ final class ReaderViewModel: ObservableObject {
             )
             selectedDocument = document
             clearSelection()
+            refreshAIServiceStatus()
             statusMessage = "Imported \(document.title) · \(document.textMetrics.formattedSummary)."
         } catch {
             errorMessage = error.localizedDescription
@@ -224,7 +229,7 @@ final class ReaderViewModel: ObservableObject {
                 surroundingContext: surroundingContext,
                 documentKind: selectedDocument?.kind ?? .text
             )
-            let result = try await aiClient.explain(request, apiKey: apiKey)
+            let result = try await explanationClient.explain(request, apiKey: apiKey)
             explanation = result
             let savedLookup = try repository.recordLookup(document: selectedDocument, request: request, result: result)
             latestSavedLookup = savedLookup
@@ -244,7 +249,7 @@ final class ReaderViewModel: ObservableObject {
                 surroundingContext: "A: Sorry I am late. B: No worries.",
                 documentKind: .text
             )
-            let result = try await aiClient.explain(request, apiKey: apiKey)
+            let result = try await explanationClient.explain(request, apiKey: apiKey)
             guard !result.chineseExplanation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 throw AIClientError.invalidResponse
             }
@@ -271,6 +276,16 @@ final class ReaderViewModel: ObservableObject {
         explanation = nil
         explanationFailure = nil
         latestSavedLookup = nil
+    }
+
+    private var explanationClient: any AIClient {
+        aiServiceStatus.usesPreviewExplanations ? previewAIClient : aiClient
+    }
+
+    private func refreshAIServiceStatus() {
+        let savedAPIKey = (try? keychain.read(account: NativeSpeakerKeychainAccount.openAIAPIKey)) ?? ""
+        aiServiceStatus = Self.makeAIServiceStatus(isDemoMode: isDemoMode, apiKey: savedAPIKey)
+        aiConnectionCheckStatus = .idle
     }
 
     private static func makeAIServiceStatus(isDemoMode: Bool, apiKey: String) -> AIServiceStatus {

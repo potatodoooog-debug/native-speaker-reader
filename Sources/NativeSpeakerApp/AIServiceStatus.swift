@@ -2,19 +2,34 @@ import Foundation
 import NativeSpeakerCore
 
 struct AIServiceStatus {
+    var mode: AIServiceMode
     var title: String
     var detail: String
     var systemImage: String
     var allowsLiveRequests: Bool
 
+    var usesPreviewExplanations: Bool {
+        mode == .demo || mode == .preview
+    }
+
     static let demo = AIServiceStatus(
+        mode: .demo,
         title: "Demo Mode",
         detail: "Preview explanations only. OpenAI is not called.",
         systemImage: "play.circle",
         allowsLiveRequests: false
     )
 
+    static let preview = AIServiceStatus(
+        mode: .preview,
+        title: "Preview Mode",
+        detail: "Sample article uses preview explanations. OpenAI is not called.",
+        systemImage: "sparkles",
+        allowsLiveRequests: false
+    )
+
     static let liveReady = AIServiceStatus(
+        mode: .live,
         title: "Live API Ready",
         detail: "API key saved. Explain will call OpenAI.",
         systemImage: "checkmark.seal",
@@ -22,11 +37,19 @@ struct AIServiceStatus {
     )
 
     static let missingKey = AIServiceStatus(
+        mode: .missingKey,
         title: "Missing API Key",
         detail: "Save an API key in Settings to use live explanations.",
         systemImage: "key.slash",
         allowsLiveRequests: false
     )
+}
+
+enum AIServiceMode {
+    case demo
+    case preview
+    case live
+    case missingKey
 }
 
 enum ExplanationFailureKind: String {

@@ -61,6 +61,8 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 
 Use `swift run` for demo mode so the `NSR_DEMO` environment variable reaches the app process.
 
+In normal mode, the empty reader screen also offers `Load Demo Article`. That loads the sample article and uses preview explanations, so it does not require an API key.
+
 ## AI Validation
 
 Run a live OpenAI Responses API check without printing or storing the API key in logs. The command reads `OPENAI_API_KEY` first, then the app's Keychain entry. If no key is found, it exits cleanly without making a network call:

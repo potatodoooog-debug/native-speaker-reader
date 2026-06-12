@@ -38,6 +38,10 @@ struct SettingsSheet: View {
                         Text("Demo mode uses preview explanations and does not call OpenAI.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                    } else if viewModel.aiServiceStatus.usesPreviewExplanations {
+                        Text("The loaded sample article uses preview explanations. Save an API key to use live explanations for your own documents.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     }
                 }
 

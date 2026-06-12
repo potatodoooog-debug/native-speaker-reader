@@ -42,7 +42,7 @@ Expected purpose: verify the learning loop without any OpenAI API key.
 
 Pass criteria: demo explanation, history save feedback, history selection, and favorite toggle all work.
 
-Fallback: if the app launches in normal mode or the Library is empty, click `Load Demo Article` in the empty Reader screen.
+Fallback: if the app launches in normal mode or the Library is empty, click `Load Demo Article` in the empty Reader screen. The app should switch to `Preview Mode`, so `Explain Selection` works without an API key.
 
 ## Normal App Path
 

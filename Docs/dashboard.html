@@ -1014,7 +1014,7 @@
     </div>
     <div class="status-line">
       <span class="status-dot" aria-hidden="true"></span>
-      <span>当前轮次：R14 Empty Library Onboarding</span>
+      <span>当前轮次：R15 Preview Explanation Mode</span>
     </div>
   </header>
 
@@ -1071,13 +1071,13 @@
         <div class="try-primary">
           <span class="eyebrow">Try now</span>
           <h2 id="tryTitle">启动当前 App 体验真实工作台</h2>
-          <p>普通模式会使用你的本地阅读库和 Keychain。未保存 API Key 时不会调用 OpenAI，Demo 模式仍可无 Key 跑完整闭环。</p>
+          <p>普通模式使用本地阅读库和 Keychain；加载示例文章后会进入 Preview Mode，不需要 API Key 也能解释。</p>
           <div class="command-line">cd /Users/elriclee/Documents/native-speaker-reader && swift run NativeSpeakerApp</div>
         </div>
         <div class="try-steps" aria-label="体验步骤">
           <div class="try-step"><strong>1. 普通启动</strong><p>用于体验真实文档库、Keychain 状态和 Settings 连接检查。</p></div>
           <div class="try-step"><strong>2. Demo 启动</strong><p>无 API Key 时运行 env NSR_DEMO=1 swift run NativeSpeakerApp，可直接看完整解释流程。</p></div>
-          <div class="try-step"><strong>3. 空库入口</strong><p>如果 Library 为空，点击 Reader 中的 Load Demo Article、Paste Text 或 Import File。</p></div>
+          <div class="try-step"><strong>3. Preview 解释</strong><p>点击 Load Demo Article 后，选中文本并点 Explain Selection，可直接保存到 History。</p></div>
         </div>
       </section>
 
@@ -1085,16 +1085,16 @@
         <article class="panel">
           <h3 id="currentRoundTitle">本轮可感知变化</h3>
           <ul class="flow-list">
-            <li><strong>1</strong><span>修正 Demo 启动说明：必须用 swift run 传入 NSR_DEMO，不能依赖 open 传环境变量。</span></li>
-            <li><strong>2</strong><span>空 Library 时 Reader 中出现 Load Demo Article、Paste Text、Import File 三个明确动作。</span></li>
-            <li><strong>3</strong><span>侧栏空状态显示说明文字，避免 Library/Favorites header 看起来像坏掉的按钮。</span></li>
+            <li><strong>1</strong><span>普通模式点击 Load Demo Article 后，AI 状态切换为 Preview Mode。</span></li>
+            <li><strong>2</strong><span>Preview Mode 使用 PreviewAIClient，不需要 API Key，也不会调用 OpenAI。</span></li>
+            <li><strong>3</strong><span>导入自己的文本、截图或 PDF 后，会回到 Missing Key / Live API Ready 的真实模式。</span></li>
           </ul>
         </article>
         <article class="panel">
-          <h3>修正后的启动</h3>
-          <p class="hint">Demo 模式使用 swift run，普通空库也可一键加载示例文章。</p>
-          <div class="command-line">env NSR_DEMO=1 swift run NativeSpeakerApp</div>
+          <h3>体验路径</h3>
+          <p class="hint">普通模式也能通过示例文章跑通无 Key 闭环。</p>
           <div class="command-line">swift run NativeSpeakerApp</div>
+          <div class="command-line">Load Demo Article → select text → Explain Selection</div>
         </article>
       </section>
 
@@ -1762,7 +1762,7 @@
       {
         id: "R14",
         title: "Empty Library Onboarding",
-        date: "当前轮次",
+        date: "2026-06-12",
         status: "已落地",
         summary: "修复 Demo 启动误导，并为空 Library 增加可点击的上手入口。",
         modules: ["SwiftUI", "Demo", "Import", "Reader", "Docs", "Verification"],
@@ -1800,13 +1800,53 @@
           ["SwiftUI", "sidebar empty rows", "解释 Library/Favorites 为空而不是按钮失效", "No documents yet、No favorites yet"],
           ["Docs", "manual test correction", "修正错误 Demo 启动方式", "说明不要用 NSR_DEMO=1 open ..."]
         ]
+      },
+      {
+        id: "R15",
+        title: "Preview Explanation Mode",
+        date: "当前轮次",
+        status: "已落地",
+        summary: "加载示例文章后自动使用 PreviewAIClient，让普通模式也能无 Key 完成解释和保存。",
+        modules: ["SwiftUI", "AI", "Demo", "Explain", "History", "Docs"],
+        commit: "Add preview explanation mode",
+        purpose: "解决用户点 Load Demo Article 后仍看到 Missing API Key 的断点，让示例体验能直接跑通。",
+        features: [
+          "新增 AIServiceStatus.preview",
+          "ReaderViewModel 加载示例文章后切换到 Preview Mode",
+          "Preview Mode 使用 PreviewAIClient 解释和连接检查",
+          "导入真实文本、图片或 PDF 后刷新回真实 AI 状态",
+          "Settings 对 Preview Mode 给出不调用 OpenAI 的说明",
+          "手动验收文档说明 Load Demo Article fallback 可无 Key 解释"
+        ],
+        files: [
+          "Sources/NativeSpeakerApp/AIServiceStatus.swift",
+          "Sources/NativeSpeakerApp/ReaderViewModel.swift",
+          "Sources/NativeSpeakerApp/SettingsSheet.swift",
+          "README.md",
+          "Docs/manual-app-smoke-test.md",
+          "Docs/dashboard.html"
+        ],
+        checks: [
+          "swift build 通过",
+          "swift run NativeSpeakerCoreChecks 通过",
+          "swift run NativeSpeakerSmokeTests 通过",
+          "Dashboard 本地链接返回 200 OK"
+        ],
+        log: [
+          ["AI", "Preview Mode", "示例文章可无 Key 解释", "AIServiceStatus.preview"],
+          ["AI", "dynamic explanation client", "根据当前状态选择 Preview 或 OpenAI client", "explanationClient 使用 aiServiceStatus"],
+          ["Demo", "Load Demo Article behavior", "普通模式加载示例后直接可体验", "loadDemoArticle 切换到 Preview Mode"],
+          ["Explain", "preview history persistence", "Preview 解释仍进入 History", "recordLookup 保持同一路径"],
+          ["Settings", "preview status copy", "用户知道不会调用 OpenAI", "Settings 显示 Preview Mode 说明"],
+          ["Docs", "manual test update", "脚本和 README 跟上真实体验", "说明 Load Demo Article 后无需 API Key"]
+        ]
       }
     ];
 
     const progress = [
       ["Import", 82, "文本、图片、PDF 导入可用，并有 smoke test 覆盖"],
       ["Reader", 70, "基础阅读、选区和空库上手入口可用，待继续真实窗口验收"],
-      ["Explain", 86, "AI 状态、错误分类、连接检查和保存反馈已可见"],
+      ["Explain", 90, "AI 状态、Preview Mode、错误分类、连接检查和保存反馈已可见"],
       ["History", 80, "历史、收藏、筛选、详情、自动选中新保存项和 smoke persistence 已可用"],
       ["Storage", 76, "本地 JSON、导入文件清理、损坏备份、reload smoke test 已完成"],
       ["Dashboard", 90, "可网页查看，当前页突出启动、体验、验证和本轮成果"],
@@ -1829,19 +1869,20 @@
       ["History feedback", "解释成功后显示 Saved to History 并选中历史项"],
       ["Manual checklist", "Docs/manual-app-smoke-test.md"],
       ["Empty onboarding", "空库页面提供 Load Demo Article / Paste Text / Import File"],
+      ["Preview mode", "Load Demo Article 后无需 API Key 即可解释"],
       ["GitHub remote", "https://github.com/potatodoooog-debug/native-speaker-reader"],
       ["Git", "每轮已形成独立提交"]
     ];
 
     const roadmap = [
       ["真实 API live check", "在 App Settings 保存 Key 后，点击 Check Connection，并按需运行 NativeSpeakerAIValidation。"],
-      ["继续按脚本手动体验", "先点 Load Demo Article 跑通 Demo，再按文本、截图、PDF 路径继续验收。"],
+      ["继续按脚本手动体验", "先用 Load Demo Article 跑通 Preview 解释和 History，再按文本、截图、PDF 路径继续验收。"],
       ["截图与体验回放", "补录 App 关键界面截图，让 Dashboard 从示意图升级为真实前端对比。"],
       ["iOS 与同步规划", "等 macOS 闭环稳定后，再设计 iOS target、Share Extension、SwiftData / CloudKit。"]
     ];
 
     const state = {
-      selectedId: "R14",
+      selectedId: "R15",
       module: "全部",
       query: ""
     };
