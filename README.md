@@ -78,7 +78,9 @@ Use the app toolbar's `Layout` menu to switch between four saved three-column la
 
 The selected preset is stored with `AppStorage`, so it remains active after restarting the app.
 
-These presets are task-oriented rather than purely decorative. `Reading Focus` is for long-form reading, `Review Mode` is for comparing the current explanation with history, and `Compact` keeps the app usable in split-screen or smaller windows. Native `NavigationSplitView` still allows manual divider dragging in the running app, while a future custom preset flow can persist user-defined ratios.
+These presets are task-oriented rather than purely decorative. `Reading Focus` is for long-form reading, `Review Mode` is for comparing the current explanation with history, and `Compact` keeps the app usable in split-screen or smaller windows. A future custom preset flow can persist user-defined ratios.
+
+The standard three-column workspace uses app-controlled column proportions so preset changes apply reliably and animate smoothly between modes.
 
 ## Focus Mode
 
@@ -89,6 +91,8 @@ Use the app toolbar's `Focus` menu to switch between temporary workspace modes:
 - `Explain Focus`: shows the Explain panel as the main workspace for review.
 
 Focus mode is not a saved layout preset. It is a temporary way to get a near full-screen reading or review surface. Choosing a `Layout` preset returns the app to `Standard` and rebuilds the split view so preset changes are applied visibly.
+
+Toolbar controls use macOS help tooltips. Hover over `Demo`, `Layout`, `Focus`, `Paste Text`, `Import`, or `Settings` to see the control purpose.
 
 ## AI Validation
 

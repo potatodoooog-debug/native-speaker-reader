@@ -132,11 +132,12 @@ Expected purpose: compare reading-focused and review-focused workspace proportio
 5. Choose `Compact` and confirm the app remains usable in a smaller window.
 6. Quit and reopen the app.
 7. Confirm the last chosen preset is still active.
-8. Drag a split divider manually and confirm the app still allows temporary manual adjustment.
+8. Choose `Reading Focus`, then `Balanced`, and confirm the workspace visibly changes with a smooth transition.
+9. Hover over the toolbar `Layout` button and confirm a help tooltip appears.
 
-Pass criteria: all four presets are selectable, visually distinct, manual divider dragging still works, and the selected preset is persisted across relaunch.
+Pass criteria: all four presets are selectable, visually distinct, smoothly animated, and the selected preset is persisted across relaunch.
 
-Current limitation: manual divider dragging is handled by macOS at runtime, but those exact custom ratios are not saved as user-defined presets yet.
+Current limitation: exact user-defined ratios are not saved yet. That belongs in the future `Save Current Layout` flow.
 
 ## Focus Mode Check
 
@@ -152,8 +153,21 @@ Expected purpose: test near full-screen reading and explanation review without c
 8. Confirm the normal three-column workspace returns.
 9. Choose `Compact` from `Layout`, then choose `Reading Focus`.
 10. Confirm the workspace visibly updates instead of staying compact.
+11. Choose `Balanced` from `Layout`.
+12. Confirm the workspace visibly updates instead of staying in Reading Focus.
 
 Pass criteria: Focus modes are reversible, and Layout preset changes still apply after using Focus modes.
+
+## Toolbar Help Check
+
+Expected purpose: make icon-only controls predictable before clicking.
+
+1. Hover over the `Demo` status icon.
+2. Confirm the tooltip explains Demo Mode does not call OpenAI.
+3. Hover over `Layout`, `Focus`, `Paste Text`, `Import`, and `Settings`.
+4. Confirm each tooltip names the control and describes the action.
+
+Pass criteria: top toolbar controls can be understood before clicking.
 
 ## Stop The Background App
 

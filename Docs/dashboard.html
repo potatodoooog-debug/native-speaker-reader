@@ -879,7 +879,7 @@
       <strong>Native Speaker Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R20 Focus Mode</div>
+    <div class="status">当前轮次：R21 Layout Motion</div>
   </header>
 
   <main>
@@ -902,14 +902,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R20 Focus Mode</span>
-          <h1 id="pageTitle">在阅读和解释之间切换焦点</h1>
-          <p class="lead">App 新增 Reader Focus / Explain Focus，Dashboard 截图改为可关闭图库。你可以先用专注模式感受接近全屏的阅读和复习体验。</p>
+          <span class="eyebrow">R21 Layout Motion</span>
+          <h1 id="pageTitle">让布局切换更可靠、更自然</h1>
+          <p class="lead">标准三栏现在由 App 自己控制宽度，避免系统 split view 缓存导致切换失效；工具栏也加入悬停说明，让每个图标的用途更清楚。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && env NSR_DEMO=1 swift run NativeSpeakerApp</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>打开 App 后试工具栏的 Focus 菜单。</span></li>
-            <li><strong>2</strong><span>用 Reader Focus 接近全屏阅读，用 Explain Focus 集中看解释和历史。</span></li>
-            <li><strong>3</strong><span>点击截图在页面内打开图库，按 Esc 或 Close 返回。</span></li>
+            <li><strong>1</strong><span>在 Layout 中从 Reading Focus 切到 Balanced，确认视觉确实变化。</span></li>
+            <li><strong>2</strong><span>鼠标悬停顶部图标，查看系统 tooltip 说明。</span></li>
+            <li><strong>3</strong><span>继续试 Focus 菜单，确认专注模式仍然顺手。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -924,21 +924,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R20 回应三个反馈：截图不能关闭、Compact 切回 Reading Focus 可能不刷新，以及需要先试 Focus Mode。</p>
+          <p>R21 回应三个反馈：Reading Focus 切 Balanced 可能不刷新、顶部图标需要说明、布局切换需要更丝滑。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>Focus Mode</h3>
-          <p>新增 Standard、Reader Focus、Explain Focus。Reader Focus 保留文档库和阅读区；Explain Focus 单独展示解释面板。</p>
+          <h3>自控三栏宽度</h3>
+          <p>标准模式不再依赖系统 ideal width 缓存，而是根据窗口宽度和 preset 比例计算三栏宽度。</p>
         </article>
         <article class="panel">
-          <h3>布局切换刷新</h3>
-          <p>点击任意 Layout preset 时会回到 Standard 并重建 split view，减少系统缓存导致的视觉不刷新。</p>
+          <h3>自然过渡</h3>
+          <p>Layout preset 切换加入 easeInOut 动画，让 Reader 和 Explain 的空间变化更连续。</p>
         </article>
         <article class="panel">
-          <h3>可关闭截图</h3>
-          <p>截图不再跳出 Dashboard，而是在页面内打开 lightbox。未来多张截图会进入同一个时间线。</p>
+          <h3>悬停说明</h3>
+          <p>Layout、Focus、Paste、Import、Settings 和 Demo 状态都加入系统 tooltip。</p>
         </article>
       </div>
     </section>
@@ -1020,7 +1020,7 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>Focus Mode 跑出来后，下一步建议进入 Save Current Layout，把你手动拖出来的舒服比例保存成自定义 preset。</p>
+          <p>布局切换可靠后，下一步建议进入 Save Current Layout，把你认为舒服的比例保存成自定义 preset。</p>
         </div>
       </div>
       <div class="panel-grid">
@@ -1030,7 +1030,7 @@
         </article>
         <article class="panel">
           <h3>截图对比</h3>
-          <p>给截图时间线增加前后对比视图，用来比较 R19、R20 和后续 UI 调整。</p>
+          <p>给截图时间线增加前后对比视图，用来比较 R19、R20、R21 和后续 UI 调整。</p>
         </article>
         <article class="panel">
           <h3>真实 API 体验</h3>
@@ -1046,7 +1046,8 @@
           <p><strong>AppStorage</strong>：SwiftUI 对 UserDefaults 的轻量封装，用来保存 Layout 选择。它适合保存小型偏好，不适合保存大文档。</p>
           <p><strong>NavigationSplitView</strong>：SwiftUI 的系统三栏导航容器。它支持系统式分栏和一定程度的拖拽，但 exact ratio 不完全由我们强制控制。</p>
           <p><strong>Focus Mode</strong>：Standard 是普通三栏；Reader Focus 接近全屏阅读；Explain Focus 单独看解释和历史。它是临时工作状态，布局 preset 仍负责标准三栏比例。</p>
-          <p><strong>当前限制</strong>：四套 preset 已持久化，但用户手动拖出的具体比例还没有保存为自定义 preset。Focus Mode 已提供接近全屏的 App 内体验，macOS 原生全屏仍可一起使用。</p>
+          <p><strong>Demo 状态图标</strong>：顶部的播放图标表示当前运行在 Demo Mode，不会调用 OpenAI。R21 已为它加入悬停说明。</p>
+          <p><strong>当前限制</strong>：标准模式已改为自控三栏宽度并支持动画，但用户手动拖出的具体比例还没有保存为自定义 preset。Focus Mode 已提供接近全屏的 App 内体验，macOS 原生全屏仍可一起使用。</p>
         </div>
       </details>
     </section>
@@ -1339,18 +1340,29 @@
       {
         id: "R20",
         title: "Focus Mode and Screenshot Gallery",
-        date: "当前轮次",
+        date: "2026-06-12",
         status: "已落地",
         modules: ["SwiftUI", "UX", "Docs", "Dashboard"],
         purpose: "提供接近全屏的阅读/解释专注模式，并让 Dashboard 截图可在页面内关闭和切换。",
         features: ["新增 Standard / Reader Focus / Explain Focus", "Layout preset 切换时重建 split view", "Dashboard 截图 lightbox 可关闭", "Screenshot Timeline 为多图预留"],
         files: ["ContentView.swift", "LayoutPreset.swift", "Docs/dashboard.html", "README.md", "Docs/manual-app-smoke-test.md"],
         checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation", "Dashboard 浏览器检查"]
+      },
+      {
+        id: "R21",
+        title: "Reliable Layout Motion",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["SwiftUI", "UX", "Layout", "Docs"],
+        purpose: "修复 preset 间切换偶发不刷新的体验问题，并提升工具栏可理解性和过渡质感。",
+        features: ["标准三栏改为自控宽度计算", "Layout preset 切换加入 easeInOut 动画", "工具栏按钮加入 help tooltip", "Demo 状态图标加入说明"],
+        files: ["ContentView.swift", "LayoutPreset.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/dashboard.html"],
+        checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation", "Dashboard 浏览器检查"]
       }
     ];
 
     const state = {
-      selectedRound: "R20",
+      selectedRound: "R21",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -1521,7 +1533,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R20" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R21" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>

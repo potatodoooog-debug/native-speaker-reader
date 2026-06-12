@@ -76,12 +76,44 @@ enum LayoutPreset: String, CaseIterable, Identifiable {
             LayoutColumnWidth(min: 260, ideal: 300, max: 340)
         }
     }
+
+    var proportions: LayoutColumnProportions {
+        switch self {
+        case .readingFocus:
+            LayoutColumnProportions(sidebar: 0.12, reader: 0.68, inspector: 0.20)
+        case .balanced:
+            LayoutColumnProportions(sidebar: 0.15, reader: 0.55, inspector: 0.30)
+        case .reviewMode:
+            LayoutColumnProportions(sidebar: 0.16, reader: 0.42, inspector: 0.42)
+        case .compact:
+            LayoutColumnProportions(sidebar: 0.12, reader: 0.58, inspector: 0.30)
+        }
+    }
+
+    var helpText: String {
+        switch self {
+        case .readingFocus:
+            "Make the reader the dominant workspace for long-form reading."
+        case .balanced:
+            "Use the default everyday balance between reading and explaining."
+        case .reviewMode:
+            "Give the explanation and history panel more room for review."
+        case .compact:
+            "Keep the three-column workspace usable in smaller windows."
+        }
+    }
 }
 
 struct LayoutColumnWidth {
     let min: CGFloat
     let ideal: CGFloat
     let max: CGFloat
+}
+
+struct LayoutColumnProportions {
+    let sidebar: CGFloat
+    let reader: CGFloat
+    let inspector: CGFloat
 }
 
 enum WorkspaceMode: String, CaseIterable, Identifiable {
@@ -112,6 +144,17 @@ enum WorkspaceMode: String, CaseIterable, Identifiable {
             "text.alignleft"
         case .explainFocus:
             "sparkles"
+        }
+    }
+
+    var helpText: String {
+        switch self {
+        case .standard:
+            "Show the normal Library, Reader, and Explain workspace."
+        case .readerFocus:
+            "Hide Explain and keep Library plus Reader for focused reading."
+        case .explainFocus:
+            "Show Explain as the main workspace for review."
         }
     }
 }
