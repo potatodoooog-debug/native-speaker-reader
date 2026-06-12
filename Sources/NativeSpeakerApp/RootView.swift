@@ -15,5 +15,14 @@ struct RootView: View {
             }
         }
         .frame(minWidth: 980, minHeight: 640)
+        #if os(macOS)
+        .background(
+            WindowStateRestorer(
+                autosaveName: "NativeSpeakerReader.mainWindow",
+                minimumSize: .init(width: 980, height: 640)
+            )
+            .frame(width: 0, height: 0)
+        )
+        #endif
     }
 }

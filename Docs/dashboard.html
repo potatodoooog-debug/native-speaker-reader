@@ -508,6 +508,46 @@
       line-height: 1.45;
     }
 
+    .compare-panel {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .compare-frame {
+      min-width: 0;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+
+    .compare-frame img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      object-position: center top;
+      background: #111418;
+    }
+
+    .compare-caption {
+      padding: 12px 13px;
+    }
+
+    .compare-caption strong,
+    .compare-caption span {
+      display: block;
+    }
+
+    .compare-caption span {
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.45;
+    }
+
     .lightbox[hidden] {
       display: none;
     }
@@ -807,7 +847,8 @@
       .hero,
       .layout-section,
       .timeline-shell,
-      .detail-grid {
+      .detail-grid,
+      .compare-panel {
         grid-template-columns: 1fr;
       }
 
@@ -879,7 +920,7 @@
       <strong>Native Speaker Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R24 Layout Discoverability</div>
+    <div class="status">当前轮次：R25 Window Memory</div>
   </header>
 
   <main>
@@ -895,21 +936,21 @@
     <section class="hero" aria-labelledby="pageTitle">
       <figure class="snapshot">
         <button class="snapshot-button" type="button" data-screenshot-index="0" aria-label="打开 Native Speaker Reader Demo App 最新截图">
-          <img src="assets/r23-custom-layout-app.png" alt="Native Speaker Reader R23 自定义布局界面截图">
+          <img src="assets/r25-window-memory-app.png" alt="Native Speaker Reader R25 窗口记忆界面截图">
           <span class="snapshot-badge">打开截图</span>
         </button>
       </figure>
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R24 Layout Discoverability</span>
-          <h1 id="pageTitle">让自定义布局更像正式功能</h1>
-          <p class="lead">三栏滑轨现在有更明确的 resize 反馈；Layout 菜单也把 Custom Layout 做成独立区块，未保存和已保存状态更清楚。</p>
+          <span class="eyebrow">R25 Window Memory</span>
+          <h1 id="pageTitle">让 App 回到你上次的工作状态</h1>
+          <p class="lead">主窗口现在会记住尺寸和位置；Dashboard 也新增截图对比，让每轮 UI 变化不用靠回忆。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && env NSR_DEMO=1 swift run NativeSpeakerApp</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>把鼠标放到三栏滑轨上，确认滑轨高亮且 cursor 变成左右 resize。</span></li>
-            <li><strong>2</strong><span>打开 Layout 菜单，确认出现 Custom Layout 区块。</span></li>
-            <li><strong>3</strong><span>保存后从 Custom 直接切回自定义比例。</span></li>
+            <li><strong>1</strong><span>调整窗口大小和位置，关闭后重新启动，确认窗口状态恢复。</span></li>
+            <li><strong>2</strong><span>查看截图时间线下方的 Compare 区域，并排比较最新界面和基准界面。</span></li>
+            <li><strong>3</strong><span>继续用 Custom Layout 保存你舒服的三栏比例。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -924,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R24 回应两个体验反馈：拖拽滑轨第一眼不够明显，以及 Custom 模板需要像其他模式一样清楚可切换。</p>
+          <p>R25 回应连续使用体验：窗口状态需要记忆，Dashboard 需要更直观看到前后界面变化。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>Resize Cursor</h3>
-          <p>滑轨 hover 时保留蓝色高亮，并在 macOS 上切换为左右 resize 光标。</p>
+          <h3>窗口记忆</h3>
+          <p>主窗口启用 macOS autosave，保存上次尺寸和位置，同时保留最小可用尺寸。</p>
         </article>
         <article class="panel">
-          <h3>Custom Layout 区块</h3>
-          <p>Layout 菜单新增 Custom Layout 分组；没有保存时显示 No Custom Saved，保存后显示 Custom。</p>
+          <h3>截图 Compare</h3>
+          <p>Dashboard 在截图时间线下新增并排对比，默认比较最新截图和上一张关键截图。</p>
         </article>
         <article class="panel">
-          <h3>单槽建议</h3>
-          <p>当前只保留一个 Custom 槽位，先把恢复体验做稳，再考虑命名模板和多个自定义方案。</p>
+          <h3>截图持续记录</h3>
+          <p>本轮继续采集真实 App 截图，让时间线持续反映当前产品状态。</p>
         </article>
       </div>
     </section>
@@ -951,6 +992,7 @@
         </div>
       </div>
       <div class="screenshot-grid" id="screenshotGrid"></div>
+      <div class="compare-panel" id="comparePanel" aria-label="截图对比"></div>
     </section>
 
     <section class="section" aria-labelledby="layoutTitle">
@@ -1020,21 +1062,21 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>Custom 入口清楚后，下一步建议做前后截图对比和窗口尺寸记忆，把每轮 UI 变化看得更清楚。</p>
+          <p>窗口和截图复盘打稳后，下一步建议进入真实 API 体验和解释结果质量评审。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>截图对比</h3>
-          <p>给截图时间线增加 Compare 视图，用来并排比较 R19、R23 和后续 UI 调整。</p>
-        </article>
-        <article class="panel">
-          <h3>窗口记忆</h3>
-          <p>保存上次窗口尺寸和位置，让 App 每次打开都回到你习惯的工作状态。</p>
-        </article>
-        <article class="panel">
           <h3>真实 API 体验</h3>
           <p>在 Settings 保存 Key 后跑一次 live explanation，把真实 OpenAI 输出质量纳入验收。</p>
+        </article>
+        <article class="panel">
+          <h3>解释质量模板</h3>
+          <p>把解释输出拆成释义、语气、例句、可替代表达，让学习结果更稳定。</p>
+        </article>
+        <article class="panel">
+          <h3>多 Custom 模板</h3>
+          <p>如果单槽 Custom 已稳定，再考虑命名和保存多个个人布局。</p>
         </article>
       </div>
     </section>
@@ -1050,7 +1092,8 @@
           <p><strong>Split Screen</strong>：原 Compact 的产品化命名，面向分屏和小窗口。是否长期保留，建议基于可缩放窗口和 Custom 布局体验后再判断。</p>
           <p><strong>Custom Layout</strong>：用户拖动三栏后主动保存的比例。它适合沉淀你的个人阅读习惯，不替代推荐 preset。</p>
           <p><strong>No Custom Saved</strong>：表示还没有保存过自定义比例。拖动三栏后选择 Save Current Layout，就会变成可选的 Custom。</p>
-          <p><strong>当前限制</strong>：自定义比例已可保存，但窗口尺寸和位置还没有持久化。Focus Mode 已提供接近全屏的 App 内体验，macOS 原生全屏仍可一起使用。</p>
+          <p><strong>Window Memory</strong>：主窗口使用 macOS autosave 记住尺寸和位置；最小尺寸仍由 App 控制，避免界面被缩坏。</p>
+          <p><strong>当前限制</strong>：自定义比例和窗口状态已可保存，但还没有支持多个命名 Custom 模板。Focus Mode 已提供接近全屏的 App 内体验，macOS 原生全屏仍可一起使用。</p>
         </div>
       </details>
     </section>
@@ -1081,6 +1124,15 @@
 
   <script>
     const screenshots = [
+      {
+        round: "R25",
+        title: "Window memory workspace",
+        date: "2026-06-12",
+        src: "assets/r25-window-memory-app.png",
+        full: "assets/r25-window-memory-app-full.png",
+        alt: "Native Speaker Reader R25 窗口记忆界面截图",
+        description: "R25 启用窗口尺寸和位置记忆，并加入 Dashboard 截图对比后的真实 App 截图。"
+      },
       {
         round: "R23",
         title: "Custom layout workspace",
@@ -1402,18 +1454,29 @@
       {
         id: "R24",
         title: "Layout Discoverability",
-        date: "当前轮次",
+        date: "2026-06-12",
         status: "已落地",
         modules: ["SwiftUI", "UX", "Layout", "Docs"],
         purpose: "让三栏拖拽和 Custom 模板入口更容易被发现和理解。",
         features: ["滑轨 hover 保留高亮", "macOS 左右 resize 光标", "Custom Layout 菜单分组", "No Custom Saved 状态说明", "保存后 Custom 像 preset 一样直接切换"],
         files: ["ContentView.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/dashboard.html"],
         checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation", "Dashboard 浏览器检查"]
+      },
+      {
+        id: "R25",
+        title: "Window Memory",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["SwiftUI", "UX", "Dashboard", "Verification"],
+        purpose: "让 App 记住上次窗口尺寸和位置，并让 Dashboard 可以并排复盘截图变化。",
+        features: ["macOS 主窗口 frame autosave", "保留最小可用尺寸", "Dashboard Compare 面板", "R25 真实 App 截图进入时间线"],
+        files: ["WindowStateRestorer.swift", "RootView.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/dashboard.html", "Docs/assets/"],
+        checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation", "Dashboard 浏览器检查", "NativeSpeakerApp 截图采集"]
       }
     ];
 
     const state = {
-      selectedRound: "R24",
+      selectedRound: "R25",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -1431,6 +1494,7 @@
       layoutBars: document.getElementById("layoutBars"),
       layoutNote: document.getElementById("layoutNote"),
       screenshotGrid: document.getElementById("screenshotGrid"),
+      comparePanel: document.getElementById("comparePanel"),
       lightbox: document.getElementById("lightbox"),
       lightboxTitle: document.getElementById("lightboxTitle"),
       lightboxMeta: document.getElementById("lightboxMeta"),
@@ -1457,11 +1521,28 @@
         </button>
       `).join("");
 
+      renderComparePanel();
+
       document.querySelectorAll("[data-screenshot-index]").forEach(button => {
         button.addEventListener("click", () => {
           openLightbox(Number(button.dataset.screenshotIndex));
         });
       });
+    }
+
+    function renderComparePanel() {
+      const compareShots = screenshots.slice(0, 2);
+      el.comparePanel.innerHTML = compareShots.map((shot, index) => `
+        <article class="compare-frame">
+          <button class="snapshot-button" type="button" data-screenshot-index="${index}" aria-label="打开 ${shot.round} 截图">
+            <img src="${shot.src}" alt="${shot.alt}">
+          </button>
+          <div class="compare-caption">
+            <strong>${shot.round} · ${shot.title}</strong>
+            <span>${shot.description}</span>
+          </div>
+        </article>
+      `).join("");
     }
 
     function openLightbox(index) {
@@ -1584,7 +1665,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R24" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R25" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>

@@ -121,6 +121,20 @@ Confirm the current round, verification evidence, and next-step roadmap match th
 
 Click the hero screenshot or `查看截图`. Confirm the screenshot opens in an in-page gallery, can be closed with `Close`, and can also be closed with the `Esc` key.
 
+Confirm the `截图时间线` section shows a side-by-side Compare panel for the latest key screenshots.
+
+## Window Memory Check
+
+Expected purpose: verify the app returns to the user's last working window state.
+
+1. Launch the app.
+2. Move and resize the main window to a visibly different size and position.
+3. Quit the app.
+4. Relaunch the app.
+5. Confirm the window returns near the last size and position while respecting the minimum usable size.
+
+Pass criteria: window size and position are restored across relaunch, and the app remains resizable.
+
 ## Layout Preset Check
 
 Expected purpose: compare reading-focused and review-focused workspace proportions without changing code.
