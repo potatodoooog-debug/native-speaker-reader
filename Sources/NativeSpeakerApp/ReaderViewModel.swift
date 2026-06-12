@@ -8,12 +8,13 @@ final class ReaderViewModel: ObservableObject {
     @Published var selectedText = ""
     @Published var surroundingContext = ""
     @Published var explanation: ExplanationResult?
-    @Published var explanationErrorMessage: String?
+    @Published var explanationFailure: ExplanationFailure?
     @Published var isExplaining = false
     @Published var statusMessage: String?
     @Published var errorMessage: String?
     @Published var apiKeyDraft = ""
     @Published var isImporting = false
+    @Published private(set) var aiServiceStatus: AIServiceStatus
 
     let repository: LocalReadingRepository
     private let aiClient: any AIClient
@@ -38,7 +39,9 @@ final class ReaderViewModel: ObservableObject {
         self.ocrService = ocrService
         self.pdfExtractor = PDFTextExtractor(ocrService: ocrService)
         self.isDemoMode = isDemoMode
-        self.apiKeyDraft = (try? keychain.read(account: NativeSpeakerKeychainAccount.openAIAPIKey)) ?? ""
+        let savedAPIKey = (try? keychain.read(account: NativeSpeakerKeychainAccount.openAIAPIKey)) ?? ""
+        self.apiKeyDraft = savedAPIKey
+        self.aiServiceStatus = Self.makeAIServiceStatus(isDemoMode: isDemoMode, apiKey: savedAPIKey)
         self.selectedDocument = repository.documents.first
     }
 
@@ -63,6 +66,7 @@ final class ReaderViewModel: ObservableObject {
                 try keychain.save(trimmed, account: NativeSpeakerKeychainAccount.openAIAPIKey)
                 statusMessage = "API key saved in Keychain."
             }
+            aiServiceStatus = Self.makeAIServiceStatus(isDemoMode: isDemoMode, apiKey: trimmed)
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -99,7 +103,7 @@ final class ReaderViewModel: ObservableObject {
     func updateSelection(text: String, context: String) {
         selectedText = text
         surroundingContext = context
-        explanationErrorMessage = nil
+        explanationFailure = nil
     }
 
     func explainSelection() {
@@ -178,12 +182,15 @@ final class ReaderViewModel: ObservableObject {
     private func explainSelectionAsync() async {
         let trimmed = selectedText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
-            explanationErrorMessage = "Please select text in the reader first."
+            explanationFailure = ExplanationFailure(
+                kind: .emptySelection,
+                message: "Please select text in the reader first."
+            )
             return
         }
 
         isExplaining = true
-        explanationErrorMessage = nil
+        explanationFailure = nil
         defer { isExplaining = false }
 
         do {
@@ -198,7 +205,7 @@ final class ReaderViewModel: ObservableObject {
             _ = try repository.recordLookup(document: selectedDocument, request: request, result: result)
             statusMessage = "Explanation saved to history."
         } catch {
-            explanationErrorMessage = error.localizedDescription
+            explanationFailure = ExplanationFailure(error: error)
         }
     }
 
@@ -217,7 +224,14 @@ final class ReaderViewModel: ObservableObject {
         selectedText = ""
         surroundingContext = ""
         explanation = nil
-        explanationErrorMessage = nil
+        explanationFailure = nil
+    }
+
+    private static func makeAIServiceStatus(isDemoMode: Bool, apiKey: String) -> AIServiceStatus {
+        if isDemoMode {
+            return .demo
+        }
+        return apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? .missingKey : .liveReady
     }
 }
 

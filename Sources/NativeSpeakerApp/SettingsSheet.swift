@@ -7,6 +7,13 @@ struct SettingsSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section("AI Status") {
+                    LabeledContent("Mode", value: viewModel.aiServiceStatus.title)
+                    Text(viewModel.aiServiceStatus.detail)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
                 Section("OpenAI") {
                     SecureField("API Key", text: $viewModel.apiKeyDraft)
                         .disabled(viewModel.isDemoMode)

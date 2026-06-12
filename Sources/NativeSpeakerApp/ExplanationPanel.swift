@@ -13,6 +13,7 @@ struct ExplanationPanel: View {
             Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
+                    aiStatusView
                     selectionCard
                     explainButton
                     inlineError
@@ -39,6 +40,30 @@ struct ExplanationPanel: View {
             }
         }
         .padding()
+    }
+
+    private var aiStatusView: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: viewModel.aiServiceStatus.systemImage)
+                .foregroundStyle(viewModel.aiServiceStatus.allowsLiveRequests ? .green : .secondary)
+                .frame(width: 22)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(viewModel.aiServiceStatus.title)
+                    .font(.headline)
+                Text(viewModel.aiServiceStatus.detail)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.background)
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .overlay {
+            RoundedRectangle(cornerRadius: 8)
+                .stroke(.quaternary)
+        }
     }
 
     private var selectionCard: some View {
@@ -93,11 +118,11 @@ struct ExplanationPanel: View {
 
     @ViewBuilder
     private var inlineError: some View {
-        if let message = viewModel.explanationErrorMessage {
+        if let failure = viewModel.explanationFailure {
             VStack(alignment: .leading, spacing: 10) {
-                Label("Explanation Failed", systemImage: "exclamationmark.triangle")
+                Label(failure.title, systemImage: "exclamationmark.triangle")
                     .font(.headline)
-                Text(message)
+                Text(failure.message)
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)

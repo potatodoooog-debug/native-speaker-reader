@@ -1,0 +1,76 @@
+import Foundation
+import NativeSpeakerCore
+
+struct AIServiceStatus {
+    var title: String
+    var detail: String
+    var systemImage: String
+    var allowsLiveRequests: Bool
+
+    static let demo = AIServiceStatus(
+        title: "Demo Mode",
+        detail: "Preview explanations only. OpenAI is not called.",
+        systemImage: "play.circle",
+        allowsLiveRequests: false
+    )
+
+    static let liveReady = AIServiceStatus(
+        title: "Live API Ready",
+        detail: "API key saved. Explain will call OpenAI.",
+        systemImage: "checkmark.seal",
+        allowsLiveRequests: true
+    )
+
+    static let missingKey = AIServiceStatus(
+        title: "Missing API Key",
+        detail: "Save an API key in Settings to use live explanations.",
+        systemImage: "key.slash",
+        allowsLiveRequests: false
+    )
+}
+
+enum ExplanationFailureKind: String {
+    case emptySelection = "Empty Selection"
+    case missingAPIKey = "Missing API Key"
+    case requestFailed = "Request Failed"
+    case parseFailed = "Parse Failed"
+    case system = "System Error"
+
+    init(error: any Error) {
+        guard let aiError = error as? AIClientError else {
+            self = .system
+            return
+        }
+
+        switch aiError {
+        case .emptySelection:
+            self = .emptySelection
+        case .missingAPIKey:
+            self = .missingAPIKey
+        case .requestFailed:
+            self = .requestFailed
+        case .invalidResponse:
+            self = .parseFailed
+        }
+    }
+}
+
+struct ExplanationFailure: Identifiable, Equatable {
+    var id = UUID()
+    var kind: ExplanationFailureKind
+    var message: String
+
+    var title: String {
+        kind.rawValue
+    }
+
+    init(error: any Error) {
+        self.kind = ExplanationFailureKind(error: error)
+        self.message = error.localizedDescription
+    }
+
+    init(kind: ExplanationFailureKind, message: String) {
+        self.kind = kind
+        self.message = message
+    }
+}
