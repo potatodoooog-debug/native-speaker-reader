@@ -1014,7 +1014,7 @@
     </div>
     <div class="status-line">
       <span class="status-dot" aria-hidden="true"></span>
-      <span>当前轮次：R12 Smoke Test Harness</span>
+      <span>当前轮次：R13 Manual App Checklist</span>
     </div>
   </header>
 
@@ -1064,7 +1064,7 @@
         <div class="metric"><span>Git</span><strong>已初始化</strong></div>
         <div class="metric"><span>Build</span><strong>通过</strong></div>
         <div class="metric"><span>Checks</span><strong>通过</strong></div>
-        <div class="metric"><span>下一轮</span><strong>真实 API 体验</strong></div>
+        <div class="metric"><span>GitHub</span><strong>已推送</strong></div>
       </section>
 
       <section class="try-now" aria-labelledby="tryTitle">
@@ -1077,7 +1077,7 @@
         <div class="try-steps" aria-label="体验步骤">
           <div class="try-step"><strong>1. 普通启动</strong><p>用于体验真实文档库、Keychain 状态和 Settings 连接检查。</p></div>
           <div class="try-step"><strong>2. Demo 启动</strong><p>无 API Key 时运行 NSR_DEMO=1 swift run NativeSpeakerApp，可直接看完整解释流程。</p></div>
-          <div class="try-step"><strong>3. 跑 Smoke Test</strong><p>运行 swift run NativeSpeakerSmokeTests，确认文本、截图、PDF 和历史保存闭环。</p></div>
+          <div class="try-step"><strong>3. 按脚本验收</strong><p>打开 Docs/manual-app-smoke-test.md，按 Demo、普通模式、文本、截图、PDF 逐项检查。</p></div>
         </div>
       </section>
 
@@ -1085,16 +1085,16 @@
         <article class="panel">
           <h3 id="currentRoundTitle">本轮可感知变化</h3>
           <ul class="flow-list">
-            <li><strong>1</strong><span>新增 NativeSpeakerSmokeTests 命令，临时生成文章、截图 PNG 和 PDF。</span></li>
-            <li><strong>2</strong><span>自动验证文本导入、Vision OCR、PDFKit 提取、PreviewAI 解释和 History 保存。</span></li>
-            <li><strong>3</strong><span>所有数据写入临时目录并在结束后清理，不污染真实阅读库。</span></li>
+            <li><strong>1</strong><span>新增 Manual App Smoke Test，指导你在真实 App 里验收 Demo、普通模式、文本、截图和 PDF。</span></li>
+            <li><strong>2</strong><span>每个场景都写明目的、操作步骤和 pass criteria，方便你边体验边反馈。</span></li>
+            <li><strong>3</strong><span>确认本地 Git 已推送到 GitHub private repo，main 和标签都已同步。</span></li>
           </ul>
         </article>
         <article class="panel">
-          <h3>验证指令</h3>
-          <p class="hint">Smoke test 不需要 API Key，也不会调用 OpenAI live API。</p>
-          <div class="command-line">swift run NativeSpeakerSmokeTests</div>
-          <div class="command-line">swift build &amp;&amp; swift run NativeSpeakerCoreChecks</div>
+          <h3>验收入口</h3>
+          <p class="hint">先用命令行确认闭环，再按手动脚本体验真实 UI。</p>
+          <div class="command-line">swift build &amp;&amp; swift run NativeSpeakerCoreChecks &amp;&amp; swift run NativeSpeakerSmokeTests</div>
+          <div class="command-line">Docs/manual-app-smoke-test.md</div>
         </article>
       </section>
 
@@ -1685,7 +1685,7 @@
       {
         id: "R12",
         title: "Smoke Test Harness",
-        date: "当前轮次",
+        date: "2026-06-12",
         status: "已落地",
         summary: "新增可重复运行的本地 smoke test，覆盖文本、截图 OCR、PDF、PreviewAI 和历史持久化。",
         modules: ["Harness", "Import", "OCR", "PDF", "AI", "History", "Storage", "Checks", "Docs"],
@@ -1721,6 +1721,43 @@
           ["Storage", "repository reload", "确认 JSON 持久化可恢复", "重新实例化 LocalReadingRepository 后保留 3 个文档和 history"],
           ["Docs", "smoke test docs", "让验证方式可复制", "README 和 Dashboard 增加 Smoke Tests 说明"]
         ]
+      },
+      {
+        id: "R13",
+        title: "Manual App Checklist",
+        date: "当前轮次",
+        status: "已落地",
+        summary: "新增真实 App 手动验收脚本，并把本地 Git 仓库推送到 GitHub private repo。",
+        modules: ["Docs", "Workflow", "Git", "GitHub", "Verification", "SwiftUI"],
+        commit: "Manual app checklist",
+        purpose: "让你能按固定脚本体验真实 UI，同时确认 Git 化不只停留在本地，而是已经同步到 GitHub。",
+        features: [
+          "新增 Docs/manual-app-smoke-test.md",
+          "覆盖 Demo、普通模式、文本导入、截图 OCR、PDF 导入、History、Favorites",
+          "每个场景写明 purpose、steps 和 pass criteria",
+          "README 增加手动验收入口和 GitHub remote 地址",
+          "GitHub 创建 private repo potatodoooog-debug/native-speaker-reader",
+          "origin/main 和 r6-r12 tags 已推送"
+        ],
+        files: [
+          "Docs/manual-app-smoke-test.md",
+          "README.md",
+          "Docs/dashboard.html"
+        ],
+        checks: [
+          "GitHub repo 已创建并可查询",
+          "origin 指向 https://github.com/potatodoooog-debug/native-speaker-reader.git",
+          "main 已推送到 origin/main",
+          "r6-r12 tags 已推送",
+          "Dashboard 本地链接返回 200 OK"
+        ],
+        log: [
+          ["Docs", "manual app smoke test", "把真实 UI 验收变成固定脚本", "Docs/manual-app-smoke-test.md"],
+          ["Workflow", "pass criteria", "每个体验场景都能判断是否通过", "Demo、Normal、Text、Image、PDF 都有验收标准"],
+          ["GitHub", "private remote repo", "让本地 Git 记录出现在 GitHub", "potatodoooog-debug/native-speaker-reader"],
+          ["Git", "push main and tags", "同步代码和轮次标签", "origin/main、r6 到 r12 tags 已推送"],
+          ["Docs", "remote documentation", "避免误解本地 commit 和 GitHub repo 的区别", "README 增加 remote 地址和 push 说明"]
+        ]
       }
     ];
 
@@ -1731,7 +1768,8 @@
       ["History", 80, "历史、收藏、筛选、详情、自动选中新保存项和 smoke persistence 已可用"],
       ["Storage", 76, "本地 JSON、导入文件清理、损坏备份、reload smoke test 已完成"],
       ["Dashboard", 88, "可网页查看，当前页突出启动、体验、验证和本轮成果"],
-      ["Testing", 78, "CoreChecks、AI validation、SmokeTests 和 App connection check 可用"],
+      ["Testing", 80, "CoreChecks、AI validation、SmokeTests、App connection check 和手动验收脚本可用"],
+      ["GitHub", 100, "private remote repo 已创建，main 和 tags 已推送"],
       ["iOS", 12, "架构保留，尚未建 target"]
     ];
 
@@ -1747,18 +1785,20 @@
       ["AI status", "App 内可见 Demo / Missing Key / Live Ready"],
       ["Connection check", "Settings 内可运行 AI connection check"],
       ["History feedback", "解释成功后显示 Saved to History 并选中历史项"],
+      ["Manual checklist", "Docs/manual-app-smoke-test.md"],
+      ["GitHub remote", "https://github.com/potatodoooog-debug/native-speaker-reader"],
       ["Git", "每轮已形成独立提交"]
     ];
 
     const roadmap = [
       ["真实 API live check", "在 App Settings 保存 Key 后，点击 Check Connection，并按需运行 NativeSpeakerAIValidation。"],
-      ["手动体验脚本", "按文本、截图、PDF 三种材料在 App 内走一遍导入、选区、解释、保存和收藏。"],
+      ["按脚本手动体验", "按 Docs/manual-app-smoke-test.md 在 App 内走完 Demo、普通模式、文本、截图、PDF。"],
       ["截图与体验回放", "补录 App 关键界面截图，让 Dashboard 从示意图升级为真实前端对比。"],
       ["iOS 与同步规划", "等 macOS 闭环稳定后，再设计 iOS target、Share Extension、SwiftData / CloudKit。"]
     ];
 
     const state = {
-      selectedId: "R12",
+      selectedId: "R13",
       module: "全部",
       query: ""
     };

@@ -1,0 +1,113 @@
+# Manual App Smoke Test
+
+Use this checklist when you want to verify the real macOS app experience, not just command-line harnesses.
+
+## Preflight
+
+Run from the package root:
+
+```sh
+swift build
+swift run NativeSpeakerCoreChecks
+swift run NativeSpeakerSmokeTests
+```
+
+Start the app:
+
+```sh
+swift run NativeSpeakerApp
+```
+
+For a no-key demo path:
+
+```sh
+NSR_DEMO=1 swift run NativeSpeakerApp
+```
+
+## Demo Path
+
+Expected purpose: verify the learning loop without any OpenAI API key.
+
+1. Launch demo mode.
+2. Confirm the Library contains `Demo: Small Talk That Actually Works`.
+3. Select one sentence in the Reader.
+4. Confirm the Explain panel shows the selected text and AI mode is `Demo Mode`.
+5. Click `Explain Selection`.
+6. Confirm a structured explanation appears.
+7. Confirm `Saved to History` appears above the result.
+8. Confirm the newest History row is selected.
+9. Click the star button and confirm the item can be favorited.
+
+Pass criteria: demo explanation, history save feedback, history selection, and favorite toggle all work.
+
+## Normal App Path
+
+Expected purpose: verify the real local library path and live-AI readiness.
+
+1. Launch normal mode.
+2. Open Settings.
+3. Confirm AI Status is either `Missing API Key` or `Live API Ready`.
+4. If an API key is available, paste it into Settings and save. The key must stay in Keychain only.
+5. If an API key is saved, click `Check Connection`.
+6. Confirm Connection changes to either `Connection OK` or a clear error state.
+
+Pass criteria: Settings clearly shows the current AI path and never displays the API key outside the secure field.
+
+## Text Import
+
+1. Click `Paste Text`.
+2. Paste this sample:
+
+```text
+Good reading practice is not about translating every word. It is about noticing how one sentence makes the next sentence easier.
+```
+
+3. Confirm the import sheet shows word and character counts.
+4. Import the text.
+5. Confirm the document appears in Library and opens in Reader.
+6. Select `make the next sentence easier`.
+7. Explain the selection.
+8. Confirm the result is saved to History.
+
+Pass criteria: text import, selection, explanation, and history persistence work.
+
+## Screenshot Or Image Import
+
+1. Create or choose an image that contains clear English text.
+2. Click `Import`.
+3. Select the image.
+4. Confirm OCR creates a readable document.
+5. Select recognized text in Reader.
+6. Explain the selection and confirm it saves to History.
+
+Pass criteria: OCR produces readable text and the explanation loop works from the imported image.
+
+## PDF Import
+
+1. Choose a text-based English PDF.
+2. Click `Import`.
+3. Select the PDF.
+4. Confirm the document appears in Library.
+5. Confirm the Reader can display or extract readable text.
+6. Select text and explain it.
+7. Confirm the result saves to History.
+
+Pass criteria: PDF import, text extraction, selection, explanation, and history persistence work.
+
+## Dashboard Check
+
+Open the project dashboard:
+
+```text
+http://127.0.0.1:8765/dashboard.html
+```
+
+Confirm the current round, verification evidence, and next-step roadmap match the latest Git tag.
+
+## Stop The Background App
+
+If the app was started in the background:
+
+```sh
+kill $(cat /tmp/native-speaker-reader-app.pid)
+```

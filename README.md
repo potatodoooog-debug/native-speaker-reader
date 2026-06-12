@@ -83,8 +83,20 @@ All smoke data is written to a temporary directory and removed after the run.
 
 Open `Docs/dashboard.html` in a browser to review each development round, technical purpose, implemented behavior, touched files, verification results, architecture view, and UI tracking notes.
 
+## Manual App Smoke Test
+
+Use `Docs/manual-app-smoke-test.md` to verify the real app experience across demo mode, normal mode, text import, image OCR import, PDF import, explanation, history save feedback, and favorites.
+
 ## Git
 
 This project is intended to be versioned with Git. Keep build products, Xcode user state, local app data, and secrets out of the repository. API keys should only be stored in Keychain or provided through local environment configuration, never committed.
+
+Remote repository:
+
+```text
+https://github.com/potatodoooog-debug/native-speaker-reader
+```
+
+Local commits and tags are only visible on GitHub after pushing `main` and tags to `origin`.
 
 The MVP stores library data in local JSON through `ReadingRepository`. That keeps the app usable in this environment while preserving the seam for a future SwiftData/CloudKit repository.
