@@ -109,6 +109,7 @@
     }
 
     .snapshot {
+      position: relative;
       min-width: 0;
       overflow: hidden;
       border: 1px solid var(--line);
@@ -117,13 +118,41 @@
       box-shadow: var(--shadow);
     }
 
-    .snapshot img {
+    .snapshot-button {
+      display: block;
+      width: 100%;
+      height: 100%;
+      padding: 0;
+      border: 0;
+      color: inherit;
+      background: transparent;
+      text-align: left;
+    }
+
+    .snapshot-button img {
       display: block;
       width: 100%;
       height: 100%;
       min-height: 460px;
       object-fit: cover;
       object-position: center top;
+    }
+
+    .snapshot-badge {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      display: inline-flex;
+      align-items: center;
+      min-height: 32px;
+      padding: 0 11px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+      color: #fff;
+      background: rgba(17, 20, 24, 0.72);
+      backdrop-filter: blur(14px);
+      font-size: 0.86rem;
+      font-weight: 680;
     }
 
     .hero-panel,
@@ -245,6 +274,14 @@
       border-color: var(--accent);
       color: #fff;
       background: var(--accent);
+    }
+
+    .link-button:focus-visible,
+    .snapshot-button:focus-visible,
+    .shot-card:focus-visible,
+    .lightbox-button:focus-visible {
+      outline: 3px solid rgba(15, 118, 110, 0.35);
+      outline-offset: 2px;
     }
 
     .section {
@@ -419,6 +456,139 @@
       margin-top: 12px;
       color: var(--muted);
       line-height: 1.55;
+    }
+
+    .screenshot-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .shot-card {
+      display: grid;
+      gap: 10px;
+      width: 100%;
+      padding: 0;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: var(--ink);
+      background: var(--surface);
+      text-align: left;
+      transition: border-color 160ms ease, transform 160ms ease;
+    }
+
+    .shot-card:hover {
+      transform: translateY(-1px);
+      border-color: var(--accent);
+    }
+
+    .shot-card img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      object-position: center top;
+      background: #111418;
+    }
+
+    .shot-card-body {
+      padding: 0 13px 13px;
+    }
+
+    .shot-card-body strong,
+    .shot-card-body span {
+      display: block;
+    }
+
+    .shot-card-body span {
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.45;
+    }
+
+    .lightbox[hidden] {
+      display: none;
+    }
+
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: rgba(17, 20, 24, 0.72);
+      backdrop-filter: blur(18px);
+    }
+
+    .lightbox-frame {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      width: min(1460px, 100%);
+      max-height: min(900px, calc(100svh - 48px));
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: var(--radius);
+      background: #0f1318;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.4);
+    }
+
+    .lightbox-top,
+    .lightbox-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 14px;
+      color: #f8fafc;
+      background: rgba(15, 19, 24, 0.96);
+    }
+
+    .lightbox-title strong,
+    .lightbox-title span {
+      display: block;
+    }
+
+    .lightbox-title span,
+    .lightbox-bottom span {
+      color: rgba(248, 250, 252, 0.68);
+      font-size: 0.86rem;
+      line-height: 1.45;
+    }
+
+    .lightbox-image-wrap {
+      min-height: 0;
+      overflow: auto;
+      background: #090c10;
+    }
+
+    .lightbox-image-wrap img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .lightbox-controls {
+      display: inline-flex;
+      gap: 8px;
+      flex: none;
+    }
+
+    .lightbox-button {
+      min-height: 34px;
+      padding: 0 11px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 7px;
+      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.08);
+      font-size: 0.88rem;
+      font-weight: 680;
+    }
+
+    body.lightbox-open {
+      overflow: hidden;
     }
 
     .timeline-shell {
@@ -642,7 +812,7 @@
       }
 
       .hero-panel,
-      .snapshot img {
+      .snapshot-button img {
         min-height: auto;
       }
 
@@ -690,6 +860,16 @@
         white-space: normal;
         overflow-wrap: anywhere;
       }
+
+      .lightbox {
+        padding: 10px;
+      }
+
+      .lightbox-top,
+      .lightbox-bottom {
+        align-items: start;
+        flex-direction: column;
+      }
     }
   </style>
 </head>
@@ -699,7 +879,7 @@
       <strong>Native Speaker Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R19 Visual Review</div>
+    <div class="status">当前轮次：R20 Focus Mode</div>
   </header>
 
   <main>
@@ -714,23 +894,26 @@
 
     <section class="hero" aria-labelledby="pageTitle">
       <figure class="snapshot">
-        <img src="assets/r19-native-speaker-reader-demo.png" alt="Native Speaker Reader Demo App 当前界面截图">
+        <button class="snapshot-button" type="button" data-screenshot-index="0" aria-label="打开 Native Speaker Reader Demo App 截图">
+          <img src="assets/r19-native-speaker-reader-demo.png" alt="Native Speaker Reader Demo App 当前界面截图">
+          <span class="snapshot-badge">打开截图</span>
+        </button>
       </figure>
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R19 Visual Review</span>
-          <h1 id="pageTitle">先看真实界面，再谈下一步</h1>
-          <p class="lead">Dashboard 现在把当前 App 截图放到首屏，并把技术流水账收进查询区。你可以先看真实体验，再定位某一轮做了什么。</p>
+          <span class="eyebrow">R20 Focus Mode</span>
+          <h1 id="pageTitle">在阅读和解释之间切换焦点</h1>
+          <p class="lead">App 新增 Reader Focus / Explain Focus，Dashboard 截图改为可关闭图库。你可以先用专注模式感受接近全屏的阅读和复习体验。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && env NSR_DEMO=1 swift run NativeSpeakerApp</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>打开 App 后先试工具栏的 Layout 菜单。</span></li>
-            <li><strong>2</strong><span>用 Reading Focus 看长文，用 Review Mode 看解释和历史。</span></li>
-            <li><strong>3</strong><span>截图区后续每轮更新，用来直观看 UI 变化。</span></li>
+            <li><strong>1</strong><span>打开 App 后试工具栏的 Focus 菜单。</span></li>
+            <li><strong>2</strong><span>用 Reader Focus 接近全屏阅读，用 Explain Focus 集中看解释和历史。</span></li>
+            <li><strong>3</strong><span>点击截图在页面内打开图库，按 Esc 或 Close 返回。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
-          <a class="link-button primary" href="assets/r19-native-speaker-reader-demo-full.png">查看原始截图</a>
+          <button class="link-button primary" type="button" data-screenshot-index="0">查看截图</button>
           <a class="link-button" href="#rounds">查询轮次</a>
           <a class="link-button" href="#next">下一步</a>
         </div>
@@ -741,23 +924,33 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R19 主要回应两个反馈：布局预设差别不明显，以及 Dashboard 内容臃肿。</p>
+          <p>R20 回应三个反馈：截图不能关闭、Compact 切回 Reading Focus 可能不刷新，以及需要先试 Focus Mode。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>布局差异拉大</h3>
-          <p>Reading Focus 更偏阅读主区，Review Mode 明显给 Explain 更多空间，Compact 更适合小窗口。</p>
+          <h3>Focus Mode</h3>
+          <p>新增 Standard、Reader Focus、Explain Focus。Reader Focus 保留文档库和阅读区；Explain Focus 单独展示解释面板。</p>
         </article>
         <article class="panel">
-          <h3>真实截图入库</h3>
-          <p>Demo App 截图已保存到 Docs/assets，Dashboard 首屏直接显示真实界面。</p>
+          <h3>布局切换刷新</h3>
+          <p>点击任意 Layout preset 时会回到 Standard 并重建 split view，减少系统缓存导致的视觉不刷新。</p>
         </article>
         <article class="panel">
-          <h3>Dashboard 收敛</h3>
-          <p>首页只保留当前状态、体验入口和关键证据；历史技术细节放进可搜索区域。</p>
+          <h3>可关闭截图</h3>
+          <p>截图不再跳出 Dashboard，而是在页面内打开 lightbox。未来多张截图会进入同一个时间线。</p>
         </article>
       </div>
+    </section>
+
+    <section class="section" aria-labelledby="screenshotsTitle">
+      <div class="section-head">
+        <div>
+          <h2 id="screenshotsTitle">截图时间线</h2>
+          <p>后续每轮保留一张关键界面截图。点击任意截图在页面内查看，Close 或 Esc 关闭。</p>
+        </div>
+      </div>
+      <div class="screenshot-grid" id="screenshotGrid"></div>
     </section>
 
     <section class="section" aria-labelledby="layoutTitle">
@@ -827,21 +1020,21 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>我建议先做 Focus Mode，再做可保存的自定义比例。这样能先解决“全屏/沉浸阅读”的高频痛点，再进入更复杂的个性化布局。</p>
+          <p>Focus Mode 跑出来后，下一步建议进入 Save Current Layout，把你手动拖出来的舒服比例保存成自定义 preset。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>R20 Focus Mode</h3>
-          <p>增加 Reader Focus 和 Explain Focus，让某一栏临时成为主视图。macOS 原生全屏继续保留。</p>
+          <h3>Save Current Layout</h3>
+          <p>把用户手动拖拽出来的比例保存为自定义布局，避免每次重新调。</p>
         </article>
         <article class="panel">
-          <h3>Custom Layout</h3>
-          <p>在预设稳定后，再保存用户自定义比例。建议做成 Save Current Layout，而不是一开始塞很多滑杆。</p>
+          <h3>截图对比</h3>
+          <p>给截图时间线增加前后对比视图，用来比较 R19、R20 和后续 UI 调整。</p>
         </article>
         <article class="panel">
-          <h3>Screenshot Timeline</h3>
-          <p>每轮保留一张真实 App 截图，Dashboard 展示前后变化，方便你直接指出哪里需要调整。</p>
+          <h3>真实 API 体验</h3>
+          <p>在 Settings 保存 Key 后跑一次 live explanation，把真实 OpenAI 输出质量纳入验收。</p>
         </article>
       </div>
     </section>
@@ -852,13 +1045,49 @@
         <div class="details-body">
           <p><strong>AppStorage</strong>：SwiftUI 对 UserDefaults 的轻量封装，用来保存 Layout 选择。它适合保存小型偏好，不适合保存大文档。</p>
           <p><strong>NavigationSplitView</strong>：SwiftUI 的系统三栏导航容器。它支持系统式分栏和一定程度的拖拽，但 exact ratio 不完全由我们强制控制。</p>
-          <p><strong>当前限制</strong>：四套 preset 已持久化，但用户手动拖出的具体比例还没有保存为自定义 preset。全屏建议拆成 macOS 原生全屏和 App 内 Focus Mode 两层处理。</p>
+          <p><strong>Focus Mode</strong>：Standard 是普通三栏；Reader Focus 接近全屏阅读；Explain Focus 单独看解释和历史。它是临时工作状态，布局 preset 仍负责标准三栏比例。</p>
+          <p><strong>当前限制</strong>：四套 preset 已持久化，但用户手动拖出的具体比例还没有保存为自定义 preset。Focus Mode 已提供接近全屏的 App 内体验，macOS 原生全屏仍可一起使用。</p>
         </div>
       </details>
     </section>
   </main>
 
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightboxTitle" hidden>
+    <div class="lightbox-frame">
+      <div class="lightbox-top">
+        <div class="lightbox-title">
+          <strong id="lightboxTitle"></strong>
+          <span id="lightboxMeta"></span>
+        </div>
+        <div class="lightbox-controls">
+          <button class="lightbox-button" type="button" id="prevScreenshot">Previous</button>
+          <button class="lightbox-button" type="button" id="nextScreenshot">Next</button>
+          <button class="lightbox-button" type="button" id="closeLightbox">Close</button>
+        </div>
+      </div>
+      <div class="lightbox-image-wrap">
+        <img id="lightboxImage" alt="">
+      </div>
+      <div class="lightbox-bottom">
+        <span id="lightboxDescription"></span>
+        <span id="lightboxCount"></span>
+      </div>
+    </div>
+  </div>
+
   <script>
+    const screenshots = [
+      {
+        round: "R19",
+        title: "Demo App baseline",
+        date: "2026-06-12",
+        src: "assets/r19-native-speaker-reader-demo.png",
+        full: "assets/r19-native-speaker-reader-demo-full.png",
+        alt: "Native Speaker Reader Demo App 当前界面截图",
+        description: "Demo 模式下的三栏阅读界面，作为后续 UI 变化的基准截图。"
+      }
+    ];
+
     const layoutPresets = [
       {
         id: "readingFocus",
@@ -1099,21 +1328,33 @@
       {
         id: "R19",
         title: "Visual Review Dashboard",
-        date: "当前轮次",
+        date: "2026-06-12",
         status: "已落地",
         modules: ["UX", "Docs", "SwiftUI", "Verification"],
         purpose: "让布局差异更明显，并把 Dashboard 从技术堆叠页改成真实界面评审页。",
         features: ["布局 preset 差异加大", "Demo App 真实截图入库", "Dashboard 首屏展示截图", "轮次查询区收敛"],
         files: ["LayoutPreset.swift", "README.md", "manual-app-smoke-test.md", "Docs/dashboard.html", "Docs/assets/"],
         checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation", "Dashboard 浏览器检查"]
+      },
+      {
+        id: "R20",
+        title: "Focus Mode and Screenshot Gallery",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["SwiftUI", "UX", "Docs", "Dashboard"],
+        purpose: "提供接近全屏的阅读/解释专注模式，并让 Dashboard 截图可在页面内关闭和切换。",
+        features: ["新增 Standard / Reader Focus / Explain Focus", "Layout preset 切换时重建 split view", "Dashboard 截图 lightbox 可关闭", "Screenshot Timeline 为多图预留"],
+        files: ["ContentView.swift", "LayoutPreset.swift", "Docs/dashboard.html", "README.md", "Docs/manual-app-smoke-test.md"],
+        checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation", "Dashboard 浏览器检查"]
       }
     ];
 
     const state = {
-      selectedRound: "R19",
+      selectedRound: "R20",
       module: "全部",
       query: "",
-      selectedPreset: "readingFocus"
+      selectedPreset: "readingFocus",
+      selectedScreenshot: 0
     };
 
     const modules = ["全部", ...Array.from(new Set(rounds.flatMap(round => round.modules)))].sort((a, b) => {
@@ -1126,11 +1367,69 @@
       layoutPicker: document.getElementById("layoutPicker"),
       layoutBars: document.getElementById("layoutBars"),
       layoutNote: document.getElementById("layoutNote"),
+      screenshotGrid: document.getElementById("screenshotGrid"),
+      lightbox: document.getElementById("lightbox"),
+      lightboxTitle: document.getElementById("lightboxTitle"),
+      lightboxMeta: document.getElementById("lightboxMeta"),
+      lightboxImage: document.getElementById("lightboxImage"),
+      lightboxDescription: document.getElementById("lightboxDescription"),
+      lightboxCount: document.getElementById("lightboxCount"),
+      closeLightbox: document.getElementById("closeLightbox"),
+      prevScreenshot: document.getElementById("prevScreenshot"),
+      nextScreenshot: document.getElementById("nextScreenshot"),
       moduleFilters: document.getElementById("moduleFilters"),
       roundList: document.getElementById("roundList"),
       roundDetail: document.getElementById("roundDetail"),
       search: document.getElementById("search")
     };
+
+    function renderScreenshotGrid() {
+      el.screenshotGrid.innerHTML = screenshots.map((shot, index) => `
+        <button class="shot-card" type="button" data-screenshot-index="${index}">
+          <img src="${shot.src}" alt="${shot.alt}">
+          <span class="shot-card-body">
+            <strong>${shot.round} · ${shot.title}</strong>
+            <span>${shot.description}</span>
+          </span>
+        </button>
+      `).join("");
+
+      document.querySelectorAll("[data-screenshot-index]").forEach(button => {
+        button.addEventListener("click", () => {
+          openLightbox(Number(button.dataset.screenshotIndex));
+        });
+      });
+    }
+
+    function openLightbox(index) {
+      state.selectedScreenshot = Number.isInteger(index) ? index : 0;
+      renderLightbox();
+      el.lightbox.hidden = false;
+      document.body.classList.add("lightbox-open");
+      el.closeLightbox.focus();
+    }
+
+    function closeLightbox() {
+      el.lightbox.hidden = true;
+      document.body.classList.remove("lightbox-open");
+    }
+
+    function moveScreenshot(direction) {
+      state.selectedScreenshot = (state.selectedScreenshot + direction + screenshots.length) % screenshots.length;
+      renderLightbox();
+    }
+
+    function renderLightbox() {
+      const shot = screenshots[state.selectedScreenshot] || screenshots[0];
+      el.lightboxTitle.textContent = `${shot.round} · ${shot.title}`;
+      el.lightboxMeta.textContent = shot.date;
+      el.lightboxImage.src = shot.full || shot.src;
+      el.lightboxImage.alt = shot.alt;
+      el.lightboxDescription.textContent = shot.description;
+      el.lightboxCount.textContent = `${state.selectedScreenshot + 1} / ${screenshots.length}`;
+      el.prevScreenshot.disabled = screenshots.length <= 1;
+      el.nextScreenshot.disabled = screenshots.length <= 1;
+    }
 
     function renderLayoutPicker() {
       el.layoutPicker.innerHTML = layoutPresets.map(preset => `
@@ -1222,7 +1521,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R19" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R20" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>
@@ -1254,7 +1553,31 @@
       renderRounds();
     });
 
+    el.closeLightbox.addEventListener("click", closeLightbox);
+    el.prevScreenshot.addEventListener("click", () => moveScreenshot(-1));
+    el.nextScreenshot.addEventListener("click", () => moveScreenshot(1));
+    el.lightbox.addEventListener("click", event => {
+      if (event.target === el.lightbox) {
+        closeLightbox();
+      }
+    });
+    window.addEventListener("keydown", event => {
+      if (el.lightbox.hidden) {
+        return;
+      }
+      if (event.key === "Escape") {
+        closeLightbox();
+      }
+      if (event.key === "ArrowLeft") {
+        moveScreenshot(-1);
+      }
+      if (event.key === "ArrowRight") {
+        moveScreenshot(1);
+      }
+    });
+
     renderLayoutPicker();
+    renderScreenshotGrid();
     renderFilters();
     renderRounds();
   </script>

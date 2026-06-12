@@ -83,3 +83,35 @@ struct LayoutColumnWidth {
     let ideal: CGFloat
     let max: CGFloat
 }
+
+enum WorkspaceMode: String, CaseIterable, Identifiable {
+    case standard
+    case readerFocus
+    case explainFocus
+
+    var id: String {
+        rawValue
+    }
+
+    var title: String {
+        switch self {
+        case .standard:
+            "Standard"
+        case .readerFocus:
+            "Reader Focus"
+        case .explainFocus:
+            "Explain Focus"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .standard:
+            "rectangle.split.3x1"
+        case .readerFocus:
+            "text.alignleft"
+        case .explainFocus:
+            "sparkles"
+        }
+    }
+}

@@ -11,6 +11,7 @@ A personal English reading assistant for macOS first, with iOS-ready shared Swif
 - Store API keys in Keychain.
 - Save lookup history automatically and mark useful items as favorites.
 - Switch between saved layout presets for reading-focused, balanced, review, or compact workflows.
+- Switch into temporary Reader Focus or Explain Focus workspaces.
 
 ## Project Layout
 
@@ -79,6 +80,16 @@ The selected preset is stored with `AppStorage`, so it remains active after rest
 
 These presets are task-oriented rather than purely decorative. `Reading Focus` is for long-form reading, `Review Mode` is for comparing the current explanation with history, and `Compact` keeps the app usable in split-screen or smaller windows. Native `NavigationSplitView` still allows manual divider dragging in the running app, while a future custom preset flow can persist user-defined ratios.
 
+## Focus Mode
+
+Use the app toolbar's `Focus` menu to switch between temporary workspace modes:
+
+- `Standard`: normal Library / Reader / Explain workspace.
+- `Reader Focus`: keeps Library and Reader visible while hiding Explain.
+- `Explain Focus`: shows the Explain panel as the main workspace for review.
+
+Focus mode is not a saved layout preset. It is a temporary way to get a near full-screen reading or review surface. Choosing a `Layout` preset returns the app to `Standard` and rebuilds the split view so preset changes are applied visibly.
+
 ## AI Validation
 
 Run a live OpenAI Responses API check without printing or storing the API key in logs. The command reads `OPENAI_API_KEY` first, then the app's Keychain entry. If no key is found, it exits cleanly without making a network call:
@@ -103,7 +114,7 @@ All smoke data is written to a temporary directory and removed after the run.
 
 Open `Docs/dashboard.html` in a browser to review the current app screenshot, launch commands, latest round, verification evidence, layout guidance, and searchable development history.
 
-Recent UI review screenshots live in `Docs/assets/`. The Dashboard should favor real app screenshots over abstract mockups whenever local screen capture permission is available.
+Recent UI review screenshots live in `Docs/assets/`. The Dashboard should favor real app screenshots over abstract mockups whenever local screen capture permission is available. Dashboard screenshots open in an in-page gallery so you can close them without leaving the dashboard.
 
 ## Manual App Smoke Test
 

@@ -44,8 +44,12 @@ Expected purpose: verify the learning loop without any OpenAI API key.
 12. Confirm the Reader and Explain columns resize in a useful way, then restart the app and confirm the selected layout is remembered.
 13. In `Reading Focus`, confirm the Reader clearly feels dominant.
 14. In `Review Mode`, confirm the Explain panel has enough room for explanation and History Detail review.
+15. From `Compact`, switch directly back to `Reading Focus` and confirm the workspace visibly refreshes.
+16. Open the toolbar `Focus` menu, choose `Reader Focus`, and confirm Explain is hidden while Library and Reader remain.
+17. Choose `Explain Focus` and confirm the Explain panel becomes the main workspace.
+18. Choose `Standard` or any `Layout` preset and confirm the normal workspace returns.
 
-Pass criteria: demo explanation, history save feedback, history selection, favorite toggle, and layout preset persistence all work.
+Pass criteria: demo explanation, history save feedback, history selection, favorite toggle, layout preset persistence, layout refresh, and Focus mode all work.
 
 Fallback: if the app launches in normal mode or the Library is empty, click `Load Demo Article` in the empty Reader screen. The app should switch to `Preview Mode`, so `Explain Selection` works without an API key.
 
@@ -115,6 +119,8 @@ http://127.0.0.1:8765/dashboard.html
 
 Confirm the current round, verification evidence, and next-step roadmap match the latest Git tag.
 
+Click the hero screenshot or `查看截图`. Confirm the screenshot opens in an in-page gallery, can be closed with `Close`, and can also be closed with the `Esc` key.
+
 ## Layout Preset Check
 
 Expected purpose: compare reading-focused and review-focused workspace proportions without changing code.
@@ -131,6 +137,23 @@ Expected purpose: compare reading-focused and review-focused workspace proportio
 Pass criteria: all four presets are selectable, visually distinct, manual divider dragging still works, and the selected preset is persisted across relaunch.
 
 Current limitation: manual divider dragging is handled by macOS at runtime, but those exact custom ratios are not saved as user-defined presets yet.
+
+## Focus Mode Check
+
+Expected purpose: test near full-screen reading and explanation review without changing saved layout presets.
+
+1. Launch the app.
+2. Open the toolbar `Focus` menu.
+3. Choose `Reader Focus`.
+4. Confirm the Reader becomes the main workspace and Explain is hidden.
+5. Choose `Explain Focus`.
+6. Confirm the Explain panel becomes the main workspace for review.
+7. Choose `Standard`.
+8. Confirm the normal three-column workspace returns.
+9. Choose `Compact` from `Layout`, then choose `Reading Focus`.
+10. Confirm the workspace visibly updates instead of staying compact.
+
+Pass criteria: Focus modes are reversible, and Layout preset changes still apply after using Focus modes.
 
 ## Stop The Background App
 
