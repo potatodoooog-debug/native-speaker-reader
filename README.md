@@ -48,6 +48,8 @@ Run a live OpenAI Responses API check without printing or storing the API key in
 swift run NativeSpeakerAIValidation
 ```
 
+The validation harness also records a lookup into a separate local validation store at `~/Library/Application Support/NativeSpeakerReaderValidation`, using `PreviewAIClient` when no API key is available.
+
 ## Project Dashboard
 
 Open `Docs/dashboard.html` in a browser to review each development round, technical purpose, implemented behavior, touched files, verification results, architecture view, and UI tracking notes.

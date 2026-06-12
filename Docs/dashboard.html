@@ -976,7 +976,7 @@
     </div>
     <div class="status-line">
       <span class="status-dot" aria-hidden="true"></span>
-      <span>当前轮次：R7 AI Validation</span>
+      <span>当前轮次：R8 Validation Persistence</span>
     </div>
   </header>
 
@@ -1438,7 +1438,7 @@
       {
         id: "R7",
         title: "AI Validation",
-        date: "当前轮次",
+        date: "2026-06-12",
         status: "已落地",
         summary: "增强 Responses API 返回解析，新增不会泄露 API Key 的 live validation harness。",
         modules: ["AI", "Harness", "Checks", "Docs", "Security"],
@@ -1475,17 +1475,54 @@
           ["Security", "Keychain account constant", "App 和 harness 共享 Keychain account", "NativeSpeakerKeychainAccount.openAIAPIKey"],
           ["Docs", "AI validation docs", "说明如何运行验证且不打印密钥", "README 增加 AI Validation 章节"]
         ]
+      },
+      {
+        id: "R8",
+        title: "Validation Persistence",
+        date: "当前轮次",
+        status: "已落地",
+        summary: "AI validation harness 现在会验证 explanation result 到 repository history 的保存闭环。",
+        modules: ["AI", "Harness", "Storage", "History", "Docs"],
+        commit: "Persist AI validation results",
+        purpose: "即使没有真实 API Key，也能验证解释结果会正确写入独立本地 history；有 Key 时则同时验证真实 API 通路和 history 持久化。",
+        features: [
+          "NativeSpeakerAIValidation 使用独立 validation store",
+          "没有 API Key 时使用 PreviewAIClient 做本地闭环验证",
+          "有 API Key 时执行 live Responses API 调用",
+          "验证结果会写入 repository history",
+          "检查 persisted lookup 保留 documentID 且 history count 增加",
+          "README 说明 validation store 位置"
+        ],
+        files: [
+          "Sources/NativeSpeakerAIValidation/main.swift",
+          "README.md",
+          "Docs/dashboard.html"
+        ],
+        checks: [
+          "swift build 通过",
+          "swift run NativeSpeakerCoreChecks 通过",
+          "swift run NativeSpeakerAIValidation 无 Key 时安全跳过 live call",
+          "PreviewAIClient 本地 validation lookup 持久化通过",
+          "Dashboard Chrome 渲染检查通过，移动端无横向溢出"
+        ],
+        log: [
+          ["Harness", "validation store", "验证数据和真实 Library 隔离", "使用 NativeSpeakerReaderValidation 独立目录"],
+          ["Storage", "history persistence", "确认解释结果能写入复习历史", "recordLookup 后 history count 增加"],
+          ["History", "document link", "确认历史记录关联源文档", "检查 item.documentID == document.id"],
+          ["AI", "preview fallback", "无 Key 时仍可验证本地闭环", "PreviewAIClient 生成结构化结果"],
+          ["Docs", "validation store docs", "让用户知道验证数据存在哪里", "README 补充 validation store 路径"]
+        ]
       }
     ];
 
     const progress = [
       ["Import", 78, "文本、图片、PDF 导入可用，导入反馈已打磨"],
       ["Reader", 64, "基础阅读和选区可用，待真实窗口截图确认"],
-      ["Explain", 74, "Demo 解释闭环可体验，真实 API harness 已就绪"],
-      ["History", 68, "历史、收藏、筛选、详情已可用"],
+      ["Explain", 76, "Demo 解释闭环可体验，validation 持久化已验证"],
+      ["History", 72, "历史、收藏、筛选、详情和 validation persistence 已可用"],
       ["Storage", 72, "本地 JSON、导入文件清理、损坏备份已完成"],
       ["Dashboard", 82, "可网页查看，v2 已突出体验入口"],
-      ["Testing", 56, "CoreChecks 和 AI validation harness 可用"],
+      ["Testing", 60, "CoreChecks、AI validation 和 history persistence 可用"],
       ["iOS", 12, "架构保留，尚未建 target"]
     ];
 
@@ -1495,18 +1532,18 @@
       ["Dashboard URL", "http://127.0.0.1:8765/dashboard.html"],
       ["Build", "swift build 通过"],
       ["Core checks", "NativeSpeakerCoreChecks 通过"],
-      ["AI validation", "无 Key 时安全跳过 live call"],
+      ["AI validation", "无 Key 时安全跳过 live call，并保存 preview history"],
       ["Git", "每轮已形成独立提交"]
     ];
 
     const roadmap = [
-      ["真实 API 调用", "在 App Settings 保存 Key 后运行 NativeSpeakerAIValidation 做 live check。"],
+      ["真实 API 调用", "在 App Settings 保存 Key 后运行 NativeSpeakerAIValidation 做 live check 并保存 history。"],
       ["手动截图补录", "用 Xcode 启动 macOS App 后，为 Dashboard 补真实 UI 截图。"],
       ["iOS 与同步规划", "等 macOS 闭环稳定后，再设计 iOS target、Share Extension、SwiftData / CloudKit。"]
     ];
 
     const state = {
-      selectedId: "R7",
+      selectedId: "R8",
       module: "全部",
       query: ""
     };

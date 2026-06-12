@@ -3,6 +3,7 @@ import NativeSpeakerCore
 
 @main
 struct NativeSpeakerAIValidation {
+    @MainActor
     static func main() async throws {
         let request = LookupRequest(
             selectedText: "It only needs to make the next sentence easier.",
@@ -12,9 +13,18 @@ struct NativeSpeakerAIValidation {
             documentKind: .text
         )
 
+        let store = validationFileStore()
+        let repository = LocalReadingRepository(fileStore: store)
+        let document = try ensureValidationDocument(in: repository)
+
+        print("Validation store: \(store.rootDirectory.path)")
+
         guard let apiKey = try readAPIKey() else {
             print("No OpenAI API key found in OPENAI_API_KEY or Keychain. Live validation skipped.")
             print("Set an API key in the app Settings or export OPENAI_API_KEY to run the live check.")
+            let previewResult = try await PreviewAIClient().explain(request, apiKey: "")
+            try persistValidationLookup(repository: repository, document: document, request: request, result: previewResult)
+            print("Local validation passed with PreviewAIClient and repository history persistence.")
             return
         }
 
@@ -26,8 +36,10 @@ struct NativeSpeakerAIValidation {
 
         try check(!result.chineseExplanation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, "Chinese explanation was empty.")
         try check(!result.grammarAnalysis.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, "Grammar analysis was empty.")
+        try persistValidationLookup(repository: repository, document: document, request: request, result: result)
 
         print("Live validation passed.")
+        print("Validation history persisted.")
         print("Returned fields: chineseExplanation, grammarAnalysis, usageScenarios, keyPhrases, naturalExpressionNotes.")
     }
 
@@ -46,6 +58,37 @@ struct NativeSpeakerAIValidation {
         if !condition() {
             throw ValidationFailure(message)
         }
+    }
+
+    @MainActor
+    private static func ensureValidationDocument(in repository: LocalReadingRepository) throws -> ReadingDocument {
+        if let existing = repository.documents.first(where: { $0.title == "AI Validation Sample" }) {
+            return existing
+        }
+
+        return try repository.addTextDocument(
+            title: "AI Validation Sample",
+            text: "Good small talk does not need to be impressive. It only needs to make the next sentence easier."
+        )
+    }
+
+    @MainActor
+    private static func persistValidationLookup(
+        repository: LocalReadingRepository,
+        document: ReadingDocument,
+        request: LookupRequest,
+        result: ExplanationResult
+    ) throws {
+        let historyCount = repository.history.count
+        let item = try repository.recordLookup(document: document, request: request, result: result)
+        try check(item.documentID == document.id, "Persisted validation lookup lost its document id.")
+        try check(repository.history.count == historyCount + 1, "Validation lookup was not persisted.")
+    }
+
+    private static func validationFileStore() -> FileStore {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        return FileStore(rootDirectory: base.appending(path: "NativeSpeakerReaderValidation", directoryHint: .isDirectory))
     }
 }
 
