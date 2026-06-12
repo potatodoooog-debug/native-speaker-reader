@@ -28,6 +28,7 @@ Open this folder in Xcode to launch the macOS app, or use Swift Package Manager 
 ```sh
 swift build
 swift run NativeSpeakerCoreChecks
+swift run NativeSpeakerSmokeTests
 ```
 
 Launch the macOS app from the package root:
@@ -67,6 +68,16 @@ swift run NativeSpeakerAIValidation
 ```
 
 The validation harness also records a lookup into a separate local validation store at `~/Library/Application Support/NativeSpeakerReaderValidation`, using `PreviewAIClient` when no API key is available.
+
+## Smoke Tests
+
+Run a local end-to-end smoke test without an API key. The harness creates temporary text, screenshot, and PDF fixtures, then verifies import, OCR, PDF extraction, preview explanation, history persistence, and repository reload:
+
+```sh
+swift run NativeSpeakerSmokeTests
+```
+
+All smoke data is written to a temporary directory and removed after the run.
 
 ## Project Dashboard
 

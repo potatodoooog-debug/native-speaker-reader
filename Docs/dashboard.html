@@ -1014,7 +1014,7 @@
     </div>
     <div class="status-line">
       <span class="status-dot" aria-hidden="true"></span>
-      <span>当前轮次：R11 History Save Feedback</span>
+      <span>当前轮次：R12 Smoke Test Harness</span>
     </div>
   </header>
 
@@ -1064,7 +1064,7 @@
         <div class="metric"><span>Git</span><strong>已初始化</strong></div>
         <div class="metric"><span>Build</span><strong>通过</strong></div>
         <div class="metric"><span>Checks</span><strong>通过</strong></div>
-        <div class="metric"><span>下一轮</span><strong>真实材料验证</strong></div>
+        <div class="metric"><span>下一轮</span><strong>真实 API 体验</strong></div>
       </section>
 
       <section class="try-now" aria-labelledby="tryTitle">
@@ -1077,7 +1077,7 @@
         <div class="try-steps" aria-label="体验步骤">
           <div class="try-step"><strong>1. 普通启动</strong><p>用于体验真实文档库、Keychain 状态和 Settings 连接检查。</p></div>
           <div class="try-step"><strong>2. Demo 启动</strong><p>无 API Key 时运行 NSR_DEMO=1 swift run NativeSpeakerApp，可直接看完整解释流程。</p></div>
-          <div class="try-step"><strong>3. 观察 R11</strong><p>解释成功后右侧出现 Saved to History，并自动选中刚保存的历史项。</p></div>
+          <div class="try-step"><strong>3. 跑 Smoke Test</strong><p>运行 swift run NativeSpeakerSmokeTests，确认文本、截图、PDF 和历史保存闭环。</p></div>
         </div>
       </section>
 
@@ -1085,16 +1085,16 @@
         <article class="panel">
           <h3 id="currentRoundTitle">本轮可感知变化</h3>
           <ul class="flow-list">
-            <li><strong>1</strong><span>选中 Reader 内英文后，Explain 面板只显示当前选区对应的解释状态。</span></li>
-            <li><strong>2</strong><span>点击 Explain 成功后，结果上方显示 Saved to History，证明解释已进入复习记录。</span></li>
-            <li><strong>3</strong><span>History 自动选中新保存的条目，你可以立即回看完整解释或标记收藏。</span></li>
+            <li><strong>1</strong><span>新增 NativeSpeakerSmokeTests 命令，临时生成文章、截图 PNG 和 PDF。</span></li>
+            <li><strong>2</strong><span>自动验证文本导入、Vision OCR、PDFKit 提取、PreviewAI 解释和 History 保存。</span></li>
+            <li><strong>3</strong><span>所有数据写入临时目录并在结束后清理，不污染真实阅读库。</span></li>
           </ul>
         </article>
         <article class="panel">
-          <h3>启动与停止指令</h3>
-          <p class="hint">后台启动会把日志放到 /tmp，不写入仓库，也不会输出 API Key。</p>
-          <div class="command-line">swift run NativeSpeakerApp &gt; /tmp/native-speaker-reader-app.log 2&gt;&amp;1 &amp; echo $! &gt; /tmp/native-speaker-reader-app.pid</div>
-          <div class="command-line">kill $(cat /tmp/native-speaker-reader-app.pid)</div>
+          <h3>验证指令</h3>
+          <p class="hint">Smoke test 不需要 API Key，也不会调用 OpenAI live API。</p>
+          <div class="command-line">swift run NativeSpeakerSmokeTests</div>
+          <div class="command-line">swift build &amp;&amp; swift run NativeSpeakerCoreChecks</div>
         </article>
       </section>
 
@@ -1646,7 +1646,7 @@
       {
         id: "R11",
         title: "History Save Feedback",
-        date: "当前轮次",
+        date: "2026-06-12",
         status: "已落地",
         summary: "解释成功后在 Explain 面板显示保存证据，并自动选中新写入的 History 项。",
         modules: ["SwiftUI", "Explain", "History", "Storage", "Checks", "Docs"],
@@ -1681,17 +1681,57 @@
           ["Storage", "recordLookup contract", "明确 repository 返回值代表新保存项", "CoreChecks 验证返回 item 是 history.first"],
           ["Docs", "startup commands", "让用户能复制启动和停止 App", "README 和 Dashboard 增加普通模式/后台模式指令"]
         ]
+      },
+      {
+        id: "R12",
+        title: "Smoke Test Harness",
+        date: "当前轮次",
+        status: "已落地",
+        summary: "新增可重复运行的本地 smoke test，覆盖文本、截图 OCR、PDF、PreviewAI 和历史持久化。",
+        modules: ["Harness", "Import", "OCR", "PDF", "AI", "History", "Storage", "Checks", "Docs"],
+        commit: "Smoke test harness",
+        purpose: "把真实材料验证从手动体验变成一条可复制命令，每次继续开发前都能快速确认核心学习闭环没有坏。",
+        features: [
+          "新增 NativeSpeakerSmokeTests 可执行目标",
+          "运行时生成临时文本、截图 PNG 和 PDF fixture",
+          "验证文本导入、Vision OCR、PDFKit embedded text extraction",
+          "使用 PreviewAIClient 验证解释结果，不需要 API Key",
+          "验证 lookup history 写入、最新历史项和 documentID 关联",
+          "重新加载 LocalReadingRepository，确认文档和历史能从 JSON 恢复"
+        ],
+        files: [
+          "Package.swift",
+          "Sources/NativeSpeakerSmokeTests/main.swift",
+          "README.md",
+          "Docs/dashboard.html"
+        ],
+        checks: [
+          "swift build 通过",
+          "swift run NativeSpeakerCoreChecks 通过",
+          "swift run NativeSpeakerSmokeTests 通过",
+          "swift run NativeSpeakerAIValidation 通过",
+          "Dashboard 本地链接返回 200 OK"
+        ],
+        log: [
+          ["Harness", "NativeSpeakerSmokeTests", "一条命令验证核心学习闭环", "swift run NativeSpeakerSmokeTests"],
+          ["Import", "fixture import", "验证真实文件导入路径可用", "临时 text、png、pdf 都写入独立 repository"],
+          ["OCR", "VisionOCRService", "检查截图类材料能转成文本", "生成 PNG 后调用 Vision 识别英文"],
+          ["PDF", "PDFTextExtractor", "检查 PDF embedded text extraction", "生成 PDF 后用 PDFKit 提取段落"],
+          ["AI", "PreviewAIClient", "无 Key 也能验证解释结构", "Preview explanation 非空并进入 history"],
+          ["Storage", "repository reload", "确认 JSON 持久化可恢复", "重新实例化 LocalReadingRepository 后保留 3 个文档和 history"],
+          ["Docs", "smoke test docs", "让验证方式可复制", "README 和 Dashboard 增加 Smoke Tests 说明"]
+        ]
       }
     ];
 
     const progress = [
-      ["Import", 78, "文本、图片、PDF 导入可用，导入反馈已打磨"],
+      ["Import", 82, "文本、图片、PDF 导入可用，并有 smoke test 覆盖"],
       ["Reader", 64, "基础阅读和选区可用，待真实窗口截图确认"],
       ["Explain", 86, "AI 状态、错误分类、连接检查和保存反馈已可见"],
-      ["History", 78, "历史、收藏、筛选、详情、自动选中新保存项已可用"],
-      ["Storage", 72, "本地 JSON、导入文件清理、损坏备份已完成"],
-      ["Dashboard", 86, "可网页查看，当前页突出启动、体验和本轮成果"],
-      ["Testing", 68, "CoreChecks、AI validation、App connection check 和保存契约检查可用"],
+      ["History", 80, "历史、收藏、筛选、详情、自动选中新保存项和 smoke persistence 已可用"],
+      ["Storage", 76, "本地 JSON、导入文件清理、损坏备份、reload smoke test 已完成"],
+      ["Dashboard", 88, "可网页查看，当前页突出启动、体验、验证和本轮成果"],
+      ["Testing", 78, "CoreChecks、AI validation、SmokeTests 和 App connection check 可用"],
       ["iOS", 12, "架构保留，尚未建 target"]
     ];
 
@@ -1702,6 +1742,7 @@
       ["Dashboard URL", "http://127.0.0.1:8765/dashboard.html"],
       ["Build", "swift build 通过"],
       ["Core checks", "NativeSpeakerCoreChecks 通过"],
+      ["Smoke tests", "NativeSpeakerSmokeTests 通过"],
       ["AI validation", "无 Key 时安全跳过 live call，并保存 preview history"],
       ["AI status", "App 内可见 Demo / Missing Key / Live Ready"],
       ["Connection check", "Settings 内可运行 AI connection check"],
@@ -1710,14 +1751,14 @@
     ];
 
     const roadmap = [
-      ["真实材料 smoke test", "用一段真实英文文章、一个截图和一个 PDF 分别跑导入、选区、解释、历史保存。"],
       ["真实 API live check", "在 App Settings 保存 Key 后，点击 Check Connection，并按需运行 NativeSpeakerAIValidation。"],
+      ["手动体验脚本", "按文本、截图、PDF 三种材料在 App 内走一遍导入、选区、解释、保存和收藏。"],
       ["截图与体验回放", "补录 App 关键界面截图，让 Dashboard 从示意图升级为真实前端对比。"],
       ["iOS 与同步规划", "等 macOS 闭环稳定后，再设计 iOS target、Share Extension、SwiftData / CloudKit。"]
     ];
 
     const state = {
-      selectedId: "R11",
+      selectedId: "R12",
       module: "全部",
       query: ""
     };

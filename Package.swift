@@ -12,7 +12,8 @@ let package = Package(
         .library(name: "NativeSpeakerCore", targets: ["NativeSpeakerCore"]),
         .executable(name: "NativeSpeakerApp", targets: ["NativeSpeakerApp"]),
         .executable(name: "NativeSpeakerCoreChecks", targets: ["NativeSpeakerCoreChecks"]),
-        .executable(name: "NativeSpeakerAIValidation", targets: ["NativeSpeakerAIValidation"])
+        .executable(name: "NativeSpeakerAIValidation", targets: ["NativeSpeakerAIValidation"]),
+        .executable(name: "NativeSpeakerSmokeTests", targets: ["NativeSpeakerSmokeTests"])
     ],
     targets: [
         .target(
@@ -35,6 +36,13 @@ let package = Package(
         .executableTarget(
             name: "NativeSpeakerAIValidation",
             dependencies: ["NativeSpeakerCore"]
+        ),
+        .executableTarget(
+            name: "NativeSpeakerSmokeTests",
+            dependencies: ["NativeSpeakerCore"],
+            swiftSettings: [
+                .enableUpcomingFeature("ExistentialAny")
+            ]
         )
     ]
 )
