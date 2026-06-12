@@ -37,8 +37,9 @@ Expected purpose: verify the learning loop without any OpenAI API key.
 5. Click `Explain Selection`.
 6. Confirm a structured explanation appears.
 7. Confirm `Saved to History` appears above the result.
-8. Confirm the newest History row is selected.
-9. Click the star button and confirm the item can be favorited.
+8. Confirm the newest History row is selected without duplicating the full explanation detail below the current result.
+9. Click the History row to open `History Detail`, then click `Current` to return to the current explanation.
+10. Click the star button and confirm the item can be favorited.
 
 Pass criteria: demo explanation, history save feedback, history selection, and favorite toggle all work.
 

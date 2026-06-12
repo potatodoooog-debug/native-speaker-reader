@@ -6,6 +6,7 @@ struct ExplanationPanel: View {
     @State private var historyFilter: HistoryFilter = .all
     @State private var showCurrentDocumentOnly = false
     @State private var selectedHistoryItemID: UUID?
+    @State private var detailMode: DetailMode = .current
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -17,12 +18,7 @@ struct ExplanationPanel: View {
                     selectionCard
                     explainButton
                     inlineError
-                    if let explanation = viewModel.explanation {
-                        savedLookupNotice
-                        ExplanationResultView(result: explanation)
-                    } else if !hasSelection {
-                        waitingState
-                    }
+                    detailView
                     historyView
                 }
                 .padding()
@@ -30,6 +26,10 @@ struct ExplanationPanel: View {
         }
         .onChange(of: viewModel.latestSavedLookup?.id) { _, newValue in
             selectedHistoryItemID = newValue
+            detailMode = .current
+        }
+        .onChange(of: viewModel.selectedText) { _, _ in
+            detailMode = .current
         }
     }
 
@@ -186,15 +186,36 @@ struct ExplanationPanel: View {
         .padding(.vertical, 4)
     }
 
+    @ViewBuilder
+    private var detailView: some View {
+        switch detailMode {
+        case .current:
+            if let explanation = viewModel.explanation {
+                savedLookupNotice
+                ExplanationResultView(result: explanation)
+            } else if !hasSelection {
+                waitingState
+            }
+        case .history:
+            if let selectedHistoryItem {
+                HistoryDetailView(item: selectedHistoryItem, onBack: {
+                    detailMode = .current
+                }) {
+                    viewModel.toggleFavorite(selectedHistoryItem)
+                }
+            } else if let explanation = viewModel.explanation {
+                savedLookupNotice
+                ExplanationResultView(result: explanation)
+            } else if !hasSelection {
+                waitingState
+            }
+        }
+    }
+
     private var historyView: some View {
         VStack(alignment: .leading, spacing: 12) {
             historyHeader
             historyControls
-            if let selectedHistoryItem {
-                HistoryDetailView(item: selectedHistoryItem) {
-                    viewModel.toggleFavorite(selectedHistoryItem)
-                }
-            }
             if filteredHistory.isEmpty {
                 ContentUnavailableView(
                     "No Matching History",
@@ -209,6 +230,7 @@ struct ExplanationPanel: View {
                         isSelected: selectedHistoryItemID == item.id,
                         onSelect: {
                             selectedHistoryItemID = item.id
+                            detailMode = .history
                         },
                         onFavorite: {
                             viewModel.toggleFavorite(item)
@@ -267,6 +289,11 @@ struct ExplanationPanel: View {
     }
 }
 
+private enum DetailMode {
+    case current
+    case history
+}
+
 private enum HistoryFilter: String, CaseIterable, Identifiable {
     case all
     case favorites
@@ -316,6 +343,7 @@ private struct ExplanationSection: View {
 
 private struct HistoryDetailView: View {
     let item: LookupHistoryItem
+    let onBack: () -> Void
     let onFavorite: () -> Void
 
     var body: some View {
@@ -329,6 +357,10 @@ private struct HistoryDetailView: View {
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
+                Button(action: onBack) {
+                    Label("Current", systemImage: "arrow.uturn.backward")
+                }
+                .buttonStyle(.bordered)
                 Button(action: onFavorite) {
                     Label(item.isFavorite ? "Favorited" : "Favorite", systemImage: item.isFavorite ? "star.fill" : "star")
                 }
@@ -379,7 +411,7 @@ private struct HistoryRow: View {
             Text(item.explanationSummary)
                 .font(.caption)
                 .foregroundStyle(.secondary)
-                .lineLimit(3)
+                .lineLimit(2)
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
