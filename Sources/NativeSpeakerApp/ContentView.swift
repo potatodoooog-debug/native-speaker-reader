@@ -1,4 +1,7 @@
 import NativeSpeakerCore
+#if os(macOS)
+import AppKit
+#endif
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -212,6 +215,10 @@ struct ContentView: View {
 
             Divider()
 
+            Text("Custom Layout")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
             Button {
                 withAnimation(.easeInOut(duration: 0.2)) {
                     saveCurrentLayout()
@@ -222,20 +229,25 @@ struct ContentView: View {
             }
             .help("Save the currently dragged column proportions as Custom.")
 
-            Button {
-                withAnimation(.easeInOut(duration: 0.24)) {
-                    draftLayoutProportions = customLayoutProportions
-                    layoutPresetRawValue = LayoutPreset.custom.rawValue
-                    workspaceMode = .standard
+            if let customLayoutProportions {
+                Button {
+                    withAnimation(.easeInOut(duration: 0.24)) {
+                        draftLayoutProportions = customLayoutProportions
+                        layoutPresetRawValue = LayoutPreset.custom.rawValue
+                        workspaceMode = .standard
+                    }
+                } label: {
+                    Label(
+                        LayoutPreset.custom.title,
+                        systemImage: layoutPreset == .custom && workspaceMode == .standard ? "checkmark" : LayoutPreset.custom.systemImage
+                    )
                 }
-            } label: {
-                Label(
-                    LayoutPreset.custom.title,
-                    systemImage: layoutPreset == .custom && workspaceMode == .standard ? "checkmark" : LayoutPreset.custom.systemImage
-                )
+                .help(LayoutPreset.custom.helpText)
+            } else {
+                Label("No Custom Saved", systemImage: "slider.horizontal.3")
+                    .foregroundStyle(.secondary)
+                    .help("Drag the column handles, then choose Save Current Layout to create Custom.")
             }
-            .disabled(customLayoutProportions == nil)
-            .help(LayoutPreset.custom.helpText)
         } label: {
             ToolbarHintLabel(
                 title: "Layout",
@@ -540,6 +552,7 @@ private struct ColumnResizeHandle: View {
             .contentShape(Rectangle())
             .onHover { hovering in
                 isHovering = hovering
+                updateCursor(isActive: hovering || isDragging)
             }
             .gesture(
                 DragGesture(minimumDistance: 0)
@@ -547,16 +560,28 @@ private struct ColumnResizeHandle: View {
                         if !isDragging {
                             isDragging = true
                             onStart()
+                            updateCursor(isActive: true)
                         }
                         onDrag(value.translation.width)
                     }
                     .onEnded { _ in
                         isDragging = false
+                        updateCursor(isActive: isHovering)
                         onCommit()
                     }
             )
-            .help(label)
+            .help("\(label): drag left or right to adjust the column width.")
             .accessibilityLabel(label)
+    }
+
+    private func updateCursor(isActive: Bool) {
+        #if os(macOS)
+        if isActive {
+            NSCursor.resizeLeftRight.set()
+        } else {
+            NSCursor.arrow.set()
+        }
+        #endif
     }
 }
 

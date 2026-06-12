@@ -144,16 +144,19 @@ Expected purpose: verify the user can test a layout by hand before saving it.
 
 1. Launch the app.
 2. Resize the app window from an edge or corner and confirm the window size changes.
-3. Drag the slim handle between `Library` and `Reader`; confirm Library gets wider or narrower.
-4. Drag the slim handle between `Reader` and `Explain`; confirm Explain gets wider or narrower.
-5. Open the toolbar `Layout` menu and choose `Save Current Layout`.
-6. Confirm a `Custom layout saved` status appears.
-7. Switch to `Balanced`, then choose `Custom`.
-8. Confirm the saved custom ratio returns.
-9. Quit and reopen the app.
-10. Confirm `Custom` remains available and selected.
+3. Hover over the slim handle between `Library` and `Reader`; confirm it highlights and the cursor changes to left-right resize.
+4. Drag the handle and confirm Library gets wider or narrower.
+5. Drag the slim handle between `Reader` and `Explain`; confirm Explain gets wider or narrower.
+6. Open the toolbar `Layout` menu and confirm the `Custom Layout` section is visible.
+7. If no layout has been saved, confirm the menu shows `No Custom Saved`.
+8. Choose `Save Current Layout`.
+9. Confirm a `Custom layout saved` status appears.
+10. Switch to `Balanced`, then choose `Custom`.
+11. Confirm the saved custom ratio returns.
+12. Quit and reopen the app.
+13. Confirm `Custom` remains available and selected.
 
-Pass criteria: window resize works, column drag feels stable, and saved Custom layout survives relaunch.
+Pass criteria: window resize works, column handles are discoverable, drag feels stable, and saved Custom layout survives relaunch.
 
 ## Focus Mode Check
 

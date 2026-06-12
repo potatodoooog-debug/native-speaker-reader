@@ -879,7 +879,7 @@
       <strong>Native Speaker Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R23 Custom Layout</div>
+    <div class="status">当前轮次：R24 Layout Discoverability</div>
   </header>
 
   <main>
@@ -902,14 +902,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R23 Custom Layout</span>
-          <h1 id="pageTitle">把布局控制交到真实手感里</h1>
-          <p class="lead">App 现在会作为普通前台窗口启动，支持合理缩放；三栏之间可以拖拽调整，满意后可保存为 Custom 布局。</p>
+          <span class="eyebrow">R24 Layout Discoverability</span>
+          <h1 id="pageTitle">让自定义布局更像正式功能</h1>
+          <p class="lead">三栏滑轨现在有更明确的 resize 反馈；Layout 菜单也把 Custom Layout 做成独立区块，未保存和已保存状态更清楚。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && env NSR_DEMO=1 swift run NativeSpeakerApp</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>拖动三栏之间的细分隔线，确认 Library / Reader / Explain 能按手感调整。</span></li>
-            <li><strong>2</strong><span>在 Layout 菜单点击 Save Current Layout，再切回 Custom 验证保存效果。</span></li>
-            <li><strong>3</strong><span>缩放窗口边缘或角落，确认窗口尺寸可以调整。</span></li>
+            <li><strong>1</strong><span>把鼠标放到三栏滑轨上，确认滑轨高亮且 cursor 变成左右 resize。</span></li>
+            <li><strong>2</strong><span>打开 Layout 菜单，确认出现 Custom Layout 区块。</span></li>
+            <li><strong>3</strong><span>保存后从 Custom 直接切回自定义比例。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -924,21 +924,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R23 回应两个核心反馈：截图时间线没有持续记录，以及没有窗口缩放/手动比例时 Split Screen 难以真实评估。</p>
+          <p>R24 回应两个体验反馈：拖拽滑轨第一眼不够明显，以及 Custom 模板需要像其他模式一样清楚可切换。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>可拖拽三栏</h3>
-          <p>Library / Reader / Explain 之间加入细手柄，拖动即可临时调整当前比例。</p>
+          <h3>Resize Cursor</h3>
+          <p>滑轨 hover 时保留蓝色高亮，并在 macOS 上切换为左右 resize 光标。</p>
         </article>
         <article class="panel">
-          <h3>Save Current Layout</h3>
-          <p>满意的比例可以保存为 Custom，再从 Layout 菜单恢复，重启后继续可用。</p>
+          <h3>Custom Layout 区块</h3>
+          <p>Layout 菜单新增 Custom Layout 分组；没有保存时显示 No Custom Saved，保存后显示 Custom。</p>
         </article>
         <article class="panel">
-          <h3>真实截图记录</h3>
-          <p>Dashboard 时间线新增 R23 真实截图，并把首屏截图切换到当前最新界面。</p>
+          <h3>单槽建议</h3>
+          <p>当前只保留一个 Custom 槽位，先把恢复体验做稳，再考虑命名模板和多个自定义方案。</p>
         </article>
       </div>
     </section>
@@ -1020,7 +1020,7 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>自定义布局跑通后，下一步建议做前后截图对比和窗口尺寸记忆，把每轮 UI 变化看得更清楚。</p>
+          <p>Custom 入口清楚后，下一步建议做前后截图对比和窗口尺寸记忆，把每轮 UI 变化看得更清楚。</p>
         </div>
       </div>
       <div class="panel-grid">
@@ -1049,6 +1049,7 @@
           <p><strong>Demo 状态图标</strong>：顶部的播放图标表示当前运行在 Demo Mode，不会调用 OpenAI。R22 改为 App 内即时悬停提示。</p>
           <p><strong>Split Screen</strong>：原 Compact 的产品化命名，面向分屏和小窗口。是否长期保留，建议基于可缩放窗口和 Custom 布局体验后再判断。</p>
           <p><strong>Custom Layout</strong>：用户拖动三栏后主动保存的比例。它适合沉淀你的个人阅读习惯，不替代推荐 preset。</p>
+          <p><strong>No Custom Saved</strong>：表示还没有保存过自定义比例。拖动三栏后选择 Save Current Layout，就会变成可选的 Custom。</p>
           <p><strong>当前限制</strong>：自定义比例已可保存，但窗口尺寸和位置还没有持久化。Focus Mode 已提供接近全屏的 App 内体验，macOS 原生全屏仍可一起使用。</p>
         </div>
       </details>
@@ -1390,18 +1391,29 @@
       {
         id: "R23",
         title: "Custom Layout",
-        date: "当前轮次",
+        date: "2026-06-12",
         status: "已落地",
         modules: ["SwiftUI", "UX", "Layout", "Docs", "Verification"],
         purpose: "让窗口缩放、三栏拖拽和自定义比例保存成为真实可体验能力，并修复 Dashboard 截图时间线不更新的问题。",
         features: ["macOS 前台窗口激活", "默认窗口尺寸和最小尺寸", "三栏拖拽调整", "Save Current Layout 保存 Custom", "R23 真实 App 截图进入 Dashboard 时间线"],
         files: ["NativeSpeakerReaderApp.swift", "RootView.swift", "ContentView.swift", "LayoutPreset.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/dashboard.html", "Docs/assets/"],
         checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation", "Dashboard 浏览器检查", "NativeSpeakerApp 截图采集"]
+      },
+      {
+        id: "R24",
+        title: "Layout Discoverability",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["SwiftUI", "UX", "Layout", "Docs"],
+        purpose: "让三栏拖拽和 Custom 模板入口更容易被发现和理解。",
+        features: ["滑轨 hover 保留高亮", "macOS 左右 resize 光标", "Custom Layout 菜单分组", "No Custom Saved 状态说明", "保存后 Custom 像 preset 一样直接切换"],
+        files: ["ContentView.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/dashboard.html"],
+        checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation", "Dashboard 浏览器检查"]
       }
     ];
 
     const state = {
-      selectedRound: "R23",
+      selectedRound: "R24",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -1572,7 +1584,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R23" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R24" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>

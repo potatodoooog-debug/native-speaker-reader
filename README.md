@@ -83,7 +83,7 @@ These presets are task-oriented rather than purely decorative. `Reading Focus` i
 
 The standard three-column workspace uses app-controlled column proportions so preset changes apply reliably and animate smoothly between modes. Reader is the elastic column in this calculation, so large windows do not leave unused blank space when `Split Screen` is selected.
 
-Drag the slim handles between Library / Reader / Explain to adjust the current workspace. Choose `Layout` > `Save Current Layout` to persist that ratio as `Custom`. The app window has a default size and minimum size so macOS resizing remains available while the reading workspace stays usable.
+Drag the slim handles between Library / Reader / Explain to adjust the current workspace. The handles highlight on hover and use a left-right resize cursor on macOS. Choose `Layout` > `Save Current Layout` to persist that ratio as `Custom`. The `Custom Layout` section in the menu shows whether a saved custom ratio is available. The app window has a default size and minimum size so macOS resizing remains available while the reading workspace stays usable.
 
 ## Focus Mode
 
