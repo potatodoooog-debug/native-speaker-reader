@@ -129,11 +129,12 @@ Expected purpose: compare reading-focused and review-focused workspace proportio
 2. Open the toolbar `Layout` menu.
 3. Choose `Reading Focus` and confirm the Reader becomes the dominant column.
 4. Choose `Review Mode` and confirm the Explain panel becomes wider for reviewing explanation/history detail.
-5. Choose `Compact` and confirm the app remains usable in a smaller window.
+5. Choose `Compact` and confirm Library and Explain become narrower while Reader still fills the remaining window width.
 6. Quit and reopen the app.
 7. Confirm the last chosen preset is still active.
 8. Choose `Reading Focus`, then `Balanced`, and confirm the workspace visibly changes with a smooth transition.
-9. Hover over the toolbar `Layout` button and confirm a help tooltip appears.
+9. Confirm no large unused blank area appears on the right side after choosing `Compact` in a wide window.
+10. Hover over the toolbar `Layout` button and confirm the in-app hint card appears near the top-right of the window.
 
 Pass criteria: all four presets are selectable, visually distinct, smoothly animated, and the selected preset is persisted across relaunch.
 
@@ -163,11 +164,11 @@ Pass criteria: Focus modes are reversible, and Layout preset changes still apply
 Expected purpose: make icon-only controls predictable before clicking.
 
 1. Hover over the `Demo` status icon.
-2. Confirm the tooltip explains Demo Mode does not call OpenAI.
+2. Confirm the in-app hint card explains Demo Mode does not call OpenAI.
 3. Hover over `Layout`, `Focus`, `Paste Text`, `Import`, and `Settings`.
-4. Confirm each tooltip names the control and describes the action.
+4. Confirm each hint names the control and describes the action.
 
-Pass criteria: top toolbar controls can be understood before clicking.
+Pass criteria: top toolbar controls can be understood before clicking, without waiting for macOS system tooltip timing.
 
 ## Stop The Background App
 

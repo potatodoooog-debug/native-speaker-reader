@@ -879,7 +879,7 @@
       <strong>Native Speaker Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R21 Layout Motion</div>
+    <div class="status">当前轮次：R22 Interaction Clarity</div>
   </header>
 
   <main>
@@ -902,14 +902,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R21 Layout Motion</span>
-          <h1 id="pageTitle">让布局切换更可靠、更自然</h1>
-          <p class="lead">标准三栏现在由 App 自己控制宽度，避免系统 split view 缓存导致切换失效；工具栏也加入悬停说明，让每个图标的用途更清楚。</p>
+          <span class="eyebrow">R22 Interaction Clarity</span>
+          <h1 id="pageTitle">让每个布局和图标都有明确价值</h1>
+          <p class="lead">Compact 现在不再浪费大屏空间，Reader 会吃掉剩余宽度；顶部工具栏改成 App 内即时悬停提示，Library 区域也去掉了重复标题。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && env NSR_DEMO=1 swift run NativeSpeakerApp</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>在 Layout 中从 Reading Focus 切到 Balanced，确认视觉确实变化。</span></li>
-            <li><strong>2</strong><span>鼠标悬停顶部图标，查看系统 tooltip 说明。</span></li>
-            <li><strong>3</strong><span>继续试 Focus 菜单，确认专注模式仍然顺手。</span></li>
+            <li><strong>1</strong><span>在 Layout 中选择 Compact，确认右侧不再出现大片空白。</span></li>
+            <li><strong>2</strong><span>鼠标悬停顶部图标，查看右上角即时说明卡。</span></li>
+            <li><strong>3</strong><span>观察左侧栏，只保留真正有信息量的 Library 分组标题。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -924,21 +924,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R21 回应三个反馈：Reading Focus 切 Balanced 可能不刷新、顶部图标需要说明、布局切换需要更丝滑。</p>
+          <p>R22 回应三个反馈：Compact 价值不清晰且右侧空白、系统 tooltip 没出现、左侧 Library 标题重复。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>自控三栏宽度</h3>
-          <p>标准模式不再依赖系统 ideal width 缓存，而是根据窗口宽度和 preset 比例计算三栏宽度。</p>
+          <h3>Compact 铺满窗口</h3>
+          <p>Reader 成为弹性主区域。Compact 只收紧 Library 和 Explain，不再把多余空间留成右侧空白。</p>
         </article>
         <article class="panel">
-          <h3>自然过渡</h3>
-          <p>Layout preset 切换加入 easeInOut 动画，让 Reader 和 Explain 的空间变化更连续。</p>
+          <h3>即时悬停提示</h3>
+          <p>顶部图标不再只依赖 macOS 系统 tooltip，而是在 App 内显示稳定的功能说明卡。</p>
         </article>
         <article class="panel">
-          <h3>悬停说明</h3>
-          <p>Layout、Focus、Paste、Import、Settings 和 Demo 状态都加入系统 tooltip。</p>
+          <h3>Library 去重</h3>
+          <p>移除左上重复的导航标题，保留侧栏里的 Library 和 Favorites 分组，让层级更干净。</p>
         </article>
       </div>
     </section>
@@ -947,7 +947,7 @@
       <div class="section-head">
         <div>
           <h2 id="screenshotsTitle">截图时间线</h2>
-          <p>后续每轮保留一张关键界面截图。点击任意截图在页面内查看，Close 或 Esc 关闭。</p>
+          <p>后续每轮保留一张关键界面截图。点击任意截图在页面内查看，Close 或 Esc 关闭；多图会在同一个 lightbox 里前后切换。</p>
         </div>
       </div>
       <div class="screenshot-grid" id="screenshotGrid"></div>
@@ -1020,7 +1020,7 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>布局切换可靠后，下一步建议进入 Save Current Layout，把你认为舒服的比例保存成自定义 preset。</p>
+          <p>布局和提示更清楚后，下一步建议进入 Save Current Layout，把你认为舒服的比例保存成自定义 preset。</p>
         </div>
       </div>
       <div class="panel-grid">
@@ -1030,7 +1030,7 @@
         </article>
         <article class="panel">
           <h3>截图对比</h3>
-          <p>给截图时间线增加前后对比视图，用来比较 R19、R20、R21 和后续 UI 调整。</p>
+          <p>给截图时间线增加前后对比视图，用来比较 R19、R20、R21、R22 和后续 UI 调整。</p>
         </article>
         <article class="panel">
           <h3>真实 API 体验</h3>
@@ -1046,7 +1046,8 @@
           <p><strong>AppStorage</strong>：SwiftUI 对 UserDefaults 的轻量封装，用来保存 Layout 选择。它适合保存小型偏好，不适合保存大文档。</p>
           <p><strong>NavigationSplitView</strong>：SwiftUI 的系统三栏导航容器。它支持系统式分栏和一定程度的拖拽，但 exact ratio 不完全由我们强制控制。</p>
           <p><strong>Focus Mode</strong>：Standard 是普通三栏；Reader Focus 接近全屏阅读；Explain Focus 单独看解释和历史。它是临时工作状态，布局 preset 仍负责标准三栏比例。</p>
-          <p><strong>Demo 状态图标</strong>：顶部的播放图标表示当前运行在 Demo Mode，不会调用 OpenAI。R21 已为它加入悬停说明。</p>
+          <p><strong>Demo 状态图标</strong>：顶部的播放图标表示当前运行在 Demo Mode，不会调用 OpenAI。R22 改为 App 内即时悬停提示。</p>
+          <p><strong>Compact</strong>：面向分屏和小窗口。它收紧 Library / Explain，但 Reader 仍会铺满剩余宽度，避免大窗口下出现无意义空白。</p>
           <p><strong>当前限制</strong>：标准模式已改为自控三栏宽度并支持动画，但用户手动拖出的具体比例还没有保存为自定义 preset。Focus Mode 已提供接近全屏的 App 内体验，macOS 原生全屏仍可一起使用。</p>
         </div>
       </details>
@@ -1111,8 +1112,8 @@
       {
         id: "compact",
         title: "Compact",
-        ratio: ["0.42fr", "1.22fr", "0.58fr"],
-        detail: "小窗口和分屏优先。三栏都收紧，保留最基本的阅读闭环。"
+        ratio: ["0.42fr", "1.68fr", "0.64fr"],
+        detail: "分屏和小窗口优先。Library / Explain 收紧，Reader 承接剩余空间，保留完整学习闭环。"
       }
     ];
 
@@ -1351,18 +1352,29 @@
       {
         id: "R21",
         title: "Reliable Layout Motion",
+        date: "2026-06-12",
+        status: "已落地",
+        modules: ["SwiftUI", "UX", "Layout", "Docs"],
+        purpose: "修复 preset 间切换偶发不刷新的体验问题，并尝试用系统 help 提升工具栏可理解性。",
+        features: ["标准三栏改为自控宽度计算", "Layout preset 切换加入 easeInOut 动画", "工具栏按钮尝试加入系统 help", "Demo 状态图标尝试加入说明"],
+        files: ["ContentView.swift", "LayoutPreset.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/dashboard.html"],
+        checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation", "Dashboard 浏览器检查"]
+      },
+      {
+        id: "R22",
+        title: "Interaction Clarity",
         date: "当前轮次",
         status: "已落地",
         modules: ["SwiftUI", "UX", "Layout", "Docs"],
-        purpose: "修复 preset 间切换偶发不刷新的体验问题，并提升工具栏可理解性和过渡质感。",
-        features: ["标准三栏改为自控宽度计算", "Layout preset 切换加入 easeInOut 动画", "工具栏按钮加入 help tooltip", "Demo 状态图标加入说明"],
-        files: ["ContentView.swift", "LayoutPreset.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/dashboard.html"],
+        purpose: "让 Compact、工具栏图标和 Library 区域的存在理由更清楚，并修复 Compact 大屏空白。",
+        features: ["Reader 弹性填充剩余宽度", "Compact 不再留下右侧空白", "App 内即时 toolbar hover hint", "移除重复 Library 导航标题"],
+        files: ["ContentView.swift", "LayoutPreset.swift", "LibrarySidebar.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/dashboard.html"],
         checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation", "Dashboard 浏览器检查"]
       }
     ];
 
     const state = {
-      selectedRound: "R21",
+      selectedRound: "R22",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -1533,7 +1545,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R21" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R22" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>

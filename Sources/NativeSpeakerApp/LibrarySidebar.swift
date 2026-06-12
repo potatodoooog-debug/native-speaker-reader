@@ -55,7 +55,6 @@ struct LibrarySidebar: View {
                 }
             }
         }
-        .navigationTitle("Library")
     }
 }
 

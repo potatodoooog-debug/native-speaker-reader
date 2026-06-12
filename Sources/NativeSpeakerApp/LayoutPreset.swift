@@ -99,7 +99,7 @@ enum LayoutPreset: String, CaseIterable, Identifiable {
         case .reviewMode:
             "Give the explanation and history panel more room for review."
         case .compact:
-            "Keep the three-column workspace usable in smaller windows."
+            "Keep Library and Explain narrow while Reader keeps the remaining space for split-screen work."
         }
     }
 }

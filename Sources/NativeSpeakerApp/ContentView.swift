@@ -9,6 +9,7 @@ struct ContentView: View {
     @State private var showingTextImport = false
     @State private var showingSettings = false
     @State private var showingFileImporter = false
+    @State private var toolbarHint: ToolbarHint?
 
     var body: some View {
         workspace
@@ -16,9 +17,15 @@ struct ContentView: View {
             .toolbar {
                 if viewModel.isDemoMode {
                     ToolbarItem {
-                        Label("Demo", systemImage: "play.circle")
+                        ToolbarHintLabel(
+                            title: "Demo",
+                            systemImage: "play.circle",
+                            hint: .demo,
+                            activeHint: $toolbarHint
+                        )
                             .foregroundStyle(.secondary)
                             .help("Demo Mode: preview explanations only. OpenAI is not called.")
+                            .toolbarHint(.demo, activeHint: $toolbarHint)
                     }
                 }
                 ToolbarItemGroup {
@@ -70,6 +77,15 @@ struct ContentView: View {
                         }
                 }
             }
+            .overlay(alignment: .topTrailing) {
+                if let toolbarHint {
+                    ToolbarHintCard(hint: toolbarHint)
+                        .padding(.top, 8)
+                        .padding(.trailing, 14)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                }
+            }
+            .animation(.easeInOut(duration: 0.16), value: toolbarHint)
             .onReceive(NotificationCenter.default.publisher(for: .explainSelectionShortcut)) { _ in
                 viewModel.explainSelection()
             }
@@ -165,9 +181,15 @@ struct ContentView: View {
                 .help(preset.helpText)
             }
         } label: {
-            Label("Layout", systemImage: layoutPreset.systemImage)
+            ToolbarHintLabel(
+                title: "Layout",
+                systemImage: layoutPreset.systemImage,
+                hint: .layout,
+                activeHint: $toolbarHint
+            )
         }
         .help("Layout: choose a saved three-column workspace preset.")
+        .toolbarHint(.layout, activeHint: $toolbarHint)
     }
 
     private var focusMenu: some View {
@@ -186,9 +208,15 @@ struct ContentView: View {
                 .help(mode.helpText)
             }
         } label: {
-            Label("Focus", systemImage: workspaceMode.systemImage)
+            ToolbarHintLabel(
+                title: "Focus",
+                systemImage: workspaceMode.systemImage,
+                hint: .focus,
+                activeHint: $toolbarHint
+            )
         }
         .help("Focus: temporarily switch between standard, reader-focused, and explain-focused workspaces.")
+        .toolbarHint(.focus, activeHint: $toolbarHint)
     }
 
     private var importActions: some View {
@@ -196,23 +224,41 @@ struct ContentView: View {
             Button {
                 showingTextImport = true
             } label: {
-                Label("Paste Text", systemImage: "doc.text")
+                ToolbarHintLabel(
+                    title: "Paste Text",
+                    systemImage: "doc.text",
+                    hint: .pasteText,
+                    activeHint: $toolbarHint
+                )
             }
             .help("Paste Text: import English text from the clipboard or a text draft.")
+            .toolbarHint(.pasteText, activeHint: $toolbarHint)
 
             Button {
                 showingFileImporter = true
             } label: {
-                Label("Import", systemImage: "square.and.arrow.down")
+                ToolbarHintLabel(
+                    title: "Import",
+                    systemImage: "square.and.arrow.down",
+                    hint: .importFile,
+                    activeHint: $toolbarHint
+                )
             }
             .help("Import: add a text file, image, screenshot, or PDF.")
+            .toolbarHint(.importFile, activeHint: $toolbarHint)
 
             Button {
                 showingSettings = true
             } label: {
-                Label("Settings", systemImage: "gearshape")
+                ToolbarHintLabel(
+                    title: "Settings",
+                    systemImage: "gearshape",
+                    hint: .settings,
+                    activeHint: $toolbarHint
+                )
             }
             .help("Settings: manage the OpenAI API key and connection check.")
+            .toolbarHint(.settings, activeHint: $toolbarHint)
         }
     }
 
@@ -224,7 +270,8 @@ struct ContentView: View {
 private extension LayoutPreset {
     func widths(for totalWidth: CGFloat) -> LayoutWidths {
         let dividerSpace: CGFloat = 2
-        let availableWidth = max(totalWidth - dividerSpace, sidebar.min + reader.min + inspector.min)
+        let minimumWidth = sidebar.min + reader.min + inspector.min
+        let availableWidth = max(totalWidth - dividerSpace, minimumWidth)
         let proportions = proportions
 
         var sidebarWidth = (availableWidth * proportions.sidebar).clamped(to: sidebar.min...sidebar.max)
@@ -242,19 +289,95 @@ private extension LayoutPreset {
             readerWidth = availableWidth - sidebarWidth - inspectorWidth
         }
 
-        if readerWidth > reader.max {
-            readerWidth = reader.max
-            let remainingWidth = availableWidth - readerWidth
-            let sidebarShare = proportions.sidebar / (proportions.sidebar + proportions.inspector)
-            sidebarWidth = (remainingWidth * sidebarShare).clamped(to: sidebar.min...sidebar.max)
-            inspectorWidth = (remainingWidth - sidebarWidth).clamped(to: inspector.min...inspector.max)
-        }
-
         return LayoutWidths(
             sidebar: sidebarWidth.rounded(),
             reader: readerWidth.rounded(),
             inspector: inspectorWidth.rounded()
         )
+    }
+}
+
+private struct ToolbarHint: Equatable {
+    let title: String
+    let detail: String
+    let systemImage: String
+
+    static let demo = ToolbarHint(
+        title: "Demo Mode",
+        detail: "Uses preview explanations only. OpenAI is not called.",
+        systemImage: "play.circle"
+    )
+
+    static let layout = ToolbarHint(
+        title: "Layout",
+        detail: "Switch saved three-column presets for reading, balance, review, or compact work.",
+        systemImage: "rectangle.split.3x1"
+    )
+
+    static let focus = ToolbarHint(
+        title: "Focus",
+        detail: "Temporarily hide panels for focused reading or explanation review.",
+        systemImage: "scope"
+    )
+
+    static let pasteText = ToolbarHint(
+        title: "Paste Text",
+        detail: "Create a reading document from pasted English text.",
+        systemImage: "doc.text"
+    )
+
+    static let importFile = ToolbarHint(
+        title: "Import",
+        detail: "Import text, image, screenshot, or PDF files.",
+        systemImage: "square.and.arrow.down"
+    )
+
+    static let settings = ToolbarHint(
+        title: "Settings",
+        detail: "Manage the OpenAI API key and connection check.",
+        systemImage: "gearshape"
+    )
+}
+
+private struct ToolbarHintLabel: View {
+    let title: String
+    let systemImage: String
+    let hint: ToolbarHint
+    @Binding var activeHint: ToolbarHint?
+
+    var body: some View {
+        Label(title, systemImage: systemImage)
+            .contentShape(Rectangle())
+            .onHover { hovering in
+                activeHint = hovering ? hint : nil
+            }
+    }
+}
+
+private struct ToolbarHintCard: View {
+    let hint: ToolbarHint
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: hint.systemImage)
+                .frame(width: 22)
+                .foregroundStyle(.teal)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(hint.title)
+                    .font(.callout.weight(.semibold))
+                Text(hint.detail)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .frame(width: 300, alignment: .leading)
+        .background(.regularMaterial)
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .shadow(color: Color.black.opacity(0.12), radius: 18, x: 0, y: 10)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -267,6 +390,14 @@ private struct LayoutWidths {
 private extension Comparable {
     func clamped(to limits: ClosedRange<Self>) -> Self {
         min(max(self, limits.lowerBound), limits.upperBound)
+    }
+}
+
+private extension View {
+    func toolbarHint(_ hint: ToolbarHint, activeHint: Binding<ToolbarHint?>) -> some View {
+        onHover { hovering in
+            activeHint.wrappedValue = hovering ? hint : nil
+        }
     }
 }
 

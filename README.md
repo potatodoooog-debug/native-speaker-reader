@@ -74,13 +74,13 @@ Use the app toolbar's `Layout` menu to switch between four saved three-column la
 - `Reading Focus`: wider Reader, narrower Explain panel.
 - `Balanced`: default general-purpose reading layout.
 - `Review Mode`: wider Explain panel for history and explanation review.
-- `Compact`: tighter layout for smaller windows.
+- `Compact`: narrower Library and Explain panels for split-screen work while Reader keeps the remaining space.
 
 The selected preset is stored with `AppStorage`, so it remains active after restarting the app.
 
-These presets are task-oriented rather than purely decorative. `Reading Focus` is for long-form reading, `Review Mode` is for comparing the current explanation with history, and `Compact` keeps the app usable in split-screen or smaller windows. A future custom preset flow can persist user-defined ratios.
+These presets are task-oriented rather than purely decorative. `Reading Focus` is for long-form reading, `Review Mode` is for comparing the current explanation with history, and `Compact` keeps the complete Library / Reader / Explain loop usable beside another app. A future custom preset flow can persist user-defined ratios.
 
-The standard three-column workspace uses app-controlled column proportions so preset changes apply reliably and animate smoothly between modes.
+The standard three-column workspace uses app-controlled column proportions so preset changes apply reliably and animate smoothly between modes. Reader is the elastic column in this calculation, so large windows do not leave unused blank space when a compact preset is selected.
 
 ## Focus Mode
 
@@ -92,7 +92,7 @@ Use the app toolbar's `Focus` menu to switch between temporary workspace modes:
 
 Focus mode is not a saved layout preset. It is a temporary way to get a near full-screen reading or review surface. Choosing a `Layout` preset returns the app to `Standard` and rebuilds the split view so preset changes are applied visibly.
 
-Toolbar controls use macOS help tooltips. Hover over `Demo`, `Layout`, `Focus`, `Paste Text`, `Import`, or `Settings` to see the control purpose.
+Toolbar controls show an in-app hover hint. Hover over `Demo`, `Layout`, `Focus`, `Paste Text`, `Import`, or `Settings` to see the control name and purpose without relying on delayed macOS system tooltips.
 
 ## AI Validation
 
