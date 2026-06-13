@@ -24,6 +24,15 @@ clean_bundle_xattrs() {
   xattr -d 'com.apple.fileprovider.fpfs#P' "$APP_DIR" 2>/dev/null || true
 }
 
+remove_legacy_desktop_launcher() {
+  local legacy_launcher="$HOME/Desktop/$LEGACY_APP_NAME"
+  local legacy_target="$DIST_DIR/$LEGACY_APP_NAME.app"
+
+  if [[ -L "$legacy_launcher" && "$(readlink "$legacy_launcher")" == "$legacy_target" ]]; then
+    rm -f "$legacy_launcher"
+  fi
+}
+
 echo "Building $EXECUTABLE_NAME ($CONFIGURATION)..."
 swift build -c "$CONFIGURATION" --product "$EXECUTABLE_NAME"
 
@@ -35,6 +44,7 @@ if [[ ! -x "$EXECUTABLE_PATH" ]]; then
   exit 1
 fi
 
+remove_legacy_desktop_launcher
 rm -rf "$APP_DIR" "$DIST_DIR/$LEGACY_APP_NAME.app" "$ICONSET_DIR" "$ICON_PNG"
 mkdir -p "$MACOS_DIR" "$RESOURCES_DIR" "$ICONSET_DIR"
 
@@ -175,9 +185,7 @@ fi
 
 if [[ "${NSR_CREATE_DESKTOP_ALIAS:-0}" == "1" ]]; then
   rm -f "$HOME/Desktop/$APP_NAME"
-  if [[ -L "$HOME/Desktop/$LEGACY_APP_NAME" ]]; then
-    rm -f "$HOME/Desktop/$LEGACY_APP_NAME"
-  fi
+  remove_legacy_desktop_launcher
   ln -s "$APP_DIR" "$HOME/Desktop/$APP_NAME"
   echo "Desktop launcher created: $HOME/Desktop/$APP_NAME"
 fi

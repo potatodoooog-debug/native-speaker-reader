@@ -1664,9 +1664,9 @@
         status: "已落地",
         modules: ["Brand", "Packaging", "macOS", "Docs", "Dashboard", "Verification"],
         purpose: "把用户可见产品名改为 MurMur Reader，同时保留内部技术标识以保护已有数据。",
-        features: ["窗口标题 MurMur Reader", "本机 app bundle 显示 MurMur Reader.app", "README 和 smoke test 入口更新", "Dashboard 品牌更新", "Maintenance log 记录兼容性边界", "内部标识暂不迁移"],
+        features: ["窗口标题 MurMur Reader", "本机 app bundle 显示 MurMur Reader.app", "旧桌面启动器自动清理", "README 和 smoke test 入口更新", "Maintenance log 记录兼容性边界", "内部标识暂不迁移"],
         files: ["ContentView.swift", "Scripts/package-macos-app.sh", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "Docs/dashboard.html"],
-        checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation", "package script"]
+        checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation", "package script", "Desktop launcher open check"]
       }
     ];
 

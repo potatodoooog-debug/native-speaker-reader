@@ -19,6 +19,7 @@ Implemented:
 - Changed the macOS window title to `MurMur Reader`.
 - Updated the local app bundle display name to `MurMur Reader.app`.
 - The packaging script removes older generated `Native Speaker Reader.app` bundles to avoid duplicate Finder launch targets.
+- Fixed the Desktop launcher rename path: an old `Native Speaker Reader` symlink could point to the removed generated app and produce Finder's "original item can't be found" error.
 - Updated README, manual smoke test, Dashboard, and maintenance log display references.
 - Kept Swift package/product names, bundle id, Keychain service, UserDefaults keys, and Application Support directories unchanged for compatibility.
 
@@ -31,6 +32,7 @@ User value:
 Reusable lesson:
 
 - Brand changes should be staged. Rename what users see first, then migrate internal identifiers only when there is a tested data migration and a clear reason.
+- When a generated `.app` is renamed, also migrate or remove desktop launchers that point to the generated bundle. Otherwise the app can be healthy while the user's visible launcher is broken.
 - App bundles created inside the current Documents/File Provider path can have `com.apple.FinderInfo` or fileprovider xattrs reattached by macOS after cleanup. Basic `codesign --verify` can still pass; strict verification may fail because of the local folder metadata. Treat that as a local packaging-environment note, not as a Keychain/data migration issue.
 
 ## R39 - Gentle Live Requirement Guidance

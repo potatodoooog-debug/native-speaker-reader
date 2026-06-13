@@ -32,10 +32,11 @@ Expected purpose: verify the app can launch like ordinary local macOS software.
 
 1. Run `Scripts/package-macos-app.sh`.
 2. Confirm `dist/MurMur Reader.app` exists.
-3. Run `open "dist/MurMur Reader.app"` or double-click the app in Finder.
-4. Confirm the main window opens without Terminal.
-5. Open Settings from the toolbar gear button and confirm provider settings are still available.
-6. Confirm the app bundle does not contain any API key or local data. API keys stay in Keychain; non-secret settings and reading data stay in Application Support.
+3. Confirm any old Desktop launcher named `Native Speaker Reader` that pointed to this project's old generated app is gone.
+4. Run `open "dist/MurMur Reader.app"` or double-click the app in Finder.
+5. Confirm the main window opens without Terminal.
+6. Open Settings from the toolbar gear button and confirm provider settings are still available.
+7. Confirm the app bundle does not contain any API key or local data. API keys stay in Keychain; non-secret settings and reading data stay in Application Support.
 
 Optional local install checks:
 
