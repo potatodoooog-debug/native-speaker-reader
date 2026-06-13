@@ -20,7 +20,7 @@ final class ReaderViewModel: ObservableObject {
     @Published var explanation: ExplanationResult?
     @Published var explanationFailure: ExplanationFailure?
     @Published var isExplaining = false
-    @Published var statusMessage: String?
+    @Published var importFeedback: ImportFeedback?
     @Published var errorMessage: String?
     @Published var apiKeyDraft = ""
     @Published var providerConfigurationDraft: AIProviderConfiguration
@@ -99,11 +99,11 @@ final class ReaderViewModel: ObservableObject {
             let isReplacingKey = APIKeyDraftPolicy.replacementKey(from: apiKeyDraft) != nil
             let apiKey = try persistAISettingsDraft()
             if isReplacingKey {
-                statusMessage = "API key saved in Keychain."
+                showStatus("API key saved in Keychain.", systemImage: "key.fill")
             } else if apiKey.isEmpty {
-                statusMessage = "Provider settings saved. No API key added."
+                showStatus("Provider settings saved. No API key added.", systemImage: "checkmark.circle")
             } else {
-                statusMessage = "Provider settings saved. Existing API key kept."
+                showStatus("Provider settings saved. Existing API key kept.", systemImage: "checkmark.circle")
             }
         } catch {
             errorMessage = error.localizedDescription
@@ -137,7 +137,7 @@ final class ReaderViewModel: ObservableObject {
             )
             aiConnectionCheckStatus = .idle
             refreshAIServiceStatus()
-            statusMessage = "API key removed from Keychain."
+            showStatus("API key removed from Keychain.", systemImage: "key.slash")
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -153,7 +153,7 @@ final class ReaderViewModel: ObservableObject {
             selectedDocument = document
             clearSelection()
             refreshAIServiceStatus()
-            statusMessage = "Imported \(document.title) · \(document.textMetrics.formattedSummary)."
+            importFeedback = .imported(document: document)
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -168,7 +168,7 @@ final class ReaderViewModel: ObservableObject {
         clearSelection()
         refreshAIServiceStatus()
         aiConnectionCheckStatus = .idle
-        statusMessage = "Loaded \(document.title)."
+        showStatus("Loaded \(document.title).", systemImage: "play.circle")
     }
 
     func importFile(_ url: URL) {
@@ -226,7 +226,7 @@ final class ReaderViewModel: ObservableObject {
             if latestSavedLookup?.id == item.id {
                 latestSavedLookup = nil
             }
-            statusMessage = "History item deleted."
+            showStatus("History item deleted.", systemImage: "trash")
             objectWillChange.send()
         } catch {
             errorMessage = error.localizedDescription
@@ -289,11 +289,7 @@ final class ReaderViewModel: ObservableObject {
             selectedDocument = document
             clearSelection()
             refreshAIServiceStatus()
-            if let textCleaningResult, textCleaningResult.didClean {
-                statusMessage = "Imported \(document.title) · cleaned screenshot text · \(document.textMetrics.formattedSummary)."
-            } else {
-                statusMessage = "Imported \(document.title) · \(document.textMetrics.formattedSummary)."
-            }
+            importFeedback = .imported(document: document, cleaningResult: textCleaningResult)
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -324,7 +320,7 @@ final class ReaderViewModel: ObservableObject {
             explanation = result
             let savedLookup = try repository.recordLookup(document: selectedDocument, request: request, result: result)
             latestSavedLookup = savedLookup
-            statusMessage = "Explanation saved to History."
+            showStatus("Explanation saved to History.", systemImage: "checkmark.circle.fill")
         } catch {
             explanationFailure = ExplanationFailure(error: error, configuration: providerConfigurationDraft)
         }
@@ -349,7 +345,10 @@ final class ReaderViewModel: ObservableObject {
                 throw AIClientError.invalidResponse
             }
             aiConnectionCheckStatus = .passed(Date())
-            statusMessage = isReplacingKey ? "API key saved and connection checked." : "Connection checked with saved API key."
+            showStatus(
+                isReplacingKey ? "API key saved and connection checked." : "Connection checked with saved API key.",
+                systemImage: "checkmark.seal"
+            )
         } catch {
             aiConnectionCheckStatus = .failed(ExplanationFailure(error: error, configuration: providerConfigurationDraft))
         }
@@ -372,6 +371,10 @@ final class ReaderViewModel: ObservableObject {
         explanation = nil
         explanationFailure = nil
         latestSavedLookup = nil
+    }
+
+    private func showStatus(_ message: String, systemImage: String) {
+        importFeedback = .general(message, systemImage: systemImage)
     }
 
     private func explanationClient() -> any AIClient {

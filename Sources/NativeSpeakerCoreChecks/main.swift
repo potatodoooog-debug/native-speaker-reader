@@ -178,6 +178,7 @@ struct NativeSpeakerCoreChecks {
 
         try check(result.detectedSocialScreenshot, "Social screenshot should be detected.")
         try check(result.didClean, "Social screenshot cleaner should remove UI noise.")
+        try check(result.feedbackSummary?.contains("UI noise") == true, "Cleanup feedback summary should explain social UI cleanup.")
         try check(result.text.contains("small talk is not about saying something brilliant."), "Cleaner removed tweet body.")
         try check(result.text.contains("something easy to respond to."), "Cleaner removed continuation text.")
         try check(!result.text.localizedCaseInsensitiveContains("For you"), "Cleaner kept navigation text.")

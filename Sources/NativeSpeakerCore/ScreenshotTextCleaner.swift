@@ -21,6 +21,18 @@ public struct ScreenshotTextCleaningResult: Equatable, Sendable {
     public var didClean: Bool {
         removedLineCount > 0
     }
+
+    public var feedbackSummary: String? {
+        guard didClean else {
+            return nil
+        }
+
+        let lineLabel = removedLineCount == 1 ? "line" : "lines"
+        if detectedSocialScreenshot {
+            return "Cleaned \(removedLineCount) UI noise \(lineLabel)"
+        }
+        return "Cleaned \(removedLineCount) repeated OCR \(lineLabel)"
+    }
 }
 
 public struct ScreenshotTextCleaner: Sendable {

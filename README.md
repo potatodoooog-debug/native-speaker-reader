@@ -106,6 +106,8 @@ Image and screenshot imports run local Vision OCR, then apply a conservative cle
 
 The cleanup only becomes more aggressive when the OCR text looks like a social screenshot. Plain image OCR stays close to the recognized text so normal screenshots, notes, and article images are not over-cleaned.
 
+After import, the bottom feedback toast shows whether cleanup happened and how many obvious UI noise lines were removed. This keeps the workflow light while making automatic cleanup visible and trustworthy.
+
 ## AI Provider Settings
 
 The default provider is official OpenAI:

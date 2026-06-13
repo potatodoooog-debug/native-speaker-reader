@@ -69,17 +69,14 @@ struct ContentView: View {
                 Text(viewModel.errorMessage ?? "")
             }
             .overlay(alignment: .bottom) {
-                if let statusMessage = viewModel.statusMessage {
-                    Text(statusMessage)
-                        .font(.footnote)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .background(.thinMaterial)
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                if let feedback = viewModel.importFeedback {
+                    ImportFeedbackToast(feedback: feedback)
                         .padding()
-                        .task {
-                            try? await Task.sleep(for: .seconds(2))
-                            viewModel.statusMessage = nil
+                        .task(id: feedback) {
+                            try? await Task.sleep(for: .seconds(feedback.kind == .cleanup ? 4 : 2))
+                            if viewModel.importFeedback == feedback {
+                                viewModel.importFeedback = nil
+                            }
                         }
                 }
             }
@@ -397,7 +394,51 @@ struct ContentView: View {
         draftLayoutProportions = proportions
         dragStartWidths = nil
         layoutPresetRawValue = LayoutPreset.custom.rawValue
-        viewModel.statusMessage = "Custom layout saved"
+        viewModel.importFeedback = .general("Custom layout saved", systemImage: "tray.and.arrow.down")
+    }
+}
+
+private struct ImportFeedbackToast: View {
+    var feedback: ImportFeedback
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: feedback.systemImage)
+                .font(.body)
+                .foregroundStyle(iconColor)
+                .frame(width: 20)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(feedback.title)
+                    .font(.footnote)
+                    .fontWeight(.semibold)
+                    .lineLimit(1)
+                if !feedback.detail.isEmpty {
+                    Text(feedback.detail)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .frame(maxWidth: 420, alignment: .leading)
+        .background(.thinMaterial)
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .overlay {
+            RoundedRectangle(cornerRadius: 8)
+                .stroke(.quaternary)
+        }
+    }
+
+    private var iconColor: Color {
+        switch feedback.kind {
+        case .cleanup:
+            .accentColor
+        case .general, .importResult:
+            .green
+        }
     }
 }
 

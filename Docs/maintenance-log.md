@@ -6,6 +6,32 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R38 - Import Feedback
+
+Date: 2026-06-13
+
+Tag: `r38-import-feedback`
+
+Purpose: make automatic screenshot cleanup visible without interrupting the import-to-reading flow.
+
+Implemented:
+
+- Replaced the plain status string with structured `ImportFeedback`.
+- Added a compact bottom toast with icon, title, and detail.
+- Screenshot cleanup imports now report how many obvious UI noise lines were removed.
+- Cleanup feedback stays visible a little longer than generic success messages.
+- Added a reusable cleanup feedback summary in `ScreenshotTextCleaningResult`.
+
+User value:
+
+- Users can trust that the app cleaned the screenshot intentionally, not silently.
+- Import remains fast and low-friction; no modal or extra form blocks reading.
+- The feedback prepares a natural path for a future cleanup preview if we need one.
+
+Reusable lesson:
+
+- Automatic content transformations should be visible but lightweight. Start with a clear summary before adding heavier before/after review UI.
+
 ## R37 - Screenshot Text Cleanup
 
 Date: 2026-06-13
