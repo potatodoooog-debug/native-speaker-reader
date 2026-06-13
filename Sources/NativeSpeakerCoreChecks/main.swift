@@ -13,6 +13,7 @@ struct NativeSpeakerCoreChecks {
         try responsesParserReadsNestedContentText()
         try generatedTextParserExtractsFencedJSON()
         try generatedTextParserFallsBackToProse()
+        try explanationPromptTemplateUsesCoachingContract()
         try providerConfigurationBuildsEndpoints()
         try providerPresetsProvideSafeConnectionDefaults()
         try providerDisplayIdentityUsesPresetName()
@@ -132,6 +133,23 @@ struct NativeSpeakerCoreChecks {
 
         try check(result.chineseExplanation == "This is a plain explanation.", "Prose fallback changed explanation text.")
         try check(result.grammarAnalysis.contains("prose"), "Prose fallback did not mark grammar analysis.")
+    }
+
+    private static func explanationPromptTemplateUsesCoachingContract() throws {
+        let request = LookupRequest(
+            selectedText: "It is not about saying something brilliant.",
+            surroundingContext: "Small talk is often misunderstood. It is not about saying something brilliant.",
+            documentKind: .text
+        )
+        let prompt = ExplanationPromptTemplate.makePrompt(for: request)
+
+        try check(prompt.contains("senior English reading coach"), "Prompt should define the tutor role.")
+        try check(prompt.contains("Required quality template"), "Prompt should include the quality template.")
+        try check(prompt.contains("literal meaning, real contextual meaning, tone"), "Prompt should require contextual meaning and tone.")
+        try check(prompt.contains("reusable English phrases or chunks"), "Prompt should ask for reusable review chunks.")
+        try check(prompt.contains("Do not wrap it in Markdown"), "Prompt should reject Markdown wrapping.")
+        try check(prompt.contains(request.selectedText), "Prompt should include selected text.")
+        try check(prompt.contains(request.surroundingContext), "Prompt should include surrounding context.")
     }
 
     private static func providerConfigurationBuildsEndpoints() throws {
@@ -514,6 +532,8 @@ struct NativeSpeakerCoreChecks {
         try check(!result.chineseExplanation.isEmpty, "Preview explanation was empty.")
         try check(!result.grammarAnalysis.isEmpty, "Preview grammar analysis was empty.")
         try check(!result.usageScenarios.isEmpty, "Preview usage scenarios were empty.")
+        try check(result.usageScenarios.count >= 2, "Preview explanation should include multiple usage scenarios.")
+        try check(result.naturalExpressionNotes.contains("常见误区"), "Preview explanation should include a learner-facing caution.")
     }
 
     private static func fileStoreCopiesIntoImportsDirectory() throws {

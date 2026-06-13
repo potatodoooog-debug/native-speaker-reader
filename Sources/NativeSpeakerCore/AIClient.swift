@@ -202,7 +202,7 @@ public struct OpenAIResponsesClient: AIClient {
         urlRequest.httpMethod = "POST"
         urlRequest.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
         urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        let prompt = prompt(for: request)
+        let prompt = ExplanationPromptTemplate.makePrompt(for: request)
         switch configuration.endpointKind {
         case .responses:
             urlRequest.httpBody = try JSONEncoder().encode(OpenAIResponsesRequest(
@@ -274,48 +274,28 @@ public struct OpenAIResponsesClient: AIClient {
         return try ExplanationResultParser.parseGeneratedText(content)
     }
 
-    private func prompt(for request: LookupRequest) -> String {
-        """
-        You are an English reading tutor for a Chinese learner.
-
-        Explain only the selected English using the surrounding context. Do not infer from unavailable document text.
-
-        Document kind: \(request.documentKind.rawValue)
-
-        Selected English:
-        \(request.selectedText)
-
-        Surrounding context:
-        \(request.surroundingContext)
-
-        Return strict JSON only, matching this Swift Codable shape:
-        {
-          "chineseExplanation": "中文精讲，说明上下文里的准确含义、语气、潜台词或文体效果",
-          "grammarAnalysis": "语法结构解析，指出主干、修饰、时态、从句或难点",
-          "usageScenarios": ["常见使用场景 1", "常见使用场景 2"],
-          "keyPhrases": ["重点词组或表达 1", "重点词组或表达 2"],
-          "naturalExpressionNotes": "native speaker 自然表达提示，说明是否正式、口语、讽刺、委婉等"
-        }
-        """
-    }
 }
 
 public struct PreviewAIClient: AIClient {
     public init() {}
 
     public func explain(_ request: LookupRequest, apiKey: String) async throws -> ExplanationResult {
-        ExplanationResult(
-            chineseExplanation: "“\(request.selectedText)” 在当前上下文中需要结合前后文理解。这里会给出中文释义、语气和潜台词。",
-            grammarAnalysis: "这里会拆解句子主干、从句、修饰关系、时态和容易误读的结构。",
+        let selectedText = request.selectedText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let reviewChunks = selectedText
+            .split(separator: " ")
+            .prefix(5)
+            .map(String.init)
+
+        return ExplanationResult(
+            chineseExplanation: "“\(selectedText)” 的重点不是逐词翻译，而是看它在上下文里承担什么作用。真实阅读时要同时判断字面意思、说话人的态度，以及这句话为什么在这里出现。上下文不足时，应该保留一点判断余地，而不是硬编背景。",
+            grammarAnalysis: "先找句子主干，再看哪些短语在补充范围、原因、对象或语气。遇到长句时，把修饰成分暂时拿开，先确认谁在做什么、重点落在哪里。这个拆法能避免只认识单词却误解整句。",
             usageScenarios: [
-                "社交聊天中用于表达真实语气或隐含态度。",
-                "长文阅读中用于判断作者立场或叙事节奏。"
+                "阅读长段落时，用来判断作者真正强调的重点。",
+                "对话或叙事里，用来捕捉说话人的态度、轻重和潜台词。",
+                "复习时，可把它当作一个可迁移的表达块，而不是孤立单词。"
             ],
-            keyPhrases: request.selectedText
-                .split(separator: " ")
-                .prefix(4)
-                .map(String.init),
-            naturalExpressionNotes: "这里会说明 native speaker 是否常用、正式程度、口语色彩和可替代表达。"
+            keyPhrases: reviewChunks.isEmpty ? [selectedText] : reviewChunks,
+            naturalExpressionNotes: "自然表达的关键是判断它在当前场景里是否正式、委婉、口语或带强调。学习时不要只背中文释义，还要记住它适合回应什么情境。常见误区是把每个词都翻出来，却忽略整句话的功能。"
         )
     }
 }

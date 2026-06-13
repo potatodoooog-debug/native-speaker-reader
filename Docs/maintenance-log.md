@@ -6,6 +6,32 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R35 - Explanation Quality Template
+
+Date: 2026-06-13
+
+Tag: `r35-explanation-quality-template`
+
+Purpose: make explanations more stable and coach-like without changing the saved History schema.
+
+Implemented:
+
+- Added `ExplanationPromptTemplate` as a reusable core prompt contract.
+- Strengthened the live AI prompt around literal meaning, contextual meaning, tone, grammar, reusable chunks, and learner misunderstandings.
+- Updated `PreviewAIClient` so no-key demo explanations follow the same learning shape.
+- Renamed Explain sections from generic `使用场景` / `重点表达` to `场景与语气` / `可复用表达`.
+- Added checks that the prompt includes the coaching contract and strict JSON guidance.
+
+User value:
+
+- Each explanation is easier to compare and review because the structure is stable.
+- Demo mode now previews the real learning experience more accurately.
+- The app gets closer to being a reading coach, not only a translation helper.
+
+Reusable lesson:
+
+- Treat prompts as product contracts. Put stable prompt templates in testable core code instead of burying them as private strings inside network clients.
+
 ## R34 - History Scope Polish
 
 Date: 2026-06-13

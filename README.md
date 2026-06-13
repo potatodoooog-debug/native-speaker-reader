@@ -88,6 +88,18 @@ Settings allows saving and checking AI provider settings while the app is launch
 
 Open Settings from the toolbar gear button or with `Command + ,` on macOS.
 
+## Explanation Quality
+
+Explain uses a stable reading-coach template so live and preview explanations follow the same learning shape:
+
+- `中文精讲`: literal meaning, contextual meaning, tone, and why the wording matters.
+- `语法解析`: sentence core, modifiers, tense/aspect, clauses, or the grammar point that blocks understanding.
+- `场景与语气`: real situations or speaker intentions where the expression naturally appears.
+- `可复用表达`: short English chunks worth reviewing.
+- `自然表达提示`: register, naturalness, alternatives, and common learner misunderstandings to avoid.
+
+The template is intentionally strict about using only the selected text and provided context, so explanations stay useful without inventing unavailable background.
+
 ## AI Provider Settings
 
 The default provider is official OpenAI:

@@ -536,8 +536,8 @@ private struct ExplanationResultView: View {
         VStack(alignment: .leading, spacing: 14) {
             ExplanationSection(title: "中文精讲", text: result.chineseExplanation)
             ExplanationSection(title: "语法解析", text: result.grammarAnalysis)
-            ExplanationSection(title: "使用场景", text: result.usageScenarios.joined(separator: "\n"))
-            ExplanationSection(title: "重点表达", text: result.keyPhrases.joined(separator: "\n"))
+            ExplanationSection(title: "场景与语气", text: result.usageScenarios.joined(separator: "\n"))
+            ExplanationSection(title: "可复用表达", text: result.keyPhrases.joined(separator: "\n"))
             ExplanationSection(title: "自然表达提示", text: result.naturalExpressionNotes)
         }
     }
@@ -587,8 +587,8 @@ private struct HistoryDetailView: View {
             ExplanationSection(title: "Selected", text: item.selectedText)
             ExplanationSection(title: "中文精讲", text: item.explanationSummary)
             ExplanationSection(title: "语法解析", text: item.grammarNotes)
-            ExplanationSection(title: "使用场景", text: item.usageScenarios)
-            ExplanationSection(title: "重点表达", text: item.keyPhrases)
+            ExplanationSection(title: "场景与语气", text: item.usageScenarios)
+            ExplanationSection(title: "可复用表达", text: item.keyPhrases)
             ExplanationSection(title: "自然表达提示", text: item.naturalExpressionNotes)
         }
         .padding(12)
