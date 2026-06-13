@@ -920,7 +920,7 @@
       <strong>Native Speaker Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R27 Live Explain From Demo</div>
+    <div class="status">当前轮次：R28 AI Provider Settings</div>
   </header>
 
   <main>
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R27 Live Explain From Demo</span>
-          <h1 id="pageTitle">让 Demo 也能测试真实 Explain</h1>
-          <p class="lead">无 Key 时 Demo 继续 Preview；保存有效 OpenAI API Key 后，Demo 文章也会走 live Explain，方便直接验收真实输出质量。</p>
+          <span class="eyebrow">R28 AI Provider Settings</span>
+          <h1 id="pageTitle">让 AI 接入不再只绑 OpenAI</h1>
+          <p class="lead">Settings 现在支持 OpenAI-compatible provider、Base URL、Model 和 API type；cc switch 只要提供兼容 HTTP endpoint，就可以配置进 App。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && env NSR_DEMO=1 swift run NativeSpeakerApp</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>打开 Settings，填入 Key 后直接点 Check Connection；它会先保存再验证。</span></li>
-            <li><strong>2</strong><span>确认 Explain 面板从 Demo Mode 变成 API Key Saved；Connection OK 才代表 Key 已通过验证。</span></li>
-            <li><strong>3</strong><span>选择 Demo 文本并 Explain，确认真实 API 结果保存到 History。</span></li>
+            <li><strong>1</strong><span>打开 Settings，选择 OpenAI 或 OpenAI-compatible。</span></li>
+            <li><strong>2</strong><span>填入 API type、Base URL、Model 和 Key，再点 Check Connection。</span></li>
+            <li><strong>3</strong><span>Connection OK 后选择 Demo 文本并 Explain，确认结果保存到 History。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R27 回应真实 API 反馈：填入 Key 后 Demo Explain 仍像无效，因为 Demo 运行路径仍强制使用 Preview。</p>
+          <p>R28 回应 cc switch 反馈：官方 OpenAI quota 不可用时，App 需要支持 OpenAI-compatible 供应商或本地代理。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>Live 优先</h3>
-          <p>只要 Keychain 里有 API Key，Demo 和示例文章都会尝试 live Explain；连接是否有效由 Check Connection 判断。</p>
+          <h3>Provider 可选</h3>
+          <p>Settings 新增 OpenAI / OpenAI-compatible 选择，非敏感配置保存到 UserDefaults。</p>
         </article>
         <article class="panel">
-          <h3>检查即保存</h3>
-          <p>Check Connection 会先保存当前输入框内容，再用真实 OpenAI client 验证。</p>
+          <h3>Endpoint 可配</h3>
+          <p>支持 Responses 和 Chat Completions 两种 API type，可输入 Base URL 和 Model。</p>
         </article>
         <article class="panel">
-          <h3>Preview 兜底</h3>
-          <p>没有保存 Key 时，Demo 仍保留 preview explanation，保证无 Key 也能体验完整闭环。</p>
+          <h3>Key 仍安全</h3>
+          <p>API Key 继续只进 Keychain；错误信息继续脱敏，不把 Key 写入日志或文档。</p>
         </article>
       </div>
     </section>
@@ -1095,6 +1095,7 @@
           <p><strong>Window Memory</strong>：主窗口使用 macOS autosave 记住尺寸和位置；最小尺寸仍由 App 控制，避免界面被缩坏。</p>
           <p><strong>Live Check</strong>：Settings 的 Check Connection 会先保存当前输入框，再使用真实 OpenAI client 验证 Keychain 中的 Key。</p>
           <p><strong>Accessibility Label</strong>：给图标按钮补充系统可读名称，让辅助功能和自动验收更容易识别按钮用途。</p>
+          <p><strong>OpenAI-compatible</strong>：指提供 OpenAI 风格 HTTP API 的服务或本地代理。R28 支持配置 Base URL、Model、Responses / Chat Completions。</p>
           <p><strong>当前限制</strong>：自定义比例和窗口状态已可保存，但还没有支持多个命名 Custom 模板。Focus Mode 已提供接近全屏的 App 内体验，macOS 原生全屏仍可一起使用。</p>
         </div>
       </details>
@@ -1498,18 +1499,29 @@
       {
         id: "R27",
         title: "Live Explain From Demo",
-        date: "当前轮次",
+        date: "2026-06-13",
         status: "已落地",
         modules: ["AI", "Demo", "Settings", "UX", "Docs"],
         purpose: "修复 Demo Mode 中填入 API Key 后 Explain 仍走 Preview、看起来无效的问题。",
         features: ["有 Key 时优先 live Explain", "Demo App 注入真实 OpenAI client", "Check Connection 先保存再验证", "无 Key 时 Demo 继续 Preview", "错误信息脱敏", "Demo/Settings 文案同步"],
         files: ["DemoHarness.swift", "ReaderViewModel.swift", "AIServiceStatus.swift", "ContentView.swift", "SettingsSheet.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/dashboard.html"],
         checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation", "Dashboard 浏览器检查"]
+      },
+      {
+        id: "R28",
+        title: "AI Provider Settings",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["AI", "Settings", "Provider", "UX", "Docs"],
+        purpose: "让 App 不再只绑定官方 OpenAI，可接入 OpenAI-compatible provider、cc switch 兼容代理或本地代理。",
+        features: ["Provider 选择", "Responses / Chat Completions API type", "Base URL 和 Model 配置", "非敏感配置 UserDefaults 保存", "API Key 继续 Keychain", "AIValidation 支持 provider 配置"],
+        files: ["AIClient.swift", "AIProviderSettingsStore.swift", "SettingsSheet.swift", "ReaderViewModel.swift", "NativeSpeakerAIValidation/main.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/dashboard.html"],
+        checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation", "Dashboard 浏览器检查"]
       }
     ];
 
     const state = {
-      selectedRound: "R27",
+      selectedRound: "R28",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -1698,7 +1710,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R27" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R28" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>

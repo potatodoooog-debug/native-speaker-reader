@@ -18,7 +18,6 @@ enum DemoHarness {
 
         return ReaderViewModel(
             repository: repository,
-            aiClient: OpenAIResponsesClient(),
             fileStore: fileStore,
             isDemoMode: isEnabled
         )

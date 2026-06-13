@@ -1,3 +1,4 @@
+import NativeSpeakerCore
 import SwiftUI
 
 struct SettingsSheet: View {
@@ -28,13 +29,59 @@ struct SettingsSheet: View {
                     .disabled(isCheckingConnection)
                 }
 
-                Section("OpenAI") {
+                Section("AI Provider") {
+                    Picker("Provider", selection: $viewModel.providerConfigurationDraft.providerKind) {
+                        ForEach(AIProviderKind.allCases) { provider in
+                            Text(provider.title).tag(provider)
+                        }
+                    }
+
+                    Picker("API type", selection: $viewModel.providerConfigurationDraft.endpointKind) {
+                        ForEach(AIEndpointKind.allCases) { endpointKind in
+                            Text(endpointKind.title).tag(endpointKind)
+                        }
+                    }
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Base URL")
+                            .font(.subheadline)
+                            .fontWeight(.semibold)
+
+                        TextField("https://api.openai.com/v1", text: $viewModel.providerConfigurationDraft.baseURL)
+                            .textFieldStyle(.roundedBorder)
+                            .controlSize(.large)
+                            .frame(maxWidth: .infinity)
+
+                        Text("Use the provider base URL, such as an OpenAI-compatible proxy ending in /v1. The app adds /responses or /chat/completions based on API type.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 4)
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Model")
+                            .font(.subheadline)
+                            .fontWeight(.semibold)
+
+                        TextField("gpt-4.1-mini", text: $viewModel.providerConfigurationDraft.model)
+                            .textFieldStyle(.roundedBorder)
+                            .controlSize(.large)
+                            .frame(maxWidth: .infinity)
+
+                        Text("Use the exact model name supported by the selected provider.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 4)
+                }
+
+                Section("API Key") {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("API Key")
                             .font(.subheadline)
                             .fontWeight(.semibold)
 
-                        SecureField("Paste OpenAI API key", text: $viewModel.apiKeyDraft)
+                        SecureField("Paste provider API key", text: $viewModel.apiKeyDraft)
                             .textFieldStyle(.roundedBorder)
                             .controlSize(.large)
                             .frame(maxWidth: .infinity)
@@ -44,11 +91,11 @@ struct SettingsSheet: View {
                             .foregroundStyle(.secondary)
 
                         if viewModel.isDemoMode {
-                            Text("Without a saved key, Demo uses preview explanations. After saving a valid key, Explain can call OpenAI.")
+                            Text("Without a saved key, Demo uses preview explanations. After saving a valid key, Explain can call the selected provider.")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         } else if viewModel.aiServiceStatus.usesPreviewExplanations {
-                            Text("The loaded sample article uses preview explanations. Save an API key to use live explanations for your own documents.")
+                            Text("The loaded sample article uses preview explanations. Save provider settings and an API key to use live explanations.")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }

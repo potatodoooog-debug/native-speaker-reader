@@ -57,16 +57,32 @@ If the app is reopened with the demo article selected and no key is saved, the E
 
 ## Normal App Path
 
-Expected purpose: verify the real local library path and live-AI readiness.
+Expected purpose: verify the real local library path and live provider readiness.
 
 1. Launch normal mode.
 2. Open Settings from the toolbar gear button or with `Command + ,`.
 3. Confirm AI Status is either `Missing API Key` or `API Key Saved`.
-4. If an API key is available, paste it into Settings and save. The key must stay in Keychain only.
-5. If an API key is saved, click `Check Connection`.
-6. Confirm Connection changes to either `Connection OK` or a clear error state.
+4. Confirm Settings shows Provider, API type, Base URL, Model, and secure API Key fields.
+5. If provider credentials are available, configure them and save. The API key must stay in Keychain only.
+6. If an API key is saved, click `Check Connection`.
+7. Confirm Connection changes to either `Connection OK` or a clear error state.
 
-Pass criteria: Settings clearly shows the current AI path and never displays the API key outside the secure field.
+Pass criteria: Settings clearly shows the current provider path and never displays the API key outside the secure field.
+
+## OpenAI-Compatible Provider Check
+
+Expected purpose: verify custom provider setup such as a cc switch or local proxy endpoint.
+
+1. Open Settings from the toolbar gear button or with `Command + ,`.
+2. Choose `OpenAI-compatible`.
+3. Choose the provider API type, usually `Chat Completions` for many compatibility proxies.
+4. Enter the provider Base URL, such as a URL ending in `/v1`.
+5. Enter the exact model name supported by the provider.
+6. Paste the provider API key.
+7. Click `Check Connection`.
+8. Confirm Connection reports either `Connection OK` or a clear provider error.
+
+Pass criteria: a compatible HTTP endpoint can be configured without code changes, and secrets remain in Keychain.
 
 ## Demo Settings API Key Check
 
@@ -74,8 +90,8 @@ Expected purpose: verify demo mode does not hide the API key preparation path.
 
 1. Launch demo mode.
 2. Open Settings from the toolbar gear button or with `Command + ,`.
-3. Confirm the OpenAI section shows an editable secure `API Key` field.
-4. Confirm Settings explains demo explanations use preview without a saved key and can use OpenAI after a valid key is saved.
+3. Confirm Settings shows AI Provider fields and an editable secure `API Key` field.
+4. Confirm Settings explains demo explanations use preview without a saved key and can use the selected provider after a valid setup is saved.
 5. If an API key is available, paste it into the secure field and click `Check Connection`. This should save the field before validating.
 6. Confirm Connection reports either `Connection OK` or a clear error.
 7. Save and close Settings.

@@ -37,10 +37,10 @@ struct NativeSpeakerAIValidation {
             return
         }
 
-        let model = ProcessInfo.processInfo.environment["OPENAI_MODEL"]?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let client = OpenAIResponsesClient(model: model?.isEmpty == false ? model! : "gpt-4.1-mini")
+        let configuration = readProviderConfiguration()
+        let client = OpenAIResponsesClient(configuration: configuration)
 
-        print("API key detected. Running live OpenAI Responses validation.")
+        print("API key detected. Running live \(configuration.endpointKind.title) validation with \(configuration.providerKind.title).")
         let result = try await client.explain(request, apiKey: apiKey)
 
         try check(!result.chineseExplanation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, "Chinese explanation was empty.")
@@ -61,6 +61,23 @@ struct NativeSpeakerAIValidation {
         return try KeychainStore().read(account: NativeSpeakerKeychainAccount.openAIAPIKey)?
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .nilIfEmpty
+    }
+
+    private static func readProviderConfiguration() -> AIProviderConfiguration {
+        let defaultsConfiguration = AIProviderSettingsStore().load()
+        let environment = ProcessInfo.processInfo.environment
+        let baseURL = environment["AI_PROVIDER_BASE_URL"]?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let model = environment["AI_PROVIDER_MODEL"]?.trimmingCharacters(in: .whitespacesAndNewlines)
+            ?? environment["OPENAI_MODEL"]?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let endpointKind = AIEndpointKind(rawValue: environment["AI_PROVIDER_API_TYPE"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "")
+        let providerKind = AIProviderKind(rawValue: environment["AI_PROVIDER_KIND"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "")
+
+        return AIProviderConfiguration(
+            providerKind: providerKind ?? defaultsConfiguration.providerKind,
+            endpointKind: endpointKind ?? defaultsConfiguration.endpointKind,
+            baseURL: baseURL?.isEmpty == false ? baseURL! : defaultsConfiguration.baseURL,
+            model: model?.isEmpty == false ? model! : defaultsConfiguration.model
+        ).normalized
     }
 
     private static func check(_ condition: @autoclosure () -> Bool, _ message: String) throws {

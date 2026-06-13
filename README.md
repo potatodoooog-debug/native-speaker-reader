@@ -67,9 +67,22 @@ In normal mode, the empty reader screen also offers `Load Demo Article`. That lo
 
 When no API key is saved, the demo article uses preview explanations so the learning loop works without a network call.
 
-Settings allows saving and checking an OpenAI API key while the app is launched in demo mode. The key is stored in Keychain. After a valid key is saved, demo explanations can use the live OpenAI path.
+Settings allows saving and checking AI provider settings while the app is launched in demo mode. The API key is stored in Keychain. Non-secret provider settings such as Provider, API type, Base URL, and Model are stored in UserDefaults. After a valid provider setup is saved, demo explanations can use the live provider path.
 
 Open Settings from the toolbar gear button or with `Command + ,` on macOS.
+
+## AI Provider Settings
+
+The default provider is official OpenAI:
+
+- Provider: `OpenAI`
+- API type: `Responses`
+- Base URL: `https://api.openai.com/v1`
+- Model: `gpt-4.1-mini`
+
+For an OpenAI-compatible provider or local proxy, choose `OpenAI-compatible`, enter the provider's Base URL, choose either `Responses` or `Chat Completions`, enter the exact model name, then paste the provider API key. The app appends `/responses` or `/chat/completions` to Base URL when needed.
+
+This can work with tools such as cc switch only if they expose an HTTP OpenAI-compatible endpoint for other apps. A Codex-only route or account switcher is not enough by itself.
 
 ## Layout Presets
 
@@ -103,7 +116,7 @@ Toolbar controls show an in-app hover hint. Hover over `Demo`, `Layout`, `Focus`
 
 ## AI Validation
 
-Run a live OpenAI Responses API check without printing or storing the API key in logs. The command reads `OPENAI_API_KEY` first, then the app's Keychain entry. If no key is found, it exits cleanly without making a network call:
+Run a live provider check without printing or storing the API key in logs. The command reads `OPENAI_API_KEY` first, then the app's Keychain entry. Provider settings are read from the app's saved settings, or can be overridden with `AI_PROVIDER_BASE_URL`, `AI_PROVIDER_MODEL`, `AI_PROVIDER_API_TYPE`, and `AI_PROVIDER_KIND`. If no key is found, it exits cleanly without making a network call:
 
 ```sh
 swift run NativeSpeakerAIValidation

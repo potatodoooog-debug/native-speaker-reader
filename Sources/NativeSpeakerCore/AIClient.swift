@@ -3,6 +3,7 @@ import Foundation
 public enum AIClientError: Error, LocalizedError {
     case missingAPIKey
     case invalidResponse
+    case invalidConfiguration(String)
     case requestFailed(Int, String)
     case emptySelection
 
@@ -12,11 +13,118 @@ public enum AIClientError: Error, LocalizedError {
             "Please add an OpenAI API key in Settings."
         case .invalidResponse:
             "The AI response could not be parsed."
+        case .invalidConfiguration(let message):
+            message
         case .requestFailed(let statusCode, let message):
-            "OpenAI request failed with status \(statusCode): \(message)"
+            "AI provider request failed with status \(statusCode): \(message)"
         case .emptySelection:
             "Select a word, sentence, or paragraph before asking for an explanation."
         }
+    }
+}
+
+public enum AIProviderKind: String, CaseIterable, Codable, Identifiable, Sendable {
+    case openAI
+    case openAICompatible
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .openAI:
+            "OpenAI"
+        case .openAICompatible:
+            "OpenAI-compatible"
+        }
+    }
+}
+
+public enum AIEndpointKind: String, CaseIterable, Codable, Identifiable, Sendable {
+    case responses
+    case chatCompletions
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .responses:
+            "Responses"
+        case .chatCompletions:
+            "Chat Completions"
+        }
+    }
+
+    fileprivate var pathComponent: String {
+        switch self {
+        case .responses:
+            "responses"
+        case .chatCompletions:
+            "chat/completions"
+        }
+    }
+}
+
+public struct AIProviderConfiguration: Codable, Equatable, Sendable {
+    public var providerKind: AIProviderKind
+    public var endpointKind: AIEndpointKind
+    public var baseURL: String
+    public var model: String
+
+    public init(
+        providerKind: AIProviderKind,
+        endpointKind: AIEndpointKind,
+        baseURL: String,
+        model: String
+    ) {
+        self.providerKind = providerKind
+        self.endpointKind = endpointKind
+        self.baseURL = baseURL
+        self.model = model
+    }
+
+    public static let defaultOpenAI = AIProviderConfiguration(
+        providerKind: .openAI,
+        endpointKind: .responses,
+        baseURL: "https://api.openai.com/v1",
+        model: "gpt-4.1-mini"
+    )
+
+    public var normalized: AIProviderConfiguration {
+        var copy = self
+        copy.baseURL = copy.baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        copy.model = copy.model.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        if copy.providerKind == .openAI, copy.baseURL.isEmpty {
+            copy.baseURL = Self.defaultOpenAI.baseURL
+        }
+        if copy.providerKind == .openAI, copy.model.isEmpty {
+            copy.model = Self.defaultOpenAI.model
+        }
+
+        return copy
+    }
+
+    public func endpointURL() throws -> URL {
+        let normalized = normalized
+        guard !normalized.baseURL.isEmpty else {
+            throw AIClientError.invalidConfiguration("Add a Base URL for the selected AI provider.")
+        }
+        guard !normalized.model.isEmpty else {
+            throw AIClientError.invalidConfiguration("Add a model name for the selected AI provider.")
+        }
+
+        let base = normalized.baseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        let endpointPath = normalized.endpointKind.pathComponent
+        let endpointString = base.hasSuffix(endpointPath) ? base : "\(base)/\(endpointPath)"
+
+        guard let url = URL(string: endpointString),
+              let scheme = url.scheme?.lowercased(),
+              ["http", "https"].contains(scheme),
+              url.host != nil else {
+            throw AIClientError.invalidConfiguration("Base URL must be a valid http or https URL.")
+        }
+
+        return url
     }
 }
 
@@ -25,17 +133,40 @@ public protocol AIClient: Sendable {
 }
 
 public struct OpenAIResponsesClient: AIClient {
-    public var model: String
-    public var endpoint: URL
+    public var configuration: AIProviderConfiguration
+    private var endpointOverride: URL?
     private let session: URLSession
+
+    public var model: String {
+        get { configuration.model }
+        set { configuration.model = newValue }
+    }
+
+    public var endpoint: URL {
+        endpointOverride ?? (try? configuration.endpointURL()) ?? URL(string: AIProviderConfiguration.defaultOpenAI.baseURL + "/responses")!
+    }
 
     public init(
         model: String = "gpt-4.1-mini",
         endpoint: URL = URL(string: "https://api.openai.com/v1/responses")!,
         session: URLSession = .shared
     ) {
-        self.model = model
-        self.endpoint = endpoint
+        self.configuration = AIProviderConfiguration(
+            providerKind: .openAI,
+            endpointKind: .responses,
+            baseURL: "https://api.openai.com/v1",
+            model: model
+        )
+        self.endpointOverride = endpoint
+        self.session = session
+    }
+
+    public init(
+        configuration: AIProviderConfiguration,
+        session: URLSession = .shared
+    ) {
+        self.configuration = configuration.normalized
+        self.endpointOverride = nil
         self.session = session
     }
 
@@ -48,14 +179,27 @@ public struct OpenAIResponsesClient: AIClient {
             throw AIClientError.missingAPIKey
         }
 
-        var urlRequest = URLRequest(url: endpoint)
+        let configuration = configuration.normalized
+        let endpointURL = try endpointOverride ?? configuration.endpointURL()
+        var urlRequest = URLRequest(url: endpointURL)
         urlRequest.httpMethod = "POST"
         urlRequest.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
         urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        urlRequest.httpBody = try JSONEncoder().encode(OpenAIResponsesRequest(
-            model: model,
-            input: prompt(for: request)
-        ))
+        let prompt = prompt(for: request)
+        switch configuration.endpointKind {
+        case .responses:
+            urlRequest.httpBody = try JSONEncoder().encode(OpenAIResponsesRequest(
+                model: configuration.model,
+                input: prompt
+            ))
+        case .chatCompletions:
+            urlRequest.httpBody = try JSONEncoder().encode(OpenAIChatCompletionsRequest(
+                model: configuration.model,
+                messages: [
+                    OpenAIChatMessage(role: "user", content: prompt)
+                ]
+            ))
+        }
 
         let (data, response) = try await session.data(for: urlRequest)
         guard let httpResponse = response as? HTTPURLResponse else {
@@ -67,7 +211,12 @@ public struct OpenAIResponsesClient: AIClient {
             throw AIClientError.requestFailed(httpResponse.statusCode, message)
         }
 
-        return try ExplanationResultParser.parseResponsesData(data)
+        switch configuration.endpointKind {
+        case .responses:
+            return try ExplanationResultParser.parseResponsesData(data)
+        case .chatCompletions:
+            return try parseChatCompletionsData(data)
+        }
     }
 
     private static func safeErrorMessage(from data: Data) -> String {
@@ -97,6 +246,15 @@ public struct OpenAIResponsesClient: AIClient {
             range: range,
             withTemplate: "[redacted API key]"
         )
+    }
+
+    private func parseChatCompletionsData(_ data: Data) throws -> ExplanationResult {
+        let response = try JSONDecoder().decode(OpenAIChatCompletionsResponse.self, from: data)
+        guard let content = response.choices.first?.message.content?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !content.isEmpty else {
+            throw AIClientError.invalidResponse
+        }
+        return try ExplanationResultParser.parseGeneratedText(content)
     }
 
     private func prompt(for request: LookupRequest) -> String {
@@ -148,4 +306,22 @@ public struct PreviewAIClient: AIClient {
 private struct OpenAIResponsesRequest: Encodable {
     let model: String
     let input: String
+}
+
+private struct OpenAIChatCompletionsRequest: Encodable {
+    let model: String
+    let messages: [OpenAIChatMessage]
+}
+
+private struct OpenAIChatMessage: Codable {
+    let role: String
+    let content: String?
+}
+
+private struct OpenAIChatCompletionsResponse: Decodable {
+    let choices: [Choice]
+
+    struct Choice: Decodable {
+        let message: OpenAIChatMessage
+    }
 }

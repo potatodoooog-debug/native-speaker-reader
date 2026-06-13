@@ -31,7 +31,7 @@ struct AIServiceStatus {
     static let liveReady = AIServiceStatus(
         mode: .live,
         title: "API Key Saved",
-        detail: "Explain will try the live OpenAI path. Use Check Connection to validate the key.",
+        detail: "Explain will try the selected AI provider. Use Check Connection to validate the setup.",
         systemImage: "checkmark.seal",
         allowsLiveRequests: true
     )
@@ -39,7 +39,7 @@ struct AIServiceStatus {
     static let missingKey = AIServiceStatus(
         mode: .missingKey,
         title: "Missing API Key",
-        detail: "Save an API key in Settings to use live explanations.",
+        detail: "Save provider settings and an API key to use live explanations.",
         systemImage: "key.slash",
         allowsLiveRequests: false
     )
@@ -70,6 +70,8 @@ enum ExplanationFailureKind: String {
             self = .emptySelection
         case .missingAPIKey:
             self = .missingAPIKey
+        case .invalidConfiguration:
+            self = .system
         case .requestFailed:
             self = .requestFailed
         case .invalidResponse:

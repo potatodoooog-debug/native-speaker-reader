@@ -21,15 +21,16 @@ final class ReaderViewModel: ObservableObject {
     @Published var statusMessage: String?
     @Published var errorMessage: String?
     @Published var apiKeyDraft = ""
+    @Published var providerConfigurationDraft: AIProviderConfiguration
     @Published var isImporting = false
     @Published private(set) var latestSavedLookup: LookupHistoryItem?
     @Published private(set) var aiServiceStatus: AIServiceStatus
     @Published private(set) var aiConnectionCheckStatus: AIConnectionCheckStatus = .idle
 
     let repository: LocalReadingRepository
-    private let aiClient: any AIClient
     private let previewAIClient = PreviewAIClient()
     private let keychain: KeychainStore
+    private let providerSettingsStore: AIProviderSettingsStore
     private let fileStore: FileStore
     private let ocrService: any OCRService
     private let pdfExtractor: PDFTextExtractor
@@ -37,22 +38,24 @@ final class ReaderViewModel: ObservableObject {
 
     init(
         repository: LocalReadingRepository,
-        aiClient: any AIClient = OpenAIResponsesClient(),
         keychain: KeychainStore = KeychainStore(),
+        providerSettingsStore: AIProviderSettingsStore = AIProviderSettingsStore(),
         fileStore: FileStore = .applicationSupportStore(),
         ocrService: any OCRService = VisionOCRService(),
         isDemoMode: Bool = false
     ) {
         self.repository = repository
-        self.aiClient = aiClient
         self.keychain = keychain
+        self.providerSettingsStore = providerSettingsStore
         self.fileStore = fileStore
         self.ocrService = ocrService
         self.pdfExtractor = PDFTextExtractor(ocrService: ocrService)
         self.isDemoMode = isDemoMode
         let savedAPIKey = (try? keychain.read(account: NativeSpeakerKeychainAccount.openAIAPIKey)) ?? ""
+        let providerConfiguration = providerSettingsStore.load()
         let initialDocument = repository.documents.first
         self.apiKeyDraft = savedAPIKey
+        self.providerConfigurationDraft = providerConfiguration
         self.aiServiceStatus = Self.makeAIServiceStatus(
             isDemoMode: isDemoMode,
             isPreviewDocument: DemoHarness.isDemoDocument(initialDocument),
@@ -75,7 +78,7 @@ final class ReaderViewModel: ObservableObject {
 
     func saveAPIKey() {
         do {
-            let apiKey = try persistAPIKeyDraft()
+            let apiKey = try persistAISettingsDraft()
             statusMessage = apiKey.isEmpty ? "API key removed." : "API key saved in Keychain."
         } catch {
             errorMessage = error.localizedDescription
@@ -236,7 +239,7 @@ final class ReaderViewModel: ObservableObject {
                 surroundingContext: surroundingContext,
                 documentKind: selectedDocument?.kind ?? .text
             )
-            let result = try await explanationClient.explain(request, apiKey: apiKey)
+            let result = try await explanationClient().explain(request, apiKey: apiKey)
             explanation = result
             let savedLookup = try repository.recordLookup(document: selectedDocument, request: request, result: result)
             latestSavedLookup = savedLookup
@@ -250,7 +253,7 @@ final class ReaderViewModel: ObservableObject {
         aiConnectionCheckStatus = .checking
 
         do {
-            let apiKey = try persistAPIKeyDraft()
+            let apiKey = try persistAISettingsDraft()
             guard !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 throw AIClientError.missingAPIKey
             }
@@ -259,7 +262,7 @@ final class ReaderViewModel: ObservableObject {
                 surroundingContext: "A: Sorry I am late. B: No worries.",
                 documentKind: .text
             )
-            let result = try await aiClient.explain(request, apiKey: apiKey)
+            let result = try await OpenAIResponsesClient(configuration: providerConfigurationDraft).explain(request, apiKey: apiKey)
             guard !result.chineseExplanation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 throw AIClientError.invalidResponse
             }
@@ -289,12 +292,14 @@ final class ReaderViewModel: ObservableObject {
         latestSavedLookup = nil
     }
 
-    private var explanationClient: any AIClient {
-        aiServiceStatus.usesPreviewExplanations ? previewAIClient : aiClient
+    private func explanationClient() -> any AIClient {
+        aiServiceStatus.usesPreviewExplanations
+            ? previewAIClient
+            : OpenAIResponsesClient(configuration: providerConfigurationDraft)
     }
 
     @discardableResult
-    private func persistAPIKeyDraft() throws -> String {
+    private func persistAISettingsDraft() throws -> String {
         let trimmed = apiKeyDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty {
             try keychain.delete(account: NativeSpeakerKeychainAccount.openAIAPIKey)
@@ -302,6 +307,9 @@ final class ReaderViewModel: ObservableObject {
             try keychain.save(trimmed, account: NativeSpeakerKeychainAccount.openAIAPIKey)
         }
 
+        providerConfigurationDraft = providerConfigurationDraft.normalized
+        _ = try providerConfigurationDraft.endpointURL()
+        providerSettingsStore.save(providerConfigurationDraft)
         aiServiceStatus = Self.makeAIServiceStatus(
             isDemoMode: isDemoMode,
             isPreviewDocument: DemoHarness.isDemoDocument(selectedDocument),

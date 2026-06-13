@@ -13,7 +13,9 @@ struct NativeSpeakerCoreChecks {
         try responsesParserReadsNestedContentText()
         try generatedTextParserExtractsFencedJSON()
         try generatedTextParserFallsBackToProse()
+        try providerConfigurationBuildsEndpoints()
         try await openAIClientRedactsAPIKeysInErrorMessages()
+        try await chatCompletionsClientParsesStructuredJSON()
         try await previewClientReturnsStructuredExplanation()
         try fileStoreCopiesIntoImportsDirectory()
         try textDocumentPersistsAcrossRepositoryInstances()
@@ -121,6 +123,26 @@ struct NativeSpeakerCoreChecks {
         try check(result.grammarAnalysis.contains("prose"), "Prose fallback did not mark grammar analysis.")
     }
 
+    private static func providerConfigurationBuildsEndpoints() throws {
+        let responses = AIProviderConfiguration(
+            providerKind: .openAICompatible,
+            endpointKind: .responses,
+            baseURL: "https://proxy.example/v1/",
+            model: "custom-model"
+        )
+        let responsesURL = try responses.endpointURL()
+        try check(responsesURL.absoluteString == "https://proxy.example/v1/responses", "Responses endpoint URL was not built correctly.")
+
+        let chat = AIProviderConfiguration(
+            providerKind: .openAICompatible,
+            endpointKind: .chatCompletions,
+            baseURL: "https://proxy.example/v1/chat/completions",
+            model: "custom-model"
+        )
+        let chatURL = try chat.endpointURL()
+        try check(chatURL.absoluteString == "https://proxy.example/v1/chat/completions", "Chat endpoint URL should not duplicate path.")
+    }
+
     private static func openAIClientRedactsAPIKeysInErrorMessages() async throws {
         let responseBody = """
         {
@@ -167,6 +189,54 @@ struct NativeSpeakerCoreChecks {
             try check(!message.contains("sk-test"), "Error message leaked an API key prefix.")
             try check(message.contains("[redacted API key]"), "Error message did not include the redaction marker.")
         }
+    }
+
+    private static func chatCompletionsClientParsesStructuredJSON() async throws {
+        let body = """
+        {
+          "choices": [
+            {
+              "message": {
+                "role": "assistant",
+                "content": "{\\"chineseExplanation\\":\\"表示不用担心。\\",\\"grammarAnalysis\\":\\"No worries 是固定表达。\\",\\"usageScenarios\\":[\\"回应道歉\\"],\\"keyPhrases\\":[\\"No worries\\"],\\"naturalExpressionNotes\\":\\"自然、轻松。\\"}"
+              }
+            }
+          ]
+        }
+        """.data(using: .utf8)!
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [StubURLProtocol.self]
+        let session = URLSession(configuration: configuration)
+        StubURLProtocol.handler = { request in
+            try check(request.url?.absoluteString == "https://example.invalid/v1/chat/completions", "Chat completions endpoint was not used.")
+            let response = HTTPURLResponse(
+                url: request.url!,
+                statusCode: 200,
+                httpVersion: nil,
+                headerFields: ["Content-Type": "application/json"]
+            )!
+            return (response, body)
+        }
+
+        let client = OpenAIResponsesClient(
+            configuration: AIProviderConfiguration(
+                providerKind: .openAICompatible,
+                endpointKind: .chatCompletions,
+                baseURL: "https://example.invalid/v1",
+                model: "custom-chat-model"
+            ),
+            session: session
+        )
+        let result = try await client.explain(
+            LookupRequest(
+                selectedText: "No worries.",
+                surroundingContext: "A: Sorry I am late. B: No worries.",
+                documentKind: .text
+            ),
+            apiKey: "proxy-key"
+        )
+
+        try check(result.keyPhrases == ["No worries"], "Chat completions result was not parsed.")
     }
 
     private static func previewClientReturnsStructuredExplanation() async throws {
