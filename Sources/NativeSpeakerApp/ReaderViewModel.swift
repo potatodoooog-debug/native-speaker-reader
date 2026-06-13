@@ -26,10 +26,11 @@ final class ReaderViewModel: ObservableObject {
     @Published private(set) var latestSavedLookup: LookupHistoryItem?
     @Published private(set) var aiServiceStatus: AIServiceStatus
     @Published private(set) var aiConnectionCheckStatus: AIConnectionCheckStatus = .idle
+    @Published var hasSavedAPIKey: Bool
 
     let repository: LocalReadingRepository
     private let previewAIClient = PreviewAIClient()
-    private let keychain: KeychainStore
+    let keychain: KeychainStore
     private let providerSettingsStore: AIProviderSettingsStore
     private let fileStore: FileStore
     private let ocrService: any OCRService
@@ -54,8 +55,9 @@ final class ReaderViewModel: ObservableObject {
         let savedAPIKey = (try? keychain.read(account: NativeSpeakerKeychainAccount.openAIAPIKey)) ?? ""
         let providerConfiguration = providerSettingsStore.load()
         let initialDocument = repository.documents.first
-        self.apiKeyDraft = savedAPIKey
+        self.apiKeyDraft = ""
         self.providerConfigurationDraft = providerConfiguration
+        self.hasSavedAPIKey = !savedAPIKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         self.aiServiceStatus = Self.makeAIServiceStatus(
             isDemoMode: isDemoMode,
             isPreviewDocument: DemoHarness.isDemoDocument(initialDocument),
@@ -78,8 +80,31 @@ final class ReaderViewModel: ObservableObject {
 
     func saveAPIKey() {
         do {
+            let isReplacingKey = APIKeyDraftPolicy.replacementKey(from: apiKeyDraft) != nil
             let apiKey = try persistAISettingsDraft()
-            statusMessage = apiKey.isEmpty ? "API key removed." : "API key saved in Keychain."
+            if isReplacingKey {
+                statusMessage = "API key saved in Keychain."
+            } else if apiKey.isEmpty {
+                statusMessage = "Provider settings saved. No API key added."
+            } else {
+                statusMessage = "Provider settings saved. Existing API key kept."
+            }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func removeAPIKey() {
+        do {
+            try keychain.delete(account: NativeSpeakerKeychainAccount.openAIAPIKey)
+            apiKeyDraft = ""
+            hasSavedAPIKey = false
+            providerConfigurationDraft = providerConfigurationDraft.normalized
+            _ = try providerConfigurationDraft.endpointURL()
+            providerSettingsStore.save(providerConfigurationDraft)
+            aiConnectionCheckStatus = .idle
+            refreshAIServiceStatus()
+            statusMessage = "API key removed from Keychain."
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -108,7 +133,7 @@ final class ReaderViewModel: ObservableObject {
         }
         selectedDocument = document
         clearSelection()
-        aiServiceStatus = .preview
+        refreshAIServiceStatus()
         aiConnectionCheckStatus = .idle
         statusMessage = "Loaded \(document.title)."
     }
@@ -253,6 +278,7 @@ final class ReaderViewModel: ObservableObject {
         aiConnectionCheckStatus = .checking
 
         do {
+            let isReplacingKey = APIKeyDraftPolicy.replacementKey(from: apiKeyDraft) != nil
             let apiKey = try persistAISettingsDraft()
             guard !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 throw AIClientError.missingAPIKey
@@ -267,7 +293,7 @@ final class ReaderViewModel: ObservableObject {
                 throw AIClientError.invalidResponse
             }
             aiConnectionCheckStatus = .passed(Date())
-            statusMessage = "API key saved and connection checked."
+            statusMessage = isReplacingKey ? "API key saved and connection checked." : "Connection checked with saved API key."
         } catch {
             aiConnectionCheckStatus = .failed(ExplanationFailure(error: error))
         }
@@ -298,28 +324,54 @@ final class ReaderViewModel: ObservableObject {
             : OpenAIResponsesClient(configuration: providerConfigurationDraft)
     }
 
+    var aiPathSummary: String {
+        let configuration = providerConfigurationDraft.normalized
+        switch aiServiceStatus.mode {
+        case .live:
+            return "Live · \(configuration.providerKind.title) · \(configuration.model)"
+        case .demo:
+            return "Preview · Demo"
+        case .preview:
+            return "Preview · Sample"
+        case .missingKey:
+            return "Not connected · \(configuration.providerKind.title)"
+        }
+    }
+
+    var aiPathDetail: String {
+        let configuration = providerConfigurationDraft.normalized
+        switch aiServiceStatus.mode {
+        case .live, .missingKey:
+            return "\(configuration.endpointKind.title) · \(configuration.redactedEndpointSummary)"
+        case .demo, .preview:
+            return "No network request until a key is saved."
+        }
+    }
+
     @discardableResult
     private func persistAISettingsDraft() throws -> String {
-        let trimmed = apiKeyDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty {
-            try keychain.delete(account: NativeSpeakerKeychainAccount.openAIAPIKey)
-        } else {
-            try keychain.save(trimmed, account: NativeSpeakerKeychainAccount.openAIAPIKey)
-        }
-
         providerConfigurationDraft = providerConfigurationDraft.normalized
         _ = try providerConfigurationDraft.endpointURL()
         providerSettingsStore.save(providerConfigurationDraft)
+
+        if let replacementKey = APIKeyDraftPolicy.replacementKey(from: apiKeyDraft) {
+            try keychain.save(replacementKey, account: NativeSpeakerKeychainAccount.openAIAPIKey)
+            apiKeyDraft = ""
+        }
+
+        let savedAPIKey = (try keychain.read(account: NativeSpeakerKeychainAccount.openAIAPIKey)) ?? ""
+        hasSavedAPIKey = !savedAPIKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         aiServiceStatus = Self.makeAIServiceStatus(
             isDemoMode: isDemoMode,
             isPreviewDocument: DemoHarness.isDemoDocument(selectedDocument),
-            apiKey: trimmed
+            apiKey: savedAPIKey
         )
-        return trimmed
+        return savedAPIKey
     }
 
     private func refreshAIServiceStatus() {
         let savedAPIKey = (try? keychain.read(account: NativeSpeakerKeychainAccount.openAIAPIKey)) ?? ""
+        hasSavedAPIKey = !savedAPIKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         aiServiceStatus = Self.makeAIServiceStatus(
             isDemoMode: isDemoMode,
             isPreviewDocument: DemoHarness.isDemoDocument(selectedDocument),

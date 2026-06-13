@@ -93,6 +93,8 @@ For OpenAI-compatible proxies, start with `Chat Completions` unless the provider
 
 Settings shows a safe current provider summary and, after `Check Connection` succeeds, a validated summary with Provider, API type, Model, and endpoint host. It does not show or log the API key.
 
+The API key field is replacement-only once a key is saved. Leaving it empty keeps the saved Keychain item, pasting a new key replaces it, and `Remove` is the only action that deletes the saved key.
+
 Future provider support should keep the same safe shape:
 
 - Presets for OpenAI, OpenAI-compatible custom, DeepSeek, Kimi/Moonshot, MiniMax, GLM/Zhipu, and later local providers such as Ollama.

@@ -920,7 +920,7 @@
       <strong>Native Speaker Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R29 Provider Settings Clarity</div>
+    <div class="status">当前轮次：R30 Pre-Handoff Polish</div>
   </header>
 
   <main>
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R29 Provider Settings Clarity</span>
-          <h1 id="pageTitle">让 AI 连接路径看得懂</h1>
-          <p class="lead">Settings 现在把真实填写值、默认提示和已验证连接摘要分开显示；验证 harness 也会读取同一份 provider 配置。</p>
+          <span class="eyebrow">R30 Pre-Handoff Polish</span>
+          <h1 id="pageTitle">把安全感和状态感补齐</h1>
+          <p class="lead">API Key 区域现在明确显示 Keychain 保存状态，空输入不会误删旧 key；Explain 顶部也能看到当前 AI 路径。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && env NSR_DEMO=1 swift run NativeSpeakerApp</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>打开 Settings，确认 Current setup 摘要是否符合预期。</span></li>
-            <li><strong>2</strong><span>点 Check Connection，成功后查看 Validated setup 的 Provider / API type / Model。</span></li>
-            <li><strong>3</strong><span>运行 AIValidation，确认命令行读取同一份 provider 配置。</span></li>
+            <li><strong>1</strong><span>打开 Settings，确认 API Key 区域显示 Key saved in Keychain 或 No key saved。</span></li>
+            <li><strong>2</strong><span>已保存 key 时，空着输入框保存不会删除 key；Remove 才会删除。</span></li>
+            <li><strong>3</strong><span>回到 Explain，确认顶部显示 Live / Preview 的 AI 路径标签。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R29 回应 Settings 易混淆和验证 harness 读旧配置的问题：让 UI 摘要、共享配置和命令行验证保持一致。</p>
+          <p>R30 是新会话前的小抛光：让 API Key 保存逻辑更安全、状态更清楚，并让 Explain 面板直接展示当前 AI 路径。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>摘要更清楚</h3>
-          <p>Settings 顶部显示 Current setup，成功后显示 Validated setup，明确 Provider、API type、Model 和 endpoint host。</p>
+          <h3>Key 状态清楚</h3>
+          <p>Settings 显示 Key saved in Keychain / No key saved，用户不用从黑点猜测是否已保存。</p>
         </article>
         <article class="panel">
-          <h3>提示不打架</h3>
-          <p>Base URL 和 Model 的 placeholder 改成输入动作；默认值只作为浅色 helper hint。</p>
+          <h3>删除更明确</h3>
+          <p>空输入只保留旧 key；粘贴新 key 才替换；Remove 是唯一删除动作。</p>
         </article>
         <article class="panel">
-          <h3>验证同源</h3>
-          <p>非敏感 provider 配置迁移到共享 JSON，App 和 AIValidation 读取同一份设置；Key 仍只进 Keychain。</p>
+          <h3>Explain 可预判</h3>
+          <p>Explain 顶部新增 AI path pill，显示 Live · Provider · Model 或 Preview 状态。</p>
         </article>
       </div>
     </section>
@@ -1094,6 +1094,8 @@
           <p><strong>No Custom Saved</strong>：表示还没有保存过自定义比例。拖动三栏后选择 Save Current Layout，就会变成可选的 Custom。</p>
           <p><strong>Window Memory</strong>：主窗口使用 macOS autosave 记住尺寸和位置；最小尺寸仍由 App 控制，避免界面被缩坏。</p>
           <p><strong>Live Check</strong>：Settings 的 Check Connection 会先保存当前输入框，再使用真实 OpenAI client 验证 Keychain 中的 Key。</p>
+          <p><strong>Replacement-only Key Field</strong>：已保存 Key 后，输入框只用于替换；空着保存不会删除旧 Key，Remove 才会删除。</p>
+          <p><strong>AI Path Pill</strong>：Explain 顶部的小标签，显示当前解释会走 Live provider 还是 Preview。</p>
           <p><strong>Accessibility Label</strong>：给图标按钮补充系统可读名称，让辅助功能和自动验收更容易识别按钮用途。</p>
           <p><strong>OpenAI-compatible</strong>：指提供 OpenAI 风格 HTTP API 的服务或本地代理。App 支持配置 Base URL、Model、Responses / Chat Completions。</p>
           <p><strong>API type</strong>：选择 provider 接收哪种 HTTP 接口格式。Responses 是 OpenAI 新接口；Chat Completions 是很多代理和第三方模型优先支持的对话消息接口。</p>
@@ -1524,18 +1526,29 @@
       {
         id: "R29",
         title: "Provider Settings Clarity",
-        date: "当前轮次",
+        date: "2026-06-13",
         status: "已落地",
         modules: ["AI", "Settings", "Provider", "Harness", "Docs"],
         purpose: "让 Settings 清楚区分真实值、默认提示和已验证连接，并修复 AIValidation 读不到 App provider 配置的问题。",
         features: ["Current setup / Validated setup 摘要", "Base URL 和 Model placeholder 更清楚", "共享 provider JSON 配置", "旧 NativeSpeakerApp UserDefaults 自动迁移", "AIValidation 输出 provider 摘要", "AI_PROVIDER_API_KEY 环境变量支持"],
         files: ["AIClient.swift", "AIProviderSettingsStore.swift", "SettingsSheet.swift", "NativeSpeakerAIValidation/main.swift", "NativeSpeakerCoreChecks/main.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/dashboard.html"],
         checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation live passed"]
+      },
+      {
+        id: "R30",
+        title: "Pre-Handoff Polish",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["AI", "Settings", "Explain", "UX", "Docs"],
+        purpose: "在进入多模型 Provider Presets 前，把 API Key 安全状态和 Explain 当前 AI 路径显示打磨清楚。",
+        features: ["Key saved in Keychain 状态块", "空 API Key 输入不再删除旧 Key", "Remove Key 明确删除", "Replace API Key 文案", "Explain 顶部 AI path pill", "APIKeyDraftPolicy 检查"],
+        files: ["APIKeyDraftPolicy.swift", "ReaderViewModel.swift", "SettingsSheet.swift", "ExplanationPanel.swift", "NativeSpeakerCoreChecks/main.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/dashboard.html"],
+        checks: ["swift build", "CoreChecks", "SmokeTests"]
       }
     ];
 
     const state = {
-      selectedRound: "R29",
+      selectedRound: "R30",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -1724,7 +1737,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R29" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R30" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>

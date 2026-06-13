@@ -63,12 +63,15 @@ Expected purpose: verify the real local library path and live provider readiness
 2. Open Settings from the toolbar gear button or with `Command + ,`.
 3. Confirm AI Status is either `Missing API Key` or `API Key Saved`.
 4. Confirm Settings shows a `Current setup` summary with Provider, API type, Model, and endpoint host.
-5. Confirm Settings shows Provider, API type, Base URL, Model, and secure API Key fields.
+5. Confirm Settings shows Provider, API type, Base URL, Model, and the API Key section.
 6. Confirm Base URL and Model placeholders are not confused with real saved values. Defaults should appear only as secondary helper hints.
-7. If provider credentials are available, configure them and save. The API key must stay in Keychain only.
-8. If an API key is saved, click `Check Connection`.
-9. Confirm Connection changes to either `Connection OK` or a clear error state.
-10. If the check succeeds, confirm the summary changes to `Validated setup` and shows the checked Provider / API type / Model.
+7. If a key is already saved, confirm the section says `Key saved in Keychain`, the field says `Paste a new key to replace`, and a `Remove` button is visible.
+8. Save while the key field is empty and confirm the saved key is kept.
+9. If provider credentials are available, configure them and save. The API key must stay in Keychain only.
+10. If an API key is saved, click `Check Connection`.
+11. Confirm Connection changes to either `Connection OK` or a clear error state.
+12. If the check succeeds, confirm the summary changes to `Validated setup` and shows the checked Provider / API type / Model.
+13. Confirm the Explain header shows a compact AI path such as `Live · OpenAI-compatible · gpt-5.5` or `Preview · Demo`.
 
 Pass criteria: Settings clearly shows the current provider path and never displays the API key outside the secure field.
 
@@ -94,9 +97,9 @@ Expected purpose: verify demo mode does not hide the API key preparation path.
 
 1. Launch demo mode.
 2. Open Settings from the toolbar gear button or with `Command + ,`.
-3. Confirm Settings shows AI Provider fields and an editable secure `API Key` field.
+3. Confirm Settings shows AI Provider fields and an API Key section with saved / not saved status.
 4. Confirm Settings explains demo explanations use preview without a saved key and can use the selected provider after a valid setup is saved.
-5. If an API key is available, paste it into the secure field and click `Check Connection`. This should save the field before validating.
+5. If an API key is available, paste it into the replacement field and click `Check Connection`. This should save the field before validating.
 6. Confirm Connection reports either `Connection OK` or a clear error.
 7. Save and close Settings.
 8. Select a sentence in the Demo article and click `Explain Selection`.

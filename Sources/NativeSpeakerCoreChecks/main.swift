@@ -14,6 +14,7 @@ struct NativeSpeakerCoreChecks {
         try generatedTextParserExtractsFencedJSON()
         try generatedTextParserFallsBackToProse()
         try providerConfigurationBuildsEndpoints()
+        try apiKeyDraftPolicyKeepsSavedKeyForEmptyDraft()
         try providerSettingsStorePersistsSharedFile()
         try providerSettingsStoreMigratesDefaultsToSharedFile()
         try providerSettingsStoreMigratesLegacyAppDefaultsToSharedFile()
@@ -144,6 +145,12 @@ struct NativeSpeakerCoreChecks {
         )
         let chatURL = try chat.endpointURL()
         try check(chatURL.absoluteString == "https://proxy.example/v1/chat/completions", "Chat endpoint URL should not duplicate path.")
+    }
+
+    private static func apiKeyDraftPolicyKeepsSavedKeyForEmptyDraft() throws {
+        try check(APIKeyDraftPolicy.replacementKey(from: "") == nil, "Empty API key draft should keep the saved key.")
+        try check(APIKeyDraftPolicy.replacementKey(from: "   \n") == nil, "Whitespace API key draft should keep the saved key.")
+        try check(APIKeyDraftPolicy.replacementKey(from: "  provider-key  ") == "provider-key", "Non-empty API key draft should be trimmed for replacement.")
     }
 
     private static func providerSettingsStorePersistsSharedFile() throws {

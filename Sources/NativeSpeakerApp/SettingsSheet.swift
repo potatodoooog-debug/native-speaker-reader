@@ -65,31 +65,7 @@ struct SettingsSheet: View {
                 }
 
                 Section("API Key") {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("API Key")
-                            .font(.subheadline)
-                            .fontWeight(.semibold)
-
-                        SecureField("Paste provider API key", text: $viewModel.apiKeyDraft)
-                            .textFieldStyle(.roundedBorder)
-                            .controlSize(.large)
-                            .frame(maxWidth: .infinity)
-
-                        Text("Save stores the key in Keychain. Check Connection also saves this field before validating it.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-
-                        if viewModel.isDemoMode {
-                            Text("Without a saved key, Demo uses preview explanations. After saving a valid key, Explain can call the selected provider.")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        } else if viewModel.aiServiceStatus.usesPreviewExplanations {
-                            Text("The loaded sample article uses preview explanations. Save provider settings and an API key to use live explanations.")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .padding(.vertical, 4)
+                    APIKeySettingsBlock(viewModel: viewModel)
                 }
 
                 Section("Privacy") {
@@ -132,6 +108,69 @@ struct SettingsSheet: View {
             return date
         }
         return nil
+    }
+}
+
+private struct APIKeySettingsBlock: View {
+    @ObservedObject var viewModel: ReaderViewModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: viewModel.hasSavedAPIKey ? "key.fill" : "key.slash")
+                    .foregroundStyle(viewModel.hasSavedAPIKey ? .green : .secondary)
+                    .frame(width: 22)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(viewModel.hasSavedAPIKey ? "Key saved in Keychain" : "No key saved")
+                        .font(.subheadline)
+                        .fontWeight(.semibold)
+                    Text(viewModel.hasSavedAPIKey ? "Leave the field empty to keep the saved key. Paste a new key only when replacing it." : "Paste a provider API key to enable live explanations.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
+                Spacer()
+
+                if viewModel.hasSavedAPIKey {
+                    Button(role: .destructive) {
+                        viewModel.removeAPIKey()
+                    } label: {
+                        Label("Remove", systemImage: "trash")
+                    }
+                    .buttonStyle(.borderless)
+                    .controlSize(.small)
+                }
+            }
+            .padding(12)
+            .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text(viewModel.hasSavedAPIKey ? "Replace API Key" : "API Key")
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+
+                SecureField(viewModel.hasSavedAPIKey ? "Paste a new key to replace" : "Paste provider API key", text: $viewModel.apiKeyDraft)
+                    .textFieldStyle(.roundedBorder)
+                    .controlSize(.large)
+                    .frame(maxWidth: .infinity)
+
+                Text("Save stores provider settings. Check Connection saves a pasted new key before validating it.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
+                if viewModel.isDemoMode {
+                    Text("Without a saved key, Demo uses preview explanations. After saving a valid key, Explain can call the selected provider.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else if viewModel.aiServiceStatus.usesPreviewExplanations {
+                    Text("The loaded sample article uses preview explanations. Save provider settings and an API key to use live explanations.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .padding(.vertical, 4)
     }
 }
 

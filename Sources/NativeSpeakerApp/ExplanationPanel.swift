@@ -34,16 +34,32 @@ struct ExplanationPanel: View {
     }
 
     private var header: some View {
-        HStack {
+        HStack(alignment: .center, spacing: 10) {
             Label("Explain", systemImage: "sparkles")
                 .font(.headline)
             Spacer()
+            aiPathPill
             if viewModel.isExplaining {
                 ProgressView()
                     .controlSize(.small)
             }
         }
         .padding()
+    }
+
+    private var aiPathPill: some View {
+        HStack(spacing: 6) {
+            Image(systemName: viewModel.aiServiceStatus.allowsLiveRequests ? "bolt.horizontal.circle.fill" : "sparkles")
+                .foregroundStyle(viewModel.aiServiceStatus.allowsLiveRequests ? .green : .secondary)
+            Text(viewModel.aiPathSummary)
+                .lineLimit(1)
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .help(viewModel.aiPathDetail)
+        .padding(.horizontal, 9)
+        .padding(.vertical, 5)
+        .background(.quaternary.opacity(0.65), in: Capsule())
     }
 
     private var aiStatusView: some View {
