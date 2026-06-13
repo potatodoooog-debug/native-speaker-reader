@@ -19,7 +19,7 @@ struct ContentView: View {
 
     var body: some View {
         workspace
-            .navigationTitle("Native Speaker Reader")
+            .navigationTitle("MurMur Reader")
             .toolbar {
                 if viewModel.isDemoMode {
                     ToolbarItem {

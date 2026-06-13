@@ -31,15 +31,15 @@ Do not use `NSR_DEMO=1 open .build/.../NativeSpeakerApp`; `open` does not reliab
 Expected purpose: verify the app can launch like ordinary local macOS software.
 
 1. Run `Scripts/package-macos-app.sh`.
-2. Confirm `dist/Native Speaker Reader.app` exists.
-3. Run `open "dist/Native Speaker Reader.app"` or double-click the app in Finder.
+2. Confirm `dist/MurMur Reader.app` exists.
+3. Run `open "dist/MurMur Reader.app"` or double-click the app in Finder.
 4. Confirm the main window opens without Terminal.
 5. Open Settings from the toolbar gear button and confirm provider settings are still available.
 6. Confirm the app bundle does not contain any API key or local data. API keys stay in Keychain; non-secret settings and reading data stay in Application Support.
 
 Optional local install checks:
 
-- Run `NSR_INSTALL_TO_APPLICATIONS=1 Scripts/package-macos-app.sh` and confirm `~/Applications/Native Speaker Reader.app` opens.
+- Run `NSR_INSTALL_TO_APPLICATIONS=1 Scripts/package-macos-app.sh` and confirm `~/Applications/MurMur Reader.app` opens.
 - Run `NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh` and confirm the Desktop launcher opens the generated app.
 
 Pass criteria: the `.app` launches by double-click / `open`, shows the normal reader window, and does not require `swift run`.

@@ -1,10 +1,37 @@
-# Native Speaker Reader Maintenance Log
+# MurMur Reader Maintenance Log
 
 This file records important product rounds, verification evidence, issues found, and reusable lessons. It complements Git commits/tags:
 
 - Git commit/tag: source snapshot and rollback point.
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
+
+## R40 - Display Brand Rename
+
+Date: 2026-06-13
+
+Tag: `r40-display-brand-rename`
+
+Purpose: move the visible product identity to `MurMur Reader` without risking existing local data, Keychain items, or provider settings.
+
+Implemented:
+
+- Changed the macOS window title to `MurMur Reader`.
+- Updated the local app bundle display name to `MurMur Reader.app`.
+- The packaging script removes older generated `Native Speaker Reader.app` bundles to avoid duplicate Finder launch targets.
+- Updated README, manual smoke test, Dashboard, and maintenance log display references.
+- Kept Swift package/product names, bundle id, Keychain service, UserDefaults keys, and Application Support directories unchanged for compatibility.
+
+User value:
+
+- The app now feels closer to a real named product instead of a technical project title.
+- Existing saved API key, provider configuration, library data, layout memory, and history remain in place.
+- The rename is easy to review and rollback because it is display-layer only.
+
+Reusable lesson:
+
+- Brand changes should be staged. Rename what users see first, then migrate internal identifiers only when there is a tested data migration and a clear reason.
+- App bundles created inside the current Documents/File Provider path can have `com.apple.FinderInfo` or fileprovider xattrs reattached by macOS after cleanup. Basic `codesign --verify` can still pass; strict verification may fail because of the local folder metadata. Treat that as a local packaging-environment note, not as a Keychain/data migration issue.
 
 ## R39 - Gentle Live Requirement Guidance
 

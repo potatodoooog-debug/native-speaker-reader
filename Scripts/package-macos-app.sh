@@ -2,11 +2,12 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-APP_NAME="Native Speaker Reader"
+APP_NAME="MurMur Reader"
+LEGACY_APP_NAME="Native Speaker Reader"
 EXECUTABLE_NAME="NativeSpeakerApp"
 BUNDLE_ID="com.elriclee.NativeSpeakerReader"
-VERSION="0.32.0"
-BUILD_NUMBER="${NSR_BUILD_NUMBER:-32}"
+VERSION="0.40.0"
+BUILD_NUMBER="${NSR_BUILD_NUMBER:-40}"
 CONFIGURATION="${NSR_CONFIGURATION:-release}"
 DIST_DIR="$ROOT_DIR/dist"
 APP_DIR="$DIST_DIR/$APP_NAME.app"
@@ -34,7 +35,7 @@ if [[ ! -x "$EXECUTABLE_PATH" ]]; then
   exit 1
 fi
 
-rm -rf "$APP_DIR" "$ICONSET_DIR" "$ICON_PNG"
+rm -rf "$APP_DIR" "$DIST_DIR/$LEGACY_APP_NAME.app" "$ICONSET_DIR" "$ICON_PNG"
 mkdir -p "$MACOS_DIR" "$RESOURCES_DIR" "$ICONSET_DIR"
 
 cp "$EXECUTABLE_PATH" "$MACOS_DIR/$EXECUTABLE_NAME"
@@ -167,12 +168,16 @@ clean_bundle_xattrs
 if [[ "${NSR_INSTALL_TO_APPLICATIONS:-0}" == "1" ]]; then
   mkdir -p "$HOME/Applications"
   rm -rf "$HOME/Applications/$APP_NAME.app"
+  rm -rf "$HOME/Applications/$LEGACY_APP_NAME.app"
   cp -R "$APP_DIR" "$HOME/Applications/$APP_NAME.app"
   echo "Installed: $HOME/Applications/$APP_NAME.app"
 fi
 
 if [[ "${NSR_CREATE_DESKTOP_ALIAS:-0}" == "1" ]]; then
   rm -f "$HOME/Desktop/$APP_NAME"
+  if [[ -L "$HOME/Desktop/$LEGACY_APP_NAME" ]]; then
+    rm -f "$HOME/Desktop/$LEGACY_APP_NAME"
+  fi
   ln -s "$APP_DIR" "$HOME/Desktop/$APP_NAME"
   echo "Desktop launcher created: $HOME/Desktop/$APP_NAME"
 fi

@@ -1,6 +1,8 @@
-# Native Speaker Reader
+# MurMur Reader
 
 A personal English reading assistant for macOS first, with iOS-ready shared SwiftUI code.
+
+Display name: `MurMur Reader`. Internal package, storage, and Keychain identifiers still use `NativeSpeakerReader` for compatibility with existing local data.
 
 ## MVP
 
@@ -44,7 +46,7 @@ Build a local macOS app bundle for double-click launch:
 
 ```sh
 Scripts/package-macos-app.sh
-open "dist/Native Speaker Reader.app"
+open "dist/MurMur Reader.app"
 ```
 
 Optional local install helpers:
@@ -55,6 +57,8 @@ NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh
 ```
 
 `NSR_CREATE_DESKTOP_ALIAS=1` creates a Desktop launcher that points to the generated app bundle. The generated `.app` is for local use. It is ad-hoc signed so it opens on this Mac, but it is not a notarized public distribution build. API keys are not stored in the app bundle; they stay in Keychain.
+
+The packaging script removes the older local `Native Speaker Reader.app` bundle name when creating `MurMur Reader.app`; this only cleans generated app bundles and does not touch Application Support data or Keychain items.
 
 Run it in the background and keep logs outside the repository:
 

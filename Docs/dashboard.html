@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Native Speaker Reader 项目驾驶舱</title>
+  <title>MurMur Reader 项目驾驶舱</title>
   <style>
     :root {
       color-scheme: light;
@@ -917,10 +917,10 @@
 <body>
   <header class="topbar">
     <div class="brand">
-      <strong>Native Speaker Reader</strong>
+      <strong>MurMur Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R39 Gentle Live Guidance</div>
+    <div class="status">当前轮次：R40 Display Brand Rename</div>
   </header>
 
   <main>
@@ -935,22 +935,22 @@
 
     <section class="hero" aria-labelledby="pageTitle">
       <figure class="snapshot">
-        <button class="snapshot-button" type="button" data-screenshot-index="0" aria-label="打开 Native Speaker Reader Demo App 最新截图">
-          <img src="assets/r26-settings-key-entry-app.png" alt="Native Speaker Reader Settings API Key 输入界面截图">
+        <button class="snapshot-button" type="button" data-screenshot-index="0" aria-label="打开 MurMur Reader Demo App 最新截图">
+          <img src="assets/r26-settings-key-entry-app.png" alt="MurMur Reader Settings API Key 输入界面截图">
           <span class="snapshot-badge">打开截图</span>
         </button>
       </figure>
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R39 Gentle Live Guidance</span>
-          <h1 id="pageTitle">真实内容需要真实解释</h1>
-          <p class="lead">R39 把 Demo Preview 和真实导入内容的边界提前说明：示例文章可以预览体验，你自己的文本、截图和 PDF 会被温柔引导到 Live provider。</p>
+          <span class="eyebrow">R40 Display Brand Rename</span>
+          <h1 id="pageTitle">MurMur Reader 成为可见产品名</h1>
+          <p class="lead">R40 先完成显示层改名：窗口标题、`.app` 展示名和文档入口切到 MurMur Reader，内部数据路径和 Keychain 标识保持稳定。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && swift build && swift run NativeSpeakerCoreChecks</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>Demo/sample 文章无 Key 时仍可用 Preview，方便第一次体验阅读链路。</span></li>
-            <li><strong>2</strong><span>真实导入内容无 Key 时显示 `Connect Live Explanations`，不再暗示 Preview 会解释真实文本。</span></li>
-            <li><strong>3</strong><span>Explain 面板提前给出说明和 `Open Settings` 动作，降低卡住感。</span></li>
+            <li><strong>1</strong><span>用户看到的窗口标题和本机 `.app` 名称改为 `MurMur Reader`。</span></li>
+            <li><strong>2</strong><span>保留 `NativeSpeakerReader` 内部标识，避免 Keychain、历史和 provider 配置迁移风险。</span></li>
+            <li><strong>3</strong><span>README、Smoke Test、Dashboard 和 Maintenance Log 同步记录本轮决策。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R39 让 Preview 和 Live 的边界更诚实、更早出现，同时保持语气温和。</p>
+          <p>R40 把产品名称推进到用户可见层，同时保护已有本地数据和设置。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>边界更清楚</h3>
-          <p>示例文章可以 Preview；你导入的真实内容会要求连接 Live provider。</p>
+          <h3>品牌更像产品</h3>
+          <p>窗口和 `.app` 显示 MurMur Reader，日常启动时不再像工程临时名。</p>
         </article>
         <article class="panel">
-          <h3>提示更温柔</h3>
-          <p>无 Key 时不是冷冰冰报错，而是解释为什么真实内容需要真实 provider。</p>
+          <h3>数据不被惊动</h3>
+          <p>Keychain、Application Support、bundle id 和 Swift package 名称暂时不迁移。</p>
         </article>
         <article class="panel">
-          <h3>下一步更近</h3>
-          <p>Explain 面板直接提供 Open Settings，用户不需要猜该去哪里配置。</p>
+          <h3>记录可追溯</h3>
+          <p>Dashboard 和 maintenance log 写清楚本轮只是显示层改名，后续完整迁移另做。</p>
         </article>
       </div>
     </section>
@@ -988,7 +988,7 @@
       <div class="section-head">
         <div>
           <h2 id="screenshotsTitle">截图时间线</h2>
-          <p>后续每轮保留一张关键界面截图。R39 当前先复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
+          <p>后续每轮保留一张关键界面截图。R40 当前先复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
         </div>
       </div>
       <div class="screenshot-grid" id="screenshotGrid"></div>
@@ -1026,7 +1026,7 @@
         <article class="panel">
           <h3>生成本机 App</h3>
           <div class="command">Scripts/package-macos-app.sh</div>
-          <p>生成 `dist/Native Speaker Reader.app`，可双击启动。</p>
+          <p>生成 `dist/MurMur Reader.app`，可双击启动。</p>
         </article>
         <article class="panel">
           <h3>跑自动检查</h3>
@@ -1062,14 +1062,10 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>Live 引导落地后，下一步可以进入显示层品牌改名，并继续评估 OCR 和解释质量。</p>
+          <p>显示层品牌改名落地后，下一步可以继续评估 OCR 清理和解释质量。</p>
         </div>
       </div>
       <div class="panel-grid">
-        <article class="panel">
-          <h3>显示层改名</h3>
-          <p>先把窗口标题、`.app` 展示名、Dashboard 和 README 改为 MurMur Reader，内部标识暂时保持稳定。</p>
-        </article>
         <article class="panel">
           <h3>Screenshot Cleanup v2</h3>
           <p>保守评估账号行、时间行、互动数字等规则，不让清理层变成难维护的规则堆。</p>
@@ -1077,6 +1073,10 @@
         <article class="panel">
           <h3>解释质量检查</h3>
           <p>为真实输出增加轻量自检，帮助发现解释缺少语气、场景或可复用表达的问题。</p>
+        </article>
+        <article class="panel">
+          <h3>完整内部迁移</h3>
+          <p>等产品稳定后，再评估是否迁移 bundle id、Keychain service 和 Application Support 目录。</p>
         </article>
       </div>
     </section>
@@ -1109,6 +1109,7 @@
           <p><strong>Screenshot Text Cleanup</strong>：图片 OCR 后的本地清理层，针对社交截图去掉明显 UI 噪音，同时保守保留普通图片正文。</p>
           <p><strong>Import Feedback</strong>：导入后的底部非阻塞反馈，显示导入结果、清理摘要和字数信息。</p>
           <p><strong>Live Requirement Guidance</strong>：真实导入内容无 Key 时在 Explain 面板提前说明为什么需要 Live provider，并提供 Open Settings 入口。Demo/sample 内容仍可用 Preview 体验。</p>
+          <p><strong>Display Brand Rename</strong>：只改用户可见名称，例如窗口标题和 `.app` 名称；内部存储、Keychain 和 bundle id 暂时保持旧标识。</p>
           <p><strong>App Bundle</strong>：macOS 的 `.app` 软件包，本轮用于本机双击启动。它不是正式公证分发包。</p>
           <p><strong>Ad-hoc Signing</strong>：本机临时签名，方便当前 Mac 打开 app；给别人分发时仍需要 Developer ID 签名和 notarization。</p>
           <p><strong>Maintenance Log</strong>：记录每轮关键问题、修复和经验的维护文档，和 Git tag / Dashboard 互补。</p>
@@ -1150,7 +1151,7 @@
         date: "2026-06-12",
         src: "assets/r26-settings-key-entry-app.png",
         full: "assets/r26-settings-key-entry-app-full.png",
-        alt: "Native Speaker Reader R26 Settings API Key 输入界面截图",
+        alt: "MurMur Reader R26 Settings API Key 输入界面截图",
         description: "R26 让 Demo Mode 下的 OpenAI API Key 安全输入框清楚可见，并确保 Check Connection 验证真实 live API 路径。"
       },
       {
@@ -1159,7 +1160,7 @@
         date: "2026-06-12",
         src: "assets/r25-window-memory-app.png",
         full: "assets/r25-window-memory-app-full.png",
-        alt: "Native Speaker Reader R25 窗口记忆界面截图",
+        alt: "MurMur Reader R25 窗口记忆界面截图",
         description: "R25 启用窗口尺寸和位置记忆，并加入 Dashboard 截图对比后的真实 App 截图。"
       },
       {
@@ -1168,7 +1169,7 @@
         date: "2026-06-12",
         src: "assets/r23-custom-layout-app.png",
         full: "assets/r23-custom-layout-app-full.png",
-        alt: "Native Speaker Reader R23 自定义布局界面截图",
+        alt: "MurMur Reader R23 自定义布局界面截图",
         description: "R23 新增可调整窗口、可拖拽三栏和 Save Current Layout 后的真实 App 截图。"
       },
       {
@@ -1177,7 +1178,7 @@
         date: "2026-06-12",
         src: "assets/r19-native-speaker-reader-demo.png",
         full: "assets/r19-native-speaker-reader-demo-full.png",
-        alt: "Native Speaker Reader Demo App 当前界面截图",
+        alt: "MurMur Reader Demo App 当前界面截图",
         description: "Demo 模式下的三栏阅读界面，作为后续 UI 变化的基准截图。"
       }
     ];
@@ -1648,18 +1649,29 @@
       {
         id: "R39",
         title: "Gentle Live Guidance",
-        date: "当前轮次",
+        date: "2026-06-13",
         status: "已落地",
         modules: ["AI", "Explain", "Settings", "UX", "Docs", "Verification"],
         purpose: "让真实导入内容需要 Live provider 的边界更早、更温柔地出现。",
         features: ["Demo/sample 可 Preview", "真实导入内容需要 Live", "Connect Live Explanations", "Explain 提前引导", "Open Settings action", "Demo mode imported docs boundary"],
         files: ["AIServiceStatus.swift", "ReaderViewModel.swift", "ExplanationPanel.swift", "ContentView.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "Docs/dashboard.html"],
         checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation", "package script"]
+      },
+      {
+        id: "R40",
+        title: "Display Brand Rename",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["Brand", "Packaging", "macOS", "Docs", "Dashboard", "Verification"],
+        purpose: "把用户可见产品名改为 MurMur Reader，同时保留内部技术标识以保护已有数据。",
+        features: ["窗口标题 MurMur Reader", "本机 app bundle 显示 MurMur Reader.app", "README 和 smoke test 入口更新", "Dashboard 品牌更新", "Maintenance log 记录兼容性边界", "内部标识暂不迁移"],
+        files: ["ContentView.swift", "Scripts/package-macos-app.sh", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "Docs/dashboard.html"],
+        checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation", "package script"]
       }
     ];
 
     const state = {
-      selectedRound: "R39",
+      selectedRound: "R40",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -1848,7 +1860,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R39" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R40" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>
