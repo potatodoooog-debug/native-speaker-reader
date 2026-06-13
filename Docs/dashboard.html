@@ -920,7 +920,7 @@
       <strong>Native Speaker Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R30 Pre-Handoff Polish</div>
+    <div class="status">当前轮次：R31 Provider Presets</div>
   </header>
 
   <main>
@@ -936,21 +936,21 @@
     <section class="hero" aria-labelledby="pageTitle">
       <figure class="snapshot">
         <button class="snapshot-button" type="button" data-screenshot-index="0" aria-label="打开 Native Speaker Reader Demo App 最新截图">
-          <img src="assets/r26-settings-key-entry-app.png" alt="Native Speaker Reader R26 Settings API Key 输入界面截图">
+          <img src="assets/r26-settings-key-entry-app.png" alt="Native Speaker Reader Settings API Key 输入界面截图">
           <span class="snapshot-badge">打开截图</span>
         </button>
       </figure>
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R30 Pre-Handoff Polish</span>
-          <h1 id="pageTitle">把安全感和状态感补齐</h1>
-          <p class="lead">API Key 区域现在明确显示 Keychain 保存状态，空输入不会误删旧 key；Explain 顶部也能看到当前 AI 路径。</p>
+          <span class="eyebrow">R31 Provider Presets</span>
+          <h1 id="pageTitle">把多模型接入变成可选路线</h1>
+          <p class="lead">Settings 现在先让用户选择 Provider preset，再按需展开高级连接字段；API Key 仍只进 Keychain。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && env NSR_DEMO=1 swift run NativeSpeakerApp</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>打开 Settings，确认 API Key 区域显示 Key saved in Keychain 或 No key saved。</span></li>
-            <li><strong>2</strong><span>已保存 key 时，空着输入框保存不会删除 key；Remove 才会删除。</span></li>
-            <li><strong>3</strong><span>回到 Explain，确认顶部显示 Live / Preview 的 AI 路径标签。</span></li>
+            <li><strong>1</strong><span>打开 Settings，先从 OpenAI、Custom、DeepSeek、Kimi、MiniMax、GLM 中选 preset。</span></li>
+            <li><strong>2</strong><span>需要代理或自定义模型时展开 Connection Details，继续手动改 Base URL / Model。</span></li>
+            <li><strong>3</strong><span>API Key 区域保持独立，空输入不删旧 key，Remove 才删除。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R30 是新会话前的小抛光：让 API Key 保存逻辑更安全、状态更清楚，并让 Explain 面板直接展示当前 AI 路径。</p>
+          <p>R31 把 provider 配置从技术表单升级为 preset-first 的产品体验，同时修复 Keychain 慢响应导致启动停在 Preparing reader 的问题。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>Key 状态清楚</h3>
-          <p>Settings 显示 Key saved in Keychain / No key saved，用户不用从黑点猜测是否已保存。</p>
+          <h3>选择更像产品</h3>
+          <p>普通用户先选服务商，不必先理解 Base URL、接口形态和模型字符串。</p>
         </article>
         <article class="panel">
-          <h3>删除更明确</h3>
-          <p>空输入只保留旧 key；粘贴新 key 才替换；Remove 是唯一删除动作。</p>
+          <h3>高级项可收起</h3>
+          <p>Custom、代理和模型细节仍然可编辑，但不会压在第一屏干扰普通配置。</p>
         </article>
         <article class="panel">
-          <h3>Explain 可预判</h3>
-          <p>Explain 顶部新增 AI path pill，显示 Live · Provider · Model 或 Preview 状态。</p>
+          <h3>启动更可靠</h3>
+          <p>Keychain 读取移出初始同步路径，密钥服务慢时也不阻塞主界面打开。</p>
         </article>
       </div>
     </section>
@@ -988,7 +988,7 @@
       <div class="section-head">
         <div>
           <h2 id="screenshotsTitle">截图时间线</h2>
-          <p>后续每轮保留一张关键界面截图。点击任意截图在页面内查看，Close 或 Esc 关闭；多图会在同一个 lightbox 里前后切换。</p>
+          <p>后续每轮保留一张关键界面截图。R31 当前先复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
         </div>
       </div>
       <div class="screenshot-grid" id="screenshotGrid"></div>
@@ -1062,17 +1062,17 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>Provider 接入路径打稳后，下一步建议把多模型接入做成更易选的预设系统。</p>
+          <p>Provider preset 落地后，下一步可以把解释质量和模型调试反馈做得更稳定。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>Provider Presets</h3>
-          <p>为 DeepSeek、Kimi、MiniMax、GLM 等增加预设，自动填 Base URL、API type 和示例模型。</p>
-        </article>
-        <article class="panel">
           <h3>解释质量模板</h3>
           <p>把解释输出拆成释义、语气、例句、可替代表达，让学习结果更稳定。</p>
+        </article>
+        <article class="panel">
+          <h3>Provider 诊断提示</h3>
+          <p>连接失败时按 provider 给出更具体的修复提示，例如模型名、区域端点或接口类型。</p>
         </article>
         <article class="panel">
           <h3>多 Custom 模板</h3>
@@ -1099,7 +1099,7 @@
           <p><strong>Accessibility Label</strong>：给图标按钮补充系统可读名称，让辅助功能和自动验收更容易识别按钮用途。</p>
           <p><strong>OpenAI-compatible</strong>：指提供 OpenAI 风格 HTTP API 的服务或本地代理。App 支持配置 Base URL、Model、Responses / Chat Completions。</p>
           <p><strong>API type</strong>：选择 provider 接收哪种 HTTP 接口格式。Responses 是 OpenAI 新接口；Chat Completions 是很多代理和第三方模型优先支持的对话消息接口。</p>
-          <p><strong>Provider Preset</strong>：未来给 DeepSeek、Kimi、MiniMax、GLM 等准备的快捷配置。它只预填非敏感连接参数，不包含 API Key。</p>
+          <p><strong>Provider Preset</strong>：给 OpenAI、Custom、DeepSeek、Kimi、MiniMax、GLM 等准备的快捷配置。它只预填非敏感连接参数，不包含 API Key。</p>
           <p><strong>Shared Provider Config</strong>：非敏感 provider 配置保存到 Application Support JSON，让 App 和命令行验证 harness 读取同一份设置。</p>
           <p><strong>当前限制</strong>：自定义比例和窗口状态已可保存，但还没有支持多个命名 Custom 模板。Focus Mode 已提供接近全屏的 App 内体验，macOS 原生全屏仍可一起使用。</p>
         </div>
@@ -1537,18 +1537,29 @@
       {
         id: "R30",
         title: "Pre-Handoff Polish",
-        date: "当前轮次",
+        date: "2026-06-13",
         status: "已落地",
         modules: ["AI", "Settings", "Explain", "UX", "Docs"],
         purpose: "在进入多模型 Provider Presets 前，把 API Key 安全状态和 Explain 当前 AI 路径显示打磨清楚。",
         features: ["Key saved in Keychain 状态块", "空 API Key 输入不再删除旧 Key", "Remove Key 明确删除", "Replace API Key 文案", "Explain 顶部 AI path pill", "APIKeyDraftPolicy 检查"],
         files: ["APIKeyDraftPolicy.swift", "ReaderViewModel.swift", "SettingsSheet.swift", "ExplanationPanel.swift", "NativeSpeakerCoreChecks/main.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/dashboard.html"],
         checks: ["swift build", "CoreChecks", "SmokeTests"]
+      },
+      {
+        id: "R31",
+        title: "Provider Presets",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["AI", "Settings", "Provider", "UX", "Docs", "Verification"],
+        purpose: "把多模型 provider 配置从技术表单变成 preset-first 的选择体验，同时避免 Keychain 慢响应阻塞 App 启动。",
+        features: ["OpenAI / Custom / DeepSeek / Kimi / MiniMax / GLM 预设", "Preset 自动填 Base URL / API type / 示例模型", "Connection Details 渐进式展开", "Custom 保持空连接字段", "Provider preset 不包含 API Key", "Keychain 初始读取异步化"],
+        files: ["AIProviderPreset.swift", "ReaderViewModel.swift", "SettingsSheet.swift", "NativeSpeakerCoreChecks/main.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/dashboard.html"],
+        checks: ["swift build", "CoreChecks", "NativeSpeakerApp 启动截图检查"]
       }
     ];
 
     const state = {
-      selectedRound: "R30",
+      selectedRound: "R31",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -1737,7 +1748,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R30" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R31" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>

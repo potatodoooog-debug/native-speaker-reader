@@ -28,8 +28,9 @@ struct NativeSpeakerAIValidation {
 
         print("Validation store: \(store.rootDirectory.path)")
 
-        guard let apiKey = try readAPIKey() else {
-            print("No provider API key found in OPENAI_API_KEY, AI_PROVIDER_API_KEY, or Keychain. Live validation skipped.")
+        let apiKeyLookup = await readAPIKey()
+        guard let apiKey = apiKeyLookup.apiKey else {
+            print(apiKeyLookup.message)
             print("Set an API key in the app Settings or export AI_PROVIDER_API_KEY to run the live check.")
             let previewResult = try await PreviewAIClient().explain(request, apiKey: "")
             try persistValidationLookup(repository: repository, document: document, request: request, result: previewResult)
@@ -56,20 +57,58 @@ struct NativeSpeakerAIValidation {
         print("Returned fields: chineseExplanation, grammarAnalysis, usageScenarios, keyPhrases, naturalExpressionNotes.")
     }
 
-    private static func readAPIKey() throws -> String? {
+    private static func readAPIKey() async -> APIKeyLookupResult {
         if let value = ProcessInfo.processInfo.environment["AI_PROVIDER_API_KEY"]?.trimmingCharacters(in: .whitespacesAndNewlines),
            !value.isEmpty {
-            return value
+            return APIKeyLookupResult(apiKey: value, message: "API key detected from AI_PROVIDER_API_KEY.")
         }
 
         if let value = ProcessInfo.processInfo.environment["OPENAI_API_KEY"]?.trimmingCharacters(in: .whitespacesAndNewlines),
            !value.isEmpty {
-            return value
+            return APIKeyLookupResult(apiKey: value, message: "API key detected from OPENAI_API_KEY.")
         }
 
-        return try KeychainStore().read(account: NativeSpeakerKeychainAccount.openAIAPIKey)?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .nilIfEmpty
+        switch await readKeychainAPIKey(timeoutSeconds: 3) {
+        case .success(let key):
+            if let key {
+                return APIKeyLookupResult(apiKey: key, message: "API key detected from Keychain.")
+            }
+            return APIKeyLookupResult(
+                apiKey: nil,
+                message: "No provider API key found in OPENAI_API_KEY, AI_PROVIDER_API_KEY, or Keychain. Live validation skipped."
+            )
+        case .timedOut:
+            return APIKeyLookupResult(
+                apiKey: nil,
+                message: "Keychain lookup timed out after 3 seconds. Live validation skipped; export AI_PROVIDER_API_KEY to force a live check."
+            )
+        case .failed(let error):
+            return APIKeyLookupResult(
+                apiKey: nil,
+                message: "Keychain lookup failed: \(error.localizedDescription). Live validation skipped."
+            )
+        }
+    }
+
+    private static func readKeychainAPIKey(timeoutSeconds: TimeInterval) async -> KeychainLookupResult {
+        await withCheckedContinuation { continuation in
+            let resumeBox = KeychainLookupContinuation(continuation: continuation)
+
+            DispatchQueue.global(qos: .utility).async {
+                do {
+                    let value = try KeychainStore().read(account: NativeSpeakerKeychainAccount.openAIAPIKey)?
+                        .trimmingCharacters(in: .whitespacesAndNewlines)
+                        .nilIfEmpty
+                    resumeBox.resume(.success(value))
+                } catch {
+                    resumeBox.resume(.failed(error))
+                }
+            }
+
+            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + timeoutSeconds) {
+                resumeBox.resume(.timedOut)
+            }
+        }
     }
 
     private static func readProviderConfiguration(from store: AIProviderSettingsStore) -> AIProviderConfiguration {
@@ -124,6 +163,37 @@ struct NativeSpeakerAIValidation {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
         return FileStore(rootDirectory: base.appending(path: "NativeSpeakerReaderValidation", directoryHint: .isDirectory))
+    }
+}
+
+private struct APIKeyLookupResult {
+    var apiKey: String?
+    var message: String
+}
+
+private enum KeychainLookupResult {
+    case success(String?)
+    case failed(Error)
+    case timedOut
+}
+
+private final class KeychainLookupContinuation: @unchecked Sendable {
+    private let lock = NSLock()
+    private var didResume = false
+    private let continuation: CheckedContinuation<KeychainLookupResult, Never>
+
+    init(continuation: CheckedContinuation<KeychainLookupResult, Never>) {
+        self.continuation = continuation
+    }
+
+    func resume(_ result: KeychainLookupResult) {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !didResume else {
+            return
+        }
+        didResume = true
+        continuation.resume(returning: result)
     }
 }
 

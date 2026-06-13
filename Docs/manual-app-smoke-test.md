@@ -63,15 +63,17 @@ Expected purpose: verify the real local library path and live provider readiness
 2. Open Settings from the toolbar gear button or with `Command + ,`.
 3. Confirm AI Status is either `Missing API Key` or `API Key Saved`.
 4. Confirm Settings shows a `Current setup` summary with Provider, API type, Model, and endpoint host.
-5. Confirm Settings shows Provider, API type, Base URL, Model, and the API Key section.
-6. Confirm Base URL and Model placeholders are not confused with real saved values. Defaults should appear only as secondary helper hints.
-7. If a key is already saved, confirm the section says `Key saved in Keychain`, the field says `Paste a new key to replace`, and a `Remove` button is visible.
-8. Save while the key field is empty and confirm the saved key is kept.
-9. If provider credentials are available, configure them and save. The API key must stay in Keychain only.
-10. If an API key is saved, click `Check Connection`.
-11. Confirm Connection changes to either `Connection OK` or a clear error state.
-12. If the check succeeds, confirm the summary changes to `Validated setup` and shows the checked Provider / API type / Model.
-13. Confirm the Explain header shows a compact AI path such as `Live · OpenAI-compatible · gpt-5.5` or `Preview · Demo`.
+5. Confirm Provider Preset shows OpenAI, Custom, DeepSeek, Kimi / Moonshot, MiniMax, and GLM / Zhipu as selectable choices.
+6. Choose a preset and confirm the Current setup updates without asking for an API key.
+7. Open Connection Details and confirm Provider type, API type, Base URL, and Model remain editable.
+8. Confirm Base URL and Model placeholders are not confused with real saved values. Preset examples should appear only as helper hints.
+9. If a key is already saved, confirm the section says `Key saved in Keychain`, the field says `Paste a new key to replace`, and a `Remove` button is visible.
+10. Save while the key field is empty and confirm the saved key is kept.
+11. If provider credentials are available, configure them and save. The API key must stay in Keychain only.
+12. If an API key is saved, click `Check Connection`.
+13. Confirm Connection changes to either `Connection OK` or a clear error state.
+14. If the check succeeds, confirm the summary changes to `Validated setup` and shows the checked Provider / API type / Model.
+15. Confirm the Explain header shows a compact AI path such as `Live · OpenAI-compatible · gpt-5.5` or `Preview · Demo`.
 
 Pass criteria: Settings clearly shows the current provider path and never displays the API key outside the secure field.
 
@@ -80,14 +82,15 @@ Pass criteria: Settings clearly shows the current provider path and never displa
 Expected purpose: verify custom provider setup such as a cc switch or local proxy endpoint.
 
 1. Open Settings from the toolbar gear button or with `Command + ,`.
-2. Choose `OpenAI-compatible`.
-3. Choose the provider API type, usually `Chat Completions` for many compatibility proxies.
-4. Enter the provider Base URL, such as a URL ending in `/v1`.
-5. Enter the exact model name supported by the provider.
-6. Paste the provider API key.
-7. Click `Check Connection`.
-8. Confirm Connection reports either `Connection OK` or a clear provider error.
-9. If successful, run `swift run NativeSpeakerAIValidation` and confirm it reports the same Provider / API type / Model summary without printing the API key.
+2. Choose `Custom`.
+3. Open `Connection Details`.
+4. Choose the provider API type, usually `Chat Completions` for many compatibility proxies.
+5. Enter the provider Base URL, such as a URL ending in `/v1`.
+6. Enter the exact model name supported by the provider.
+7. Paste the provider API key.
+8. Click `Check Connection`.
+9. Confirm Connection reports either `Connection OK` or a clear provider error.
+10. If successful, run `swift run NativeSpeakerAIValidation` and confirm it reports the same Provider / API type / Model summary without printing the API key. If local Keychain lookup times out, export `AI_PROVIDER_API_KEY` for the live check or accept the Preview validation fallback.
 
 Pass criteria: a compatible HTTP endpoint can be configured without code changes, and secrets remain in Keychain.
 

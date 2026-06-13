@@ -10,7 +10,9 @@ final class ReaderViewModel: ObservableObject {
                 return
             }
             clearSelection()
-            refreshAIServiceStatus()
+            if shouldRefreshAIStatusForDocumentChanges {
+                refreshAIServiceStatus()
+            }
         }
     }
     @Published var selectedText = ""
@@ -22,6 +24,7 @@ final class ReaderViewModel: ObservableObject {
     @Published var errorMessage: String?
     @Published var apiKeyDraft = ""
     @Published var providerConfigurationDraft: AIProviderConfiguration
+    @Published var selectedProviderPresetID: String
     @Published var isImporting = false
     @Published private(set) var latestSavedLookup: LookupHistoryItem?
     @Published private(set) var aiServiceStatus: AIServiceStatus
@@ -36,6 +39,7 @@ final class ReaderViewModel: ObservableObject {
     private let ocrService: any OCRService
     private let pdfExtractor: PDFTextExtractor
     let isDemoMode: Bool
+    private var shouldRefreshAIStatusForDocumentChanges = false
 
     init(
         repository: LocalReadingRepository,
@@ -52,18 +56,23 @@ final class ReaderViewModel: ObservableObject {
         self.ocrService = ocrService
         self.pdfExtractor = PDFTextExtractor(ocrService: ocrService)
         self.isDemoMode = isDemoMode
-        let savedAPIKey = (try? keychain.read(account: NativeSpeakerKeychainAccount.openAIAPIKey)) ?? ""
         let providerConfiguration = providerSettingsStore.load()
         let initialDocument = repository.documents.first
         self.apiKeyDraft = ""
         self.providerConfigurationDraft = providerConfiguration
-        self.hasSavedAPIKey = !savedAPIKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        self.selectedProviderPresetID = AIProviderPreset.matchingPreset(for: providerConfiguration).id
+        self.hasSavedAPIKey = false
         self.aiServiceStatus = Self.makeAIServiceStatus(
             isDemoMode: isDemoMode,
             isPreviewDocument: DemoHarness.isDemoDocument(initialDocument),
-            apiKey: savedAPIKey
+            apiKey: ""
         )
         self.selectedDocument = initialDocument
+        self.shouldRefreshAIStatusForDocumentChanges = true
+
+        Task {
+            await refreshSavedAPIKeyStatus(resetConnectionCheck: false)
+        }
     }
 
     func refresh() {
@@ -92,6 +101,16 @@ final class ReaderViewModel: ObservableObject {
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    func applyProviderPreset(_ preset: AIProviderPreset) {
+        selectedProviderPresetID = preset.id
+        providerConfigurationDraft = preset.configuration
+        aiConnectionCheckStatus = .idle
+    }
+
+    func refreshSelectedProviderPreset() {
+        selectedProviderPresetID = AIProviderPreset.matchingPreset(for: providerConfigurationDraft).id
     }
 
     func removeAPIKey() {
@@ -351,6 +370,7 @@ final class ReaderViewModel: ObservableObject {
     @discardableResult
     private func persistAISettingsDraft() throws -> String {
         providerConfigurationDraft = providerConfigurationDraft.normalized
+        refreshSelectedProviderPreset()
         _ = try providerConfigurationDraft.endpointURL()
         providerSettingsStore.save(providerConfigurationDraft)
 
@@ -370,14 +390,26 @@ final class ReaderViewModel: ObservableObject {
     }
 
     private func refreshAIServiceStatus() {
-        let savedAPIKey = (try? keychain.read(account: NativeSpeakerKeychainAccount.openAIAPIKey)) ?? ""
+        Task {
+            await refreshSavedAPIKeyStatus(resetConnectionCheck: true)
+        }
+    }
+
+    private func refreshSavedAPIKeyStatus(resetConnectionCheck: Bool) async {
+        let keychain = keychain
+        let savedAPIKey = await Task.detached {
+            (try? keychain.read(account: NativeSpeakerKeychainAccount.openAIAPIKey)) ?? ""
+        }.value
+
         hasSavedAPIKey = !savedAPIKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         aiServiceStatus = Self.makeAIServiceStatus(
             isDemoMode: isDemoMode,
             isPreviewDocument: DemoHarness.isDemoDocument(selectedDocument),
             apiKey: savedAPIKey
         )
-        aiConnectionCheckStatus = .idle
+        if resetConnectionCheck {
+            aiConnectionCheckStatus = .idle
+        }
     }
 
     private static func makeAIServiceStatus(isDemoMode: Bool, isPreviewDocument: Bool, apiKey: String) -> AIServiceStatus {

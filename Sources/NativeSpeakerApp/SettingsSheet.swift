@@ -4,6 +4,7 @@ import SwiftUI
 struct SettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var viewModel: ReaderViewModel
+    @State private var showingConnectionDetails = false
 
     var body: some View {
         NavigationStack {
@@ -34,34 +35,64 @@ struct SettingsSheet: View {
                     .disabled(isCheckingConnection)
                 }
 
-                Section("AI Provider") {
-                    Picker("Provider", selection: $viewModel.providerConfigurationDraft.providerKind) {
-                        ForEach(AIProviderKind.allCases) { provider in
-                            Text(provider.title).tag(provider)
-                        }
+                Section("Provider Preset") {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Choose where explanations should be generated. Presets fill safe connection details only; your API key is handled separately below.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+
+                        ProviderPresetGrid(viewModel: viewModel)
                     }
+                    .padding(.vertical, 4)
+                }
 
-                    Picker("API type", selection: $viewModel.providerConfigurationDraft.endpointKind) {
-                        ForEach(AIEndpointKind.allCases) { endpointKind in
-                            Text(endpointKind.title).tag(endpointKind)
+                Section("Connection Details") {
+                    DisclosureGroup(isExpanded: $showingConnectionDetails) {
+                        VStack(alignment: .leading, spacing: 14) {
+                            Picker("Provider type", selection: $viewModel.providerConfigurationDraft.providerKind) {
+                                ForEach(AIProviderKind.allCases) { provider in
+                                    Text(provider.title).tag(provider)
+                                }
+                            }
+                            .onChange(of: viewModel.providerConfigurationDraft.providerKind) { _, _ in
+                                viewModel.refreshSelectedProviderPreset()
+                            }
+
+                            Picker("API type", selection: $viewModel.providerConfigurationDraft.endpointKind) {
+                                ForEach(AIEndpointKind.allCases) { endpointKind in
+                                    Text(endpointKind.title).tag(endpointKind)
+                                }
+                            }
+                            .onChange(of: viewModel.providerConfigurationDraft.endpointKind) { _, _ in
+                                viewModel.refreshSelectedProviderPreset()
+                            }
+
+                            ProviderEditorField(
+                                title: "Base URL",
+                                placeholder: selectedPreset.requiresManualConnectionDetails ? "Enter provider base URL" : selectedPreset.configuration.baseURL,
+                                text: $viewModel.providerConfigurationDraft.baseURL,
+                                helper: "The app adds /responses or /chat/completions based on API type when needed.",
+                                defaultHint: "Preset: \(selectedPreset.title)"
+                            )
+                            .onChange(of: viewModel.providerConfigurationDraft.baseURL) { _, _ in
+                                viewModel.refreshSelectedProviderPreset()
+                            }
+
+                            ProviderEditorField(
+                                title: "Model",
+                                placeholder: selectedPreset.requiresManualConnectionDetails ? "Enter exact model name" : selectedPreset.configuration.model,
+                                text: $viewModel.providerConfigurationDraft.model,
+                                helper: "This must match a model name supported by the selected provider.",
+                                defaultHint: "Example: \(selectedPreset.configuration.model.isEmpty ? AIProviderConfiguration.defaultOpenAI.model : selectedPreset.configuration.model)"
+                            )
+                            .onChange(of: viewModel.providerConfigurationDraft.model) { _, _ in
+                                viewModel.refreshSelectedProviderPreset()
+                            }
                         }
+                        .padding(.top, 8)
+                    } label: {
+                        ProviderConnectionDisclosureLabel(configuration: normalizedConfiguration)
                     }
-
-                    ProviderEditorField(
-                        title: "Base URL",
-                        placeholder: "Enter provider base URL",
-                        text: $viewModel.providerConfigurationDraft.baseURL,
-                        helper: "The app adds /responses or /chat/completions based on API type when needed.",
-                        defaultHint: "OpenAI default: \(AIProviderConfiguration.defaultOpenAI.baseURL)"
-                    )
-
-                    ProviderEditorField(
-                        title: "Model",
-                        placeholder: "Enter exact model name",
-                        text: $viewModel.providerConfigurationDraft.model,
-                        helper: "This must match a model name supported by the selected provider.",
-                        defaultHint: "OpenAI default: \(AIProviderConfiguration.defaultOpenAI.model)"
-                    )
                 }
 
                 Section("API Key") {
@@ -90,6 +121,14 @@ struct SettingsSheet: View {
             }
         }
         .frame(minWidth: 520, minHeight: 620)
+        .onAppear {
+            showingConnectionDetails = selectedPreset.requiresManualConnectionDetails
+        }
+        .onChange(of: viewModel.selectedProviderPresetID) { _, _ in
+            if selectedPreset.requiresManualConnectionDetails {
+                showingConnectionDetails = true
+            }
+        }
     }
 
     private var isCheckingConnection: Bool {
@@ -103,11 +142,165 @@ struct SettingsSheet: View {
         viewModel.providerConfigurationDraft.normalized
     }
 
+    private var selectedPreset: AIProviderPreset {
+        AIProviderPreset.preset(id: viewModel.selectedProviderPresetID) ?? AIProviderPreset.matchingPreset(for: viewModel.providerConfigurationDraft)
+    }
+
     private var lastCheckedDate: Date? {
         if case .passed(let date) = viewModel.aiConnectionCheckStatus {
             return date
         }
         return nil
+    }
+}
+
+private struct ProviderPresetGrid: View {
+    @ObservedObject var viewModel: ReaderViewModel
+
+    private let columns = [
+        GridItem(.adaptive(minimum: 220), spacing: 10, alignment: .top)
+    ]
+
+    var body: some View {
+        LazyVGrid(columns: columns, alignment: .leading, spacing: 10) {
+            ForEach(AIProviderPreset.all) { preset in
+                ProviderPresetButton(
+                    preset: preset,
+                    isSelected: viewModel.selectedProviderPresetID == preset.id
+                ) {
+                    viewModel.applyProviderPreset(preset)
+                }
+            }
+        }
+    }
+}
+
+private struct ProviderPresetButton: View {
+    var preset: AIProviderPreset
+    var isSelected: Bool
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            buttonContent
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(preset.title) provider preset")
+        .help(preset.setupHint)
+    }
+
+    private var buttonContent: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: iconName)
+                .foregroundStyle(iconColor)
+                .frame(width: 20)
+
+            labelText
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading)
+        .background(backgroundColor, in: RoundedRectangle(cornerRadius: 8))
+        .overlay(border)
+        .contentShape(RoundedRectangle(cornerRadius: 8))
+    }
+
+    private var labelText: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(preset.title)
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(titleColor)
+                if isSelected {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.caption)
+                        .foregroundStyle(Color.white.opacity(0.92))
+                }
+            }
+
+            Text(preset.subtitle)
+                .font(.caption)
+                .foregroundStyle(subtitleColor)
+                .lineLimit(3)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text(modelCaption)
+                .font(.caption2)
+                .fontWeight(.medium)
+                .foregroundStyle(modelColor)
+                .lineLimit(1)
+        }
+    }
+
+    private var border: some View {
+        RoundedRectangle(cornerRadius: 8)
+            .stroke(borderColor, lineWidth: 1)
+    }
+
+    private var backgroundColor: Color {
+        isSelected ? .accentColor : Color.secondary.opacity(0.08)
+    }
+
+    private var borderColor: Color {
+        isSelected ? Color.accentColor.opacity(0.68) : Color.secondary.opacity(0.18)
+    }
+
+    private var iconColor: Color {
+        isSelected ? .white : .accentColor
+    }
+
+    private var titleColor: Color {
+        isSelected ? .white : .primary
+    }
+
+    private var subtitleColor: Color {
+        isSelected ? Color.white.opacity(0.86) : .secondary
+    }
+
+    private var modelColor: Color {
+        isSelected ? Color.white.opacity(0.82) : .secondary
+    }
+
+    private var modelCaption: String {
+        preset.configuration.model.isEmpty ? "Manual model" : preset.configuration.model
+    }
+
+    private var iconName: String {
+        switch preset.id {
+        case AIProviderPreset.openAI.id:
+            "sparkles"
+        case AIProviderPreset.custom.id:
+            "slider.horizontal.3"
+        default:
+            "server.rack"
+        }
+    }
+}
+
+private struct ProviderConnectionDisclosureLabel: View {
+    var configuration: AIProviderConfiguration
+
+    private var normalizedConfiguration: AIProviderConfiguration {
+        configuration.normalized
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "point.3.connected.trianglepath.dotted")
+                .foregroundStyle(.secondary)
+                .frame(width: 22)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Advanced connection fields")
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                Text("\(normalizedConfiguration.endpointKind.title) · \(normalizedConfiguration.redactedEndpointSummary)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .textSelection(.enabled)
+            }
+        }
     }
 }
 

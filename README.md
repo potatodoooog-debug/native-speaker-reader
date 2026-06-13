@@ -80,7 +80,9 @@ The default provider is official OpenAI:
 - Base URL: `https://api.openai.com/v1`
 - Model: `gpt-4.1-mini`
 
-For an OpenAI-compatible provider or local proxy, choose `OpenAI-compatible`, enter the provider's Base URL, choose either `Responses` or `Chat Completions`, enter the exact model name, then paste the provider API key. The app appends `/responses` or `/chat/completions` to Base URL when needed.
+Settings now starts with provider presets instead of a technical form. Choose `OpenAI`, `Custom`, `DeepSeek`, `Kimi / Moonshot`, `MiniMax`, or `GLM / Zhipu` to fill the recommended non-secret connection details. Presets only set Provider type, API type, Base URL, and an example model name; they never include or store an API key.
+
+For an OpenAI-compatible provider or local proxy, choose `Custom`, open `Connection Details`, enter the provider's Base URL, choose either `Responses` or `Chat Completions`, enter the exact model name, then paste the provider API key. The app appends `/responses` or `/chat/completions` to Base URL when needed.
 
 This can work with tools such as cc switch only if they expose an HTTP OpenAI-compatible endpoint for other apps. A Codex-only route or account switcher is not enough by itself.
 
@@ -95,11 +97,11 @@ Settings shows a safe current provider summary and, after `Check Connection` suc
 
 The API key field is replacement-only once a key is saved. Leaving it empty keeps the saved Keychain item, pasting a new key replaces it, and `Remove` is the only action that deletes the saved key.
 
-Future provider support should keep the same safe shape:
+Provider presets currently use this safe shape:
 
-- Presets for OpenAI, OpenAI-compatible custom, DeepSeek, Kimi/Moonshot, MiniMax, GLM/Zhipu, and later local providers such as Ollama.
-- Each preset should prefill Base URL, recommended API type, and example model names while still allowing manual edits.
+- Each preset pre-fills Base URL, recommended API type, and an example model name while still allowing manual edits.
 - Secrets stay in Keychain; provider presets never include API keys.
+- `Custom` starts with empty Base URL and Model fields so local proxies and gateways do not inherit misleading defaults.
 - Provider-specific headers should be added only when a provider requires them.
 
 ## Layout Presets
@@ -134,7 +136,7 @@ Toolbar controls show an in-app hover hint. Hover over `Demo`, `Layout`, `Focus`
 
 ## AI Validation
 
-Run a live provider check without printing or storing the API key in logs. The command reads `AI_PROVIDER_API_KEY` or `OPENAI_API_KEY` first, then the app's Keychain entry. Provider settings are read from the shared app settings at `~/Library/Application Support/NativeSpeakerReader/AIProviderConfiguration.json`, or can be overridden with `AI_PROVIDER_BASE_URL`, `AI_PROVIDER_MODEL`, `AI_PROVIDER_API_TYPE`, and `AI_PROVIDER_KIND`. If no key is found, it exits cleanly without making a network call:
+Run a live provider check without printing or storing the API key in logs. The command reads `AI_PROVIDER_API_KEY` or `OPENAI_API_KEY` first, then the app's Keychain entry with a short timeout so a slow Keychain service cannot hang validation. Provider settings are read from the shared app settings at `~/Library/Application Support/NativeSpeakerReader/AIProviderConfiguration.json`, or can be overridden with `AI_PROVIDER_BASE_URL`, `AI_PROVIDER_MODEL`, `AI_PROVIDER_API_TYPE`, and `AI_PROVIDER_KIND`. If no key is found or Keychain lookup times out, it exits cleanly without making a network call:
 
 ```sh
 swift run NativeSpeakerAIValidation

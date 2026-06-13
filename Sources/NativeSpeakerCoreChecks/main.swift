@@ -14,6 +14,7 @@ struct NativeSpeakerCoreChecks {
         try generatedTextParserExtractsFencedJSON()
         try generatedTextParserFallsBackToProse()
         try providerConfigurationBuildsEndpoints()
+        try providerPresetsProvideSafeConnectionDefaults()
         try apiKeyDraftPolicyKeepsSavedKeyForEmptyDraft()
         try providerSettingsStorePersistsSharedFile()
         try providerSettingsStoreMigratesDefaultsToSharedFile()
@@ -145,6 +146,43 @@ struct NativeSpeakerCoreChecks {
         )
         let chatURL = try chat.endpointURL()
         try check(chatURL.absoluteString == "https://proxy.example/v1/chat/completions", "Chat endpoint URL should not duplicate path.")
+    }
+
+    private static func providerPresetsProvideSafeConnectionDefaults() throws {
+        try check(AIProviderPreset.all.map(\.id) == [
+            "openai",
+            "openai-compatible-custom",
+            "deepseek",
+            "kimi-moonshot",
+            "minimax",
+            "glm-zhipu"
+        ], "Provider presets changed order or identity unexpectedly.")
+
+        try check(AIProviderPreset.openAI.configuration == .defaultOpenAI, "OpenAI preset should use the default OpenAI configuration.")
+        try check(AIProviderPreset.custom.requiresManualConnectionDetails, "Custom preset should reveal manual connection fields.")
+        try check(AIProviderPreset.custom.configuration.baseURL.isEmpty, "Custom preset should not invent a Base URL.")
+        try check(AIProviderPreset.custom.configuration.model.isEmpty, "Custom preset should not invent a model.")
+        try check(AIProviderPreset.deepSeek.configuration.endpointKind == .chatCompletions, "DeepSeek should default to Chat Completions.")
+        try check(AIProviderPreset.deepSeek.configuration.baseURL == "https://api.deepseek.com", "DeepSeek Base URL changed unexpectedly.")
+        try check(AIProviderPreset.kimi.configuration.baseURL == "https://api.moonshot.ai/v1", "Kimi Base URL changed unexpectedly.")
+        try check(AIProviderPreset.minimax.configuration.baseURL == "https://api.minimax.io/v1", "MiniMax Base URL changed unexpectedly.")
+        try check(AIProviderPreset.glmZhipu.configuration.baseURL == "https://open.bigmodel.cn/api/paas/v4/", "GLM Base URL changed unexpectedly.")
+
+        let matchedDeepSeek = AIProviderPreset.matchingPreset(for: AIProviderConfiguration(
+            providerKind: .openAICompatible,
+            endpointKind: .chatCompletions,
+            baseURL: "https://api.deepseek.com/",
+            model: "deepseek-chat"
+        ))
+        try check(matchedDeepSeek == .deepSeek, "DeepSeek preset was not matched from saved Base URL.")
+
+        let matchedCustom = AIProviderPreset.matchingPreset(for: AIProviderConfiguration(
+            providerKind: .openAICompatible,
+            endpointKind: .responses,
+            baseURL: "https://proxy.example/v1",
+            model: "custom-model"
+        ))
+        try check(matchedCustom == .custom, "Unknown compatible provider should fall back to Custom.")
     }
 
     private static func apiKeyDraftPolicyKeepsSavedKeyForEmptyDraft() throws {
