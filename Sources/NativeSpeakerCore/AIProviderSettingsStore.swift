@@ -2,6 +2,8 @@ import Foundation
 
 public struct AIProviderSettingsStore {
     public static let defaultsKey = "NativeSpeakerReader.aiProviderConfiguration"
+    public static let presetMemoryDefaultsKey = "NativeSpeakerReader.aiProviderPresetMemory"
+    public static let selectedPresetDefaultsKey = "NativeSpeakerReader.aiProviderSelectedPresetID"
     public static let legacyDefaultsDomains = ["NativeSpeakerApp"]
 
     private let defaults: UserDefaults
@@ -23,8 +25,8 @@ public struct AIProviderSettingsStore {
     }
 
     public func load() -> AIProviderConfiguration {
-        if let configuration = loadFromFile() {
-            return configuration
+        if let snapshot = loadSnapshotFromFile() {
+            return snapshot.configuration.normalized
         }
 
         if let configuration = loadFromDefaults() {
@@ -41,19 +43,73 @@ public struct AIProviderSettingsStore {
     }
 
     public func save(_ configuration: AIProviderConfiguration) {
+        let memory = loadPresetMemory()
+        save(configuration, presetMemory: memory)
+    }
+
+    public func loadPresetMemory() -> AIProviderPresetMemory {
+        if let snapshot = loadSnapshotFromFile() {
+            return snapshot.presetMemory.normalized
+        }
+
+        if let data = defaults.data(forKey: Self.presetMemoryDefaultsKey),
+           let memory = try? JSONDecoder().decode(AIProviderPresetMemory.self, from: data) {
+            return memory.normalized
+        }
+
+        return AIProviderPresetMemory()
+    }
+
+    public func loadSelectedPresetID(matching configuration: AIProviderConfiguration) -> String {
+        if let snapshot = loadSnapshotFromFile(),
+           let selectedPresetID = Self.validPresetID(snapshot.selectedPresetID) {
+            return selectedPresetID
+        }
+
+        if let selectedPresetID = Self.validPresetID(defaults.string(forKey: Self.selectedPresetDefaultsKey)) {
+            return selectedPresetID
+        }
+
+        return AIProviderPreset.matchingPreset(for: configuration).id
+    }
+
+    public func save(_ configuration: AIProviderConfiguration, presetMemory: AIProviderPresetMemory) {
+        save(
+            configuration,
+            presetMemory: presetMemory,
+            selectedPresetID: AIProviderPreset.matchingPreset(for: configuration).id
+        )
+    }
+
+    public func save(
+        _ configuration: AIProviderConfiguration,
+        presetMemory: AIProviderPresetMemory,
+        selectedPresetID: String
+    ) {
         let normalized = configuration.normalized
-        guard let data = try? JSONEncoder().encode(normalized) else {
+        let normalizedMemory = presetMemory.normalized
+        let normalizedPresetID = Self.validPresetID(selectedPresetID)
+            ?? AIProviderPreset.matchingPreset(for: normalized).id
+        guard let configurationData = try? JSONEncoder().encode(normalized),
+              let memoryData = try? JSONEncoder().encode(normalizedMemory),
+              let snapshotData = try? JSONEncoder().encode(Snapshot(
+                configuration: normalized,
+                presetMemory: normalizedMemory,
+                selectedPresetID: normalizedPresetID
+              )) else {
             return
         }
 
-        defaults.set(data, forKey: Self.defaultsKey)
+        defaults.set(configurationData, forKey: Self.defaultsKey)
+        defaults.set(memoryData, forKey: Self.presetMemoryDefaultsKey)
+        defaults.set(normalizedPresetID, forKey: Self.selectedPresetDefaultsKey)
 
         do {
             try FileManager.default.createDirectory(
                 at: fileURL.deletingLastPathComponent(),
                 withIntermediateDirectories: true
             )
-            try data.write(to: fileURL, options: [.atomic])
+            try snapshotData.write(to: fileURL, options: [.atomic])
         } catch {
             // The app can still continue from UserDefaults if the shared file write fails.
         }
@@ -65,12 +121,20 @@ public struct AIProviderSettingsStore {
             .appending(path: "AIProviderConfiguration.json")
     }
 
-    private func loadFromFile() -> AIProviderConfiguration? {
-        guard let data = try? Data(contentsOf: fileURL),
-              let configuration = try? JSONDecoder().decode(AIProviderConfiguration.self, from: data) else {
+    private func loadSnapshotFromFile() -> Snapshot? {
+        guard let data = try? Data(contentsOf: fileURL) else {
             return nil
         }
-        return configuration.normalized
+
+        if let snapshot = try? JSONDecoder().decode(Snapshot.self, from: data) {
+            return snapshot.normalized
+        }
+
+        if let configuration = try? JSONDecoder().decode(AIProviderConfiguration.self, from: data) {
+            return Snapshot(configuration: configuration.normalized, presetMemory: AIProviderPresetMemory())
+        }
+
+        return nil
     }
 
     private func loadFromDefaults() -> AIProviderConfiguration? {
@@ -97,5 +161,39 @@ public struct AIProviderSettingsStore {
             return nil
         }
         return configuration.normalized
+    }
+
+    private static func validPresetID(_ presetID: String?) -> String? {
+        guard let presetID,
+              AIProviderPreset.preset(id: presetID) != nil else {
+            return nil
+        }
+        return presetID
+    }
+
+    private struct Snapshot: Codable {
+        var configuration: AIProviderConfiguration
+        var presetMemory: AIProviderPresetMemory
+        var selectedPresetID: String?
+
+        var normalized: Snapshot {
+            Snapshot(
+                configuration: configuration.normalized,
+                presetMemory: presetMemory.normalized,
+                selectedPresetID: Self.validPresetID(selectedPresetID)
+            )
+        }
+
+        private static func validPresetID(_ presetID: String?) -> String? {
+            AIProviderSettingsStore.validPresetID(presetID)
+        }
+    }
+}
+
+private extension AIProviderPresetMemory {
+    var normalized: AIProviderPresetMemory {
+        AIProviderPresetMemory(
+            configurationsByPresetID: configurationsByPresetID.mapValues { $0.normalized }
+        )
     }
 }

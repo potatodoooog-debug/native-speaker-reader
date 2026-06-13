@@ -83,7 +83,7 @@ In normal mode, the empty reader screen also offers `Load Demo Article`. That lo
 
 When no API key is saved, the demo article uses preview explanations so the learning loop works without a network call.
 
-Settings allows saving and checking AI provider settings while the app is launched in demo mode. The API key is stored in Keychain. Non-secret provider settings such as Provider, API type, Base URL, and Model are stored in a shared Application Support JSON file, with legacy UserDefaults settings migrated automatically. After a valid provider setup is saved, demo explanations can use the live provider path.
+Settings allows saving and checking AI provider settings while the app is launched in demo mode. The API key is stored in Keychain. Non-secret provider settings such as Provider, Connection protocol, API type, Base URL, and Model are stored in a shared Application Support JSON file, with legacy UserDefaults settings migrated automatically. After a valid provider setup is saved, demo explanations can use the live provider path.
 
 Open Settings from the toolbar gear button or with `Command + ,` on macOS.
 
@@ -96,7 +96,7 @@ The default provider is official OpenAI:
 - Base URL: `https://api.openai.com/v1`
 - Model: `gpt-4.1-mini`
 
-Settings now starts with provider presets instead of a technical form. Choose `OpenAI`, `Custom`, `DeepSeek`, `Kimi / Moonshot`, `MiniMax`, or `GLM / Zhipu` to fill the recommended non-secret connection details. Presets only set Provider type, API type, Base URL, and an example model name; they never include or store an API key.
+Settings now starts with provider presets instead of a technical form. Choose `OpenAI`, `Custom`, `DeepSeek`, `Kimi / Moonshot`, `MiniMax`, or `GLM / Zhipu` to fill the recommended non-secret connection details. Presets set Provider, Connection protocol, API type, Base URL, and an example model name; they never include or store an API key.
 
 For an OpenAI-compatible provider or local proxy, choose `Custom`, open `Connection Details`, enter the provider's Base URL, choose either `Responses` or `Chat Completions`, enter the exact model name, then paste the provider API key. The app appends `/responses` or `/chat/completions` to Base URL when needed.
 
@@ -109,7 +109,11 @@ This can work with tools such as cc switch only if they expose an HTTP OpenAI-co
 
 For OpenAI-compatible proxies, start with `Chat Completions` unless the provider explicitly documents `Responses` support. The model field must match the provider's exact supported model name; a typo or unsupported model returns a provider error instead of silently falling back.
 
-Settings shows a safe current provider summary and, after `Check Connection` succeeds, a validated summary with Provider, API type, Model, and endpoint host. It does not show or log the API key.
+Settings shows a safe current provider summary and, after `Check Connection` succeeds, a validated summary with Provider, Connection protocol, API type, Model, and endpoint host. It does not show or log the API key.
+
+Provider identity is shown separately from the underlying connection protocol. For example, the Explain header can show `Live · Kimi / Moonshot · kimi-k2.6` while Settings still shows `Connection protocol: OpenAI-compatible`.
+
+Each provider preset remembers its own non-secret edits. If you enter a Custom gateway, switch to Kimi, then return to Custom, the Custom Base URL / API type / Model are restored. If you edit the model or endpoint while a provider preset is selected, that provider's edited setup is remembered separately.
 
 The API key field is replacement-only once a key is saved. Leaving it empty keeps the saved Keychain item, pasting a new key replaces it, and `Remove` is the only action that deletes the saved key.
 
@@ -118,6 +122,7 @@ Provider presets currently use this safe shape:
 - Each preset pre-fills Base URL, recommended API type, and an example model name while still allowing manual edits.
 - Secrets stay in Keychain; provider presets never include API keys.
 - `Custom` starts with empty Base URL and Model fields so local proxies and gateways do not inherit misleading defaults.
+- The selected preset and preset memory are stored with the non-secret provider configuration in Application Support.
 - Provider-specific headers should be added only when a provider requires them.
 
 ## Layout Presets

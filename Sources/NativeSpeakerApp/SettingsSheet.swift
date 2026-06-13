@@ -21,6 +21,7 @@ struct SettingsSheet: View {
                     ProviderSummaryBlock(
                         title: lastCheckedDate == nil ? "Current setup" : "Validated setup",
                         configuration: normalizedConfiguration,
+                        identity: viewModel.providerDisplayIdentity,
                         checkedAt: lastCheckedDate
                     )
                     Button {
@@ -49,13 +50,15 @@ struct SettingsSheet: View {
                 Section("Connection Details") {
                     DisclosureGroup(isExpanded: $showingConnectionDetails) {
                         VStack(alignment: .leading, spacing: 14) {
-                            Picker("Provider type", selection: $viewModel.providerConfigurationDraft.providerKind) {
+                            LabeledContent("Provider", value: viewModel.providerDisplayIdentity.providerName)
+
+                            Picker("Connection protocol", selection: $viewModel.providerConfigurationDraft.providerKind) {
                                 ForEach(AIProviderKind.allCases) { provider in
                                     Text(provider.title).tag(provider)
                                 }
                             }
                             .onChange(of: viewModel.providerConfigurationDraft.providerKind) { _, _ in
-                                viewModel.refreshSelectedProviderPreset()
+                                viewModel.providerDraftDidChange()
                             }
 
                             Picker("API type", selection: $viewModel.providerConfigurationDraft.endpointKind) {
@@ -64,7 +67,7 @@ struct SettingsSheet: View {
                                 }
                             }
                             .onChange(of: viewModel.providerConfigurationDraft.endpointKind) { _, _ in
-                                viewModel.refreshSelectedProviderPreset()
+                                viewModel.providerDraftDidChange()
                             }
 
                             ProviderEditorField(
@@ -75,7 +78,7 @@ struct SettingsSheet: View {
                                 defaultHint: "Preset: \(selectedPreset.title)"
                             )
                             .onChange(of: viewModel.providerConfigurationDraft.baseURL) { _, _ in
-                                viewModel.refreshSelectedProviderPreset()
+                                viewModel.providerDraftDidChange()
                             }
 
                             ProviderEditorField(
@@ -86,12 +89,15 @@ struct SettingsSheet: View {
                                 defaultHint: "Example: \(selectedPreset.configuration.model.isEmpty ? AIProviderConfiguration.defaultOpenAI.model : selectedPreset.configuration.model)"
                             )
                             .onChange(of: viewModel.providerConfigurationDraft.model) { _, _ in
-                                viewModel.refreshSelectedProviderPreset()
+                                viewModel.providerDraftDidChange()
                             }
                         }
                         .padding(.top, 8)
                     } label: {
-                        ProviderConnectionDisclosureLabel(configuration: normalizedConfiguration)
+                        ProviderConnectionDisclosureLabel(
+                            configuration: normalizedConfiguration,
+                            identity: viewModel.providerDisplayIdentity
+                        )
                     }
                 }
 
@@ -280,6 +286,7 @@ private struct ProviderPresetButton: View {
 
 private struct ProviderConnectionDisclosureLabel: View {
     var configuration: AIProviderConfiguration
+    var identity: AIProviderDisplayIdentity
 
     private var normalizedConfiguration: AIProviderConfiguration {
         configuration.normalized
@@ -295,7 +302,10 @@ private struct ProviderConnectionDisclosureLabel: View {
                 Text("Advanced connection fields")
                     .font(.subheadline)
                     .fontWeight(.semibold)
-                Text("\(normalizedConfiguration.endpointKind.title) · \(normalizedConfiguration.redactedEndpointSummary)")
+                Text("\(identity.providerName) · \(identity.connectionProtocol) · \(normalizedConfiguration.endpointKind.title)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Text(normalizedConfiguration.redactedEndpointSummary)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
@@ -370,6 +380,7 @@ private struct APIKeySettingsBlock: View {
 private struct ProviderSummaryBlock: View {
     var title: String
     var configuration: AIProviderConfiguration
+    var identity: AIProviderDisplayIdentity
     var checkedAt: Date?
 
     private var normalizedConfiguration: AIProviderConfiguration {
@@ -393,7 +404,8 @@ private struct ProviderSummaryBlock: View {
             }
 
             VStack(alignment: .leading, spacing: 6) {
-                SummaryRow(label: "Provider", value: normalizedConfiguration.providerKind.title)
+                SummaryRow(label: "Provider", value: identity.providerName)
+                SummaryRow(label: "Protocol", value: identity.connectionProtocol)
                 SummaryRow(label: "API type", value: normalizedConfiguration.endpointKind.title)
                 SummaryRow(label: "Model", value: normalizedConfiguration.model.isEmpty ? "Not set" : normalizedConfiguration.model)
                 SummaryRow(label: "Endpoint host", value: normalizedConfiguration.redactedEndpointSummary)

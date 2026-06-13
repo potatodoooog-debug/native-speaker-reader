@@ -145,3 +145,42 @@ public struct AIProviderPreset: Identifiable, Equatable, Sendable {
             .lowercased()
     }
 }
+
+public struct AIProviderPresetMemory: Codable, Equatable, Sendable {
+    public var configurationsByPresetID: [String: AIProviderConfiguration]
+
+    public init(configurationsByPresetID: [String: AIProviderConfiguration] = [:]) {
+        self.configurationsByPresetID = configurationsByPresetID
+    }
+
+    public func configuration(for preset: AIProviderPreset) -> AIProviderConfiguration {
+        configurationsByPresetID[preset.id]?.normalized ?? preset.configuration.normalized
+    }
+
+    public mutating func remember(_ configuration: AIProviderConfiguration, for presetID: String) {
+        configurationsByPresetID[presetID] = configuration.normalized
+    }
+}
+
+public struct AIProviderDisplayIdentity: Equatable, Sendable {
+    public var providerName: String
+    public var connectionProtocol: String
+    public var presetID: String
+
+    public init(providerName: String, connectionProtocol: String, presetID: String) {
+        self.providerName = providerName
+        self.connectionProtocol = connectionProtocol
+        self.presetID = presetID
+    }
+}
+
+public extension AIProviderConfiguration {
+    var displayIdentity: AIProviderDisplayIdentity {
+        let preset = AIProviderPreset.matchingPreset(for: self)
+        return AIProviderDisplayIdentity(
+            providerName: preset.title,
+            connectionProtocol: normalized.providerKind.title,
+            presetID: preset.id
+        )
+    }
+}

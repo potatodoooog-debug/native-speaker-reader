@@ -7,8 +7,49 @@ struct ExplanationPanel: View {
     @State private var showCurrentDocumentOnly = false
     @State private var selectedHistoryItemID: UUID?
     @State private var detailMode: DetailMode = .current
+    @State private var historyPage = 1
+    @State private var pendingHistoryDeletion: LookupHistoryItem?
+
+    private let historyPageSize = 10
 
     var body: some View {
+        panelContent
+            .onChange(of: viewModel.latestSavedLookup?.id) { _, newValue in
+                selectedHistoryItemID = newValue
+                detailMode = .current
+            }
+            .onChange(of: viewModel.selectedText) { _, _ in
+                detailMode = .current
+            }
+            .onChange(of: historyFilter) { _, _ in
+                resetHistoryPage()
+            }
+            .onChange(of: showCurrentDocumentOnly) { _, _ in
+                resetHistoryPage()
+            }
+            .onChange(of: filteredHistory.count) { _, _ in
+                clampHistoryPage()
+            }
+            .confirmationDialog(
+                "Delete this history item?",
+                isPresented: isShowingDeleteConfirmation,
+                titleVisibility: .visible
+            ) {
+                Button("Delete History Item", role: .destructive) {
+                    if let item = pendingHistoryDeletion {
+                        deleteHistoryItem(item)
+                    }
+                    pendingHistoryDeletion = nil
+                }
+                Button("Cancel", role: .cancel) {
+                    pendingHistoryDeletion = nil
+                }
+            } message: {
+                Text(deleteConfirmationMessage)
+            }
+    }
+
+    private var panelContent: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
             Divider()
@@ -23,13 +64,6 @@ struct ExplanationPanel: View {
                 }
                 .padding()
             }
-        }
-        .onChange(of: viewModel.latestSavedLookup?.id) { _, newValue in
-            selectedHistoryItemID = newValue
-            detailMode = .current
-        }
-        .onChange(of: viewModel.selectedText) { _, _ in
-            detailMode = .current
         }
     }
 
@@ -240,7 +274,7 @@ struct ExplanationPanel: View {
                 )
                 .frame(maxWidth: .infinity)
             } else {
-                ForEach(Array(filteredHistory.prefix(30))) { item in
+                ForEach(pagedHistory) { item in
                     HistoryRow(
                         item: item,
                         isSelected: selectedHistoryItemID == item.id,
@@ -250,9 +284,13 @@ struct ExplanationPanel: View {
                         },
                         onFavorite: {
                             viewModel.toggleFavorite(item)
+                        },
+                        onDelete: {
+                            pendingHistoryDeletion = item
                         }
                     )
                 }
+                historyPagination
             }
         }
     }
@@ -285,12 +323,79 @@ struct ExplanationPanel: View {
         }
     }
 
+    @ViewBuilder
+    private var historyPagination: some View {
+        if historyPageCount > 1 {
+            HStack(spacing: 10) {
+                Button {
+                    historyPage = max(1, historyPage - 1)
+                } label: {
+                    Label("Previous", systemImage: "chevron.left")
+                        .labelStyle(.iconOnly)
+                }
+                .disabled(historyPage <= 1)
+                .help("Previous history page")
+
+                Menu {
+                    ForEach(1...historyPageCount, id: \.self) { page in
+                        Button {
+                            historyPage = page
+                        } label: {
+                            if page == historyPage {
+                                Label("Page \(page)", systemImage: "checkmark")
+                            } else {
+                                Text("Page \(page)")
+                            }
+                        }
+                    }
+                } label: {
+                    Label("Page \(historyPage) / \(historyPageCount)", systemImage: "number")
+                        .labelStyle(.titleAndIcon)
+                }
+                .menuStyle(.button)
+                .help("Jump to history page")
+
+                Button {
+                    historyPage = min(historyPageCount, historyPage + 1)
+                } label: {
+                    Label("Next", systemImage: "chevron.right")
+                        .labelStyle(.iconOnly)
+                }
+                .disabled(historyPage >= historyPageCount)
+                .help("Next history page")
+
+                Spacer()
+
+                Text("\(filteredHistory.count) total")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+        }
+    }
+
     private var filteredHistory: [LookupHistoryItem] {
         viewModel.repository.history.filter { item in
             let favoriteMatch = historyFilter == .all || item.isFavorite
             let documentMatch = !showCurrentDocumentOnly || item.documentID == viewModel.selectedDocument?.id
             return favoriteMatch && documentMatch
         }
+    }
+
+    private var pagedHistory: [LookupHistoryItem] {
+        let start = (historyPage - 1) * historyPageSize
+        guard filteredHistory.indices.contains(start) else {
+            return []
+        }
+        return Array(filteredHistory.dropFirst(start).prefix(historyPageSize))
+    }
+
+    private var historyPageCount: Int {
+        guard !filteredHistory.isEmpty else {
+            return 1
+        }
+        return ((filteredHistory.count - 1) / historyPageSize) + 1
     }
 
     private var selectedHistoryItem: LookupHistoryItem? {
@@ -302,6 +407,60 @@ struct ExplanationPanel: View {
 
     private var hasSelection: Bool {
         !viewModel.selectedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private var isShowingDeleteConfirmation: Binding<Bool> {
+        Binding {
+            pendingHistoryDeletion != nil
+        } set: { isPresented in
+            if !isPresented {
+                pendingHistoryDeletion = nil
+            }
+        }
+    }
+
+    private var deleteConfirmationMessage: String {
+        guard let pendingHistoryDeletion else {
+            return "This removes the saved explanation from local history."
+        }
+
+        let preview = pendingHistoryDeletion.selectedText
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .historyDeletionPreview
+        guard !preview.isEmpty else {
+            return "This removes the saved explanation from local history."
+        }
+
+        return "This removes the saved explanation for \"\(preview)\" from local history."
+    }
+
+    private func resetHistoryPage() {
+        historyPage = 1
+    }
+
+    private func clampHistoryPage() {
+        historyPage = min(max(1, historyPage), historyPageCount)
+    }
+
+    private func deleteHistoryItem(_ item: LookupHistoryItem) {
+        viewModel.deleteHistoryItem(item)
+        if selectedHistoryItemID == item.id {
+            selectedHistoryItemID = nil
+            detailMode = .current
+        }
+        clampHistoryPage()
+    }
+}
+
+private extension String {
+    var historyDeletionPreview: String {
+        let maxLength = 88
+        guard count > maxLength else {
+            return self
+        }
+
+        let endIndex = index(startIndex, offsetBy: maxLength)
+        return "\(self[..<endIndex])..."
     }
 }
 
@@ -406,6 +565,7 @@ private struct HistoryRow: View {
     let isSelected: Bool
     let onSelect: () -> Void
     let onFavorite: () -> Void
+    let onDelete: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -423,6 +583,14 @@ private struct HistoryRow: View {
                     Image(systemName: item.isFavorite ? "star.fill" : "star")
                 }
                 .buttonStyle(.plain)
+                .help(item.isFavorite ? "Remove favorite" : "Mark as favorite")
+
+                Button(role: .destructive, action: onDelete) {
+                    Image(systemName: "trash")
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .help("Delete history item")
             }
             Text(item.explanationSummary)
                 .font(.caption)

@@ -40,10 +40,15 @@ struct NativeSpeakerAIValidation {
 
         let configurationStore = AIProviderSettingsStore()
         let configuration = readProviderConfiguration(from: configurationStore)
+        let selectedPreset = resolvedProviderPreset(
+            for: configuration,
+            store: configurationStore
+        )
         let client = OpenAIResponsesClient(configuration: configuration)
 
         print("Provider configuration: \(configurationStore.configurationFileURL.path)")
-        print("Resolved provider: \(configuration.displaySummary)")
+        print("Resolved provider: \(selectedPreset.title) · \(configuration.endpointKind.title) · \(configuration.model)")
+        print("Connection protocol: \(configuration.providerKind.title)")
         print("Endpoint host: \(configuration.redactedEndpointSummary)")
         print("API key detected. Running live validation.")
         let result = try await client.explain(request, apiKey: apiKey)
@@ -126,6 +131,32 @@ struct NativeSpeakerAIValidation {
             baseURL: baseURL?.isEmpty == false ? baseURL! : savedConfiguration.baseURL,
             model: model?.isEmpty == false ? model! : savedConfiguration.model
         ).normalized
+    }
+
+    private static func resolvedProviderPreset(
+        for configuration: AIProviderConfiguration,
+        store: AIProviderSettingsStore
+    ) -> AIProviderPreset {
+        if hasProviderEnvironmentOverride {
+            return AIProviderPreset.matchingPreset(for: configuration)
+        }
+
+        let selectedPresetID = store.loadSelectedPresetID(matching: configuration)
+        return AIProviderPreset.preset(id: selectedPresetID)
+            ?? AIProviderPreset.matchingPreset(for: configuration)
+    }
+
+    private static var hasProviderEnvironmentOverride: Bool {
+        let environment = ProcessInfo.processInfo.environment
+        return [
+            "AI_PROVIDER_BASE_URL",
+            "AI_PROVIDER_MODEL",
+            "OPENAI_MODEL",
+            "AI_PROVIDER_API_TYPE",
+            "AI_PROVIDER_KIND"
+        ].contains { key in
+            environment[key]?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+        }
     }
 
     private static func check(_ condition: @autoclosure () -> Bool, _ message: String) throws {

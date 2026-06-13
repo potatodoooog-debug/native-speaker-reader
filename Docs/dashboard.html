@@ -920,7 +920,7 @@
       <strong>Native Speaker Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R32 macOS App Bundle</div>
+    <div class="status">当前轮次：R33 Provider Identity & History Control</div>
   </header>
 
   <main>
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R32 macOS App Bundle</span>
-          <h1 id="pageTitle">像普通软件一样双击启动</h1>
-          <p class="lead">现在可以生成本机 `.app` bundle，用 Finder 或 `open` 启动；代码、验证和维护经验都留下记录。</p>
-          <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && Scripts/package-macos-app.sh && open "dist/Native Speaker Reader.app"</div>
+          <span class="eyebrow">R33 Provider Identity & History Control</span>
+          <h1 id="pageTitle">服务商清楚，历史可控</h1>
+          <p class="lead">Settings 现在区分 Provider 和 Connection protocol，各 preset 会记住自己的非敏感配置；History 支持确认删除和分页跳转。</p>
+          <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && swift build && swift run NativeSpeakerCoreChecks</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>运行打包脚本生成 `dist/Native Speaker Reader.app`。</span></li>
-            <li><strong>2</strong><span>双击或用 `open` 启动，不再依赖 `swift run` 作为唯一入口。</span></li>
-            <li><strong>3</strong><span>API Key 不进入 app bundle，仍留在 Keychain。</span></li>
+            <li><strong>1</strong><span>Explain 顶部显示 `Live · Kimi / Moonshot · model` 这类用户能理解的路径。</span></li>
+            <li><strong>2</strong><span>Custom、Kimi、DeepSeek 等 preset 各自记住 Base URL、API type 和 Model。</span></li>
+            <li><strong>3</strong><span>History 单条删除有确认保护，长列表可分页和跳页。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R32 把 App 从开发命令推进到本机 macOS `.app` 形态，并把每轮重要节点、问题和经验沉淀到维护日志。</p>
+          <p>R33 把 provider 配置从协议思维继续产品化，并补上 History 可控性，让长期使用更顺手。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>启动更自然</h3>
-          <p>生成标准 `.app` bundle 后，可以在 Finder 里双击打开。</p>
+          <h3>路径更好懂</h3>
+          <p>Explain 和 Settings 优先显示服务商名字，协议作为连接细节展示。</p>
         </article>
         <article class="panel">
-          <h3>本机可安装</h3>
-          <p>脚本支持可选复制到 `~/Applications` 或创建桌面 launcher。</p>
+          <h3>切换不丢配置</h3>
+          <p>每个 provider preset 都保留自己的非敏感编辑，Custom 不再被切走后清空。</p>
         </article>
         <article class="panel">
-          <h3>经验可复用</h3>
-          <p>新增维护日志，记录 round、问题、修复和后续可封装成 skill 的经验。</p>
+          <h3>历史可整理</h3>
+          <p>History 支持确认删除、分页和页码跳转，记录变多后仍然可扫。</p>
         </article>
       </div>
     </section>
@@ -988,7 +988,7 @@
       <div class="section-head">
         <div>
           <h2 id="screenshotsTitle">截图时间线</h2>
-          <p>后续每轮保留一张关键界面截图。R32 当前先复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
+          <p>后续每轮保留一张关键界面截图。R33 当前先复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
         </div>
       </div>
       <div class="screenshot-grid" id="screenshotGrid"></div>
@@ -1031,7 +1031,7 @@
         <article class="panel">
           <h3>跑自动检查</h3>
           <div class="command">swift build && swift run NativeSpeakerSmokeTests</div>
-          <p>验证导入、OCR、PDF、Preview AI、History persistence。</p>
+          <p>验证导入、OCR、PDF、Preview AI、History persistence 和删除基础链路。</p>
         </article>
         <article class="panel">
           <h3>真实 API 检查</h3>
@@ -1062,7 +1062,7 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>桌面启动闭环落地后，下一步回到学习质量和 provider 诊断。</p>
+          <p>Provider 身份和 History 控制落地后，下一步回到解释质量和 provider 诊断。</p>
         </div>
       </div>
       <div class="panel-grid">
@@ -1096,10 +1096,14 @@
           <p><strong>Live Check</strong>：Settings 的 Check Connection 会先保存当前输入框，再使用真实 OpenAI client 验证 Keychain 中的 Key。</p>
           <p><strong>Replacement-only Key Field</strong>：已保存 Key 后，输入框只用于替换；空着保存不会删除旧 Key，Remove 才会删除。</p>
           <p><strong>AI Path Pill</strong>：Explain 顶部的小标签，显示当前解释会走 Live provider 还是 Preview。</p>
+          <p><strong>Provider</strong>：用户选择的服务商或路径，例如 OpenAI、Kimi / Moonshot、DeepSeek、Custom。</p>
+          <p><strong>Connection protocol</strong>：底层连接协议，例如 OpenAI 或 OpenAI-compatible。它解释怎么连，不代表用户选择的是哪个服务商。</p>
           <p><strong>Accessibility Label</strong>：给图标按钮补充系统可读名称，让辅助功能和自动验收更容易识别按钮用途。</p>
           <p><strong>OpenAI-compatible</strong>：指提供 OpenAI 风格 HTTP API 的服务或本地代理。App 支持配置 Base URL、Model、Responses / Chat Completions。</p>
           <p><strong>API type</strong>：选择 provider 接收哪种 HTTP 接口格式。Responses 是 OpenAI 新接口；Chat Completions 是很多代理和第三方模型优先支持的对话消息接口。</p>
           <p><strong>Provider Preset</strong>：给 OpenAI、Custom、DeepSeek、Kimi、MiniMax、GLM 等准备的快捷配置。它只预填非敏感连接参数，不包含 API Key。</p>
+          <p><strong>Preset Memory</strong>：每个 provider preset 保存自己的非敏感连接编辑。切换 provider 不会清空 Custom 或其他已改过的模型配置。</p>
+          <p><strong>History Pagination</strong>：Explain 面板中的历史记录按页展示，并支持确认删除和页码跳转。</p>
           <p><strong>App Bundle</strong>：macOS 的 `.app` 软件包，本轮用于本机双击启动。它不是正式公证分发包。</p>
           <p><strong>Ad-hoc Signing</strong>：本机临时签名，方便当前 Mac 打开 app；给别人分发时仍需要 Developer ID 签名和 notarization。</p>
           <p><strong>Maintenance Log</strong>：记录每轮关键问题、修复和经验的维护文档，和 Git tag / Dashboard 互补。</p>
@@ -1562,18 +1566,29 @@
       {
         id: "R32",
         title: "macOS App Bundle",
-        date: "当前轮次",
+        date: "2026-06-13",
         status: "已落地",
         modules: ["Packaging", "macOS", "UX", "Docs", "Maintenance", "Verification"],
         purpose: "让 App 可以作为本机 `.app` 双击启动，并建立每轮问题和经验的维护记录。",
         features: ["release app bundle 打包脚本", "Info.plist 生成", "本机 app icon 生成", "ad-hoc codesign", "可选 ~/Applications 安装", "可选 Desktop launcher", "maintenance log"],
         files: ["Scripts/package-macos-app.sh", ".gitignore", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "Docs/dashboard.html"],
         checks: ["swift build -c release", "package script", "open app bundle", "CoreChecks", "SmokeTests", "AIValidation"]
+      },
+      {
+        id: "R33",
+        title: "Provider Identity & History Control",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["AI", "Settings", "Provider", "History", "UX", "Docs", "Verification"],
+        purpose: "让 provider 展示更像服务商选择而不是协议表单，并让 History 可删除、可分页。",
+        features: ["AI path 显示 Provider 名称", "Provider / Connection protocol 分离", "每个 provider preset 独立记忆配置", "selected preset id 非敏感持久化", "History 删除确认", "History 分页和页码跳转"],
+        files: ["AIProviderPreset.swift", "AIProviderSettingsStore.swift", "ReaderViewModel.swift", "SettingsSheet.swift", "ExplanationPanel.swift", "ReadingRepository.swift", "NativeSpeakerCoreChecks/main.swift", "NativeSpeakerAIValidation/main.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "Docs/dashboard.html"],
+        checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation", "package script"]
       }
     ];
 
     const state = {
-      selectedRound: "R32",
+      selectedRound: "R33",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -1762,7 +1777,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R32" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R33" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>

@@ -80,20 +80,38 @@ Expected purpose: verify the real local library path and live provider readiness
 1. Launch normal mode.
 2. Open Settings from the toolbar gear button or with `Command + ,`.
 3. Confirm AI Status is either `Missing API Key` or `API Key Saved`.
-4. Confirm Settings shows a `Current setup` summary with Provider, API type, Model, and endpoint host.
+4. Confirm Settings shows a `Current setup` summary with Provider, Protocol, API type, Model, and endpoint host.
 5. Confirm Provider Preset shows OpenAI, Custom, DeepSeek, Kimi / Moonshot, MiniMax, and GLM / Zhipu as selectable choices.
 6. Choose a preset and confirm the Current setup updates without asking for an API key.
-7. Open Connection Details and confirm Provider type, API type, Base URL, and Model remain editable.
+7. Open Connection Details and confirm Provider is shown as a readable service name, while Connection protocol, API type, Base URL, and Model remain editable.
 8. Confirm Base URL and Model placeholders are not confused with real saved values. Preset examples should appear only as helper hints.
-9. If a key is already saved, confirm the section says `Key saved in Keychain`, the field says `Paste a new key to replace`, and a `Remove` button is visible.
-10. Save while the key field is empty and confirm the saved key is kept.
-11. If provider credentials are available, configure them and save. The API key must stay in Keychain only.
-12. If an API key is saved, click `Check Connection`.
-13. Confirm Connection changes to either `Connection OK` or a clear error state.
-14. If the check succeeds, confirm the summary changes to `Validated setup` and shows the checked Provider / API type / Model.
-15. Confirm the Explain header shows a compact AI path such as `Live · OpenAI-compatible · gpt-5.5` or `Preview · Demo`.
+9. Choose `Custom`, enter a test Base URL and Model, then switch to Kimi / Moonshot.
+10. Switch back to `Custom` and confirm the Custom Base URL / API type / Model are restored.
+11. Edit Kimi / Moonshot's Model, switch to DeepSeek, then switch back and confirm the Kimi edit is restored.
+12. If a key is already saved, confirm the section says `Key saved in Keychain`, the field says `Paste a new key to replace`, and a `Remove` button is visible.
+13. Save while the key field is empty and confirm the saved key is kept.
+14. If provider credentials are available, configure them and save. The API key must stay in Keychain only.
+15. If an API key is saved, click `Check Connection`.
+16. Confirm Connection changes to either `Connection OK` or a clear error state.
+17. If the check succeeds, confirm the summary changes to `Validated setup` and shows the checked Provider / Protocol / API type / Model.
+18. Confirm the Explain header shows a compact AI path such as `Live · Kimi / Moonshot · kimi-k2.6` or `Preview · Demo`.
 
 Pass criteria: Settings clearly shows the current provider path and never displays the API key outside the secure field.
+
+## History Control Check
+
+Expected purpose: verify History stays manageable as saved explanations grow.
+
+1. Create at least two saved explanations.
+2. Click a History row and confirm it opens `History Detail`.
+3. Click the trash button on a row.
+4. Confirm the delete dialog names the selected history text.
+5. Click `Cancel` and confirm the row remains.
+6. Click the trash button again, confirm deletion, and verify the row disappears.
+7. If more than ten history items exist, confirm only one page is shown at a time.
+8. Use the left/right page buttons and the Page menu to jump between pages.
+
+Pass criteria: users can delete unwanted history with confirmation, and long history lists remain navigable without crowding the Explain panel.
 
 ## OpenAI-Compatible Provider Check
 
@@ -108,7 +126,7 @@ Expected purpose: verify custom provider setup such as a cc switch or local prox
 7. Paste the provider API key.
 8. Click `Check Connection`.
 9. Confirm Connection reports either `Connection OK` or a clear provider error.
-10. If successful, run `swift run NativeSpeakerAIValidation` and confirm it reports the same Provider / API type / Model summary without printing the API key. If local Keychain lookup times out, export `AI_PROVIDER_API_KEY` for the live check or accept the Preview validation fallback.
+10. If successful, run `swift run NativeSpeakerAIValidation` and confirm it reports the same Provider / Connection protocol / API type / Model summary without printing the API key. If local Keychain lookup times out, export `AI_PROVIDER_API_KEY` for the live check or accept the Preview validation fallback.
 
 Pass criteria: a compatible HTTP endpoint can be configured without code changes, and secrets remain in Keychain.
 

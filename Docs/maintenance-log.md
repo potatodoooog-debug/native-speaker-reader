@@ -6,6 +6,44 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R33 - Provider Identity and History Control
+
+Date: 2026-06-13
+
+Tag: `r33-provider-identity-history`
+
+Purpose: make provider setup read like a product choice instead of a protocol form, preserve each provider's edited setup, and give users control over growing History.
+
+Implemented:
+
+- Explain AI path now shows provider identity, for example `Live · Kimi / Moonshot · kimi-k2.6`.
+- Settings separates `Provider` from `Connection protocol`.
+- Provider preset memory stores each preset's non-secret Base URL, API type, protocol, and model.
+- The selected provider preset id is stored with non-secret provider settings, so edited provider setups do not drift to Custom after relaunch.
+- History rows can be deleted with confirmation.
+- History now paginates in the Explain panel with previous / next controls and a Page jump menu.
+
+User value:
+
+- Users can understand where explanations come from without learning the underlying OpenAI-compatible protocol first.
+- Custom gateways and edited provider models no longer disappear when switching presets.
+- Users can clean up unwanted history safely as their lookup library grows.
+
+Issue found:
+
+- Editing a known provider's Base URL or model can make URL-based preset matching ambiguous.
+- SwiftUI struggled to type-check `ExplanationPanel.body` after adding multiple History modifiers.
+
+Fix:
+
+- Persist selected preset identity separately from the active connection configuration.
+- Break `ExplanationPanel` into smaller view builders and use a simpler delete confirmation binding.
+
+Reusable lesson:
+
+- For preset-based product UI, do not infer user intent only from technical fields such as Base URL. Store the user's chosen preset identity when it is non-sensitive.
+- For complex SwiftUI panels, split stateful modifiers and subviews early to keep type checking reliable.
+
 ## R32 - macOS App Bundle
 
 Date: 2026-06-13

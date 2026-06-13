@@ -11,6 +11,7 @@ public protocol ReadingRepository: AnyObject {
     func addImportedDocument(title: String, kind: DocumentKind, text: String, originalURL: URL?) throws -> ReadingDocument
     func recordLookup(document: ReadingDocument?, request: LookupRequest, result: ExplanationResult) throws -> LookupHistoryItem
     func toggleFavorite(_ item: LookupHistoryItem) throws
+    func deleteHistoryItem(_ item: LookupHistoryItem) throws
     func deleteDocument(_ document: ReadingDocument) throws
 }
 
@@ -74,6 +75,16 @@ public final class LocalReadingRepository: ObservableObject, ReadingRepository {
         }
         objectWillChange.send()
         history[index].isFavorite.toggle()
+        try saveToDisk()
+    }
+
+    public func deleteHistoryItem(_ item: LookupHistoryItem) throws {
+        guard history.contains(where: { $0.id == item.id }) else {
+            return
+        }
+
+        objectWillChange.send()
+        history.removeAll { $0.id == item.id }
         try saveToDisk()
     }
 

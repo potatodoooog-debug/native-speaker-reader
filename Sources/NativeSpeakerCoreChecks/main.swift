@@ -15,8 +15,13 @@ struct NativeSpeakerCoreChecks {
         try generatedTextParserFallsBackToProse()
         try providerConfigurationBuildsEndpoints()
         try providerPresetsProvideSafeConnectionDefaults()
+        try providerDisplayIdentityUsesPresetName()
+        try providerPresetMemoryKeepsSeparateConfigurations()
         try apiKeyDraftPolicyKeepsSavedKeyForEmptyDraft()
         try providerSettingsStorePersistsSharedFile()
+        try providerSettingsStorePersistsPresetMemory()
+        try providerSettingsStorePersistsSelectedPreset()
+        try providerSettingsStoreReadsLegacyConfigurationFile()
         try providerSettingsStoreMigratesDefaultsToSharedFile()
         try providerSettingsStoreMigratesLegacyAppDefaultsToSharedFile()
         try await openAIClientRedactsAPIKeysInErrorMessages()
@@ -25,6 +30,7 @@ struct NativeSpeakerCoreChecks {
         try fileStoreCopiesIntoImportsDirectory()
         try textDocumentPersistsAcrossRepositoryInstances()
         try lookupRecordingReturnsNewestHistoryItem()
+        try deletingHistoryItemPersists()
         try deletingImportedDocumentRemovesStoredFile()
         try corruptDatabaseIsMovedAside()
         print("NativeSpeakerCoreChecks passed.")
@@ -185,6 +191,42 @@ struct NativeSpeakerCoreChecks {
         try check(matchedCustom == .custom, "Unknown compatible provider should fall back to Custom.")
     }
 
+    private static func providerDisplayIdentityUsesPresetName() throws {
+        let configuration = AIProviderConfiguration(
+            providerKind: .openAICompatible,
+            endpointKind: .chatCompletions,
+            baseURL: "https://api.moonshot.ai/v1",
+            model: "kimi-k2.6"
+        )
+        let identity = configuration.displayIdentity
+
+        try check(identity.providerName == "Kimi / Moonshot", "Provider identity should show the preset name.")
+        try check(identity.connectionProtocol == "OpenAI-compatible", "Provider identity should keep the connection protocol.")
+    }
+
+    private static func providerPresetMemoryKeepsSeparateConfigurations() throws {
+        var memory = AIProviderPresetMemory()
+        let customConfiguration = AIProviderConfiguration(
+            providerKind: .openAICompatible,
+            endpointKind: .responses,
+            baseURL: "https://custom-gateway.example/v1",
+            model: "private-model"
+        )
+        let kimiConfiguration = AIProviderConfiguration(
+            providerKind: .openAICompatible,
+            endpointKind: .chatCompletions,
+            baseURL: AIProviderPreset.kimi.configuration.baseURL,
+            model: "kimi-custom-model"
+        )
+
+        memory.remember(customConfiguration, for: AIProviderPreset.custom.id)
+        memory.remember(kimiConfiguration, for: AIProviderPreset.kimi.id)
+
+        try check(memory.configuration(for: .custom) == customConfiguration, "Custom memory should restore its own connection details.")
+        try check(memory.configuration(for: .kimi) == kimiConfiguration, "Kimi memory should restore its edited model.")
+        try check(memory.configuration(for: .deepSeek) == AIProviderPreset.deepSeek.configuration, "Unedited presets should keep their safe defaults.")
+    }
+
     private static func apiKeyDraftPolicyKeepsSavedKeyForEmptyDraft() throws {
         try check(APIKeyDraftPolicy.replacementKey(from: "") == nil, "Empty API key draft should keep the saved key.")
         try check(APIKeyDraftPolicy.replacementKey(from: "   \n") == nil, "Whitespace API key draft should keep the saved key.")
@@ -214,6 +256,93 @@ struct NativeSpeakerCoreChecks {
 
         try check(FileManager.default.fileExists(atPath: fileURL.path), "Provider settings file was not written.")
         try check(store.load() == configuration, "Provider settings did not round-trip from the shared file.")
+    }
+
+    private static func providerSettingsStorePersistsPresetMemory() throws {
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let fileURL = root.appending(path: "AIProviderConfiguration.json")
+        let defaultsSuiteName = "NativeSpeakerCoreChecks-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: defaultsSuiteName)!
+        defer {
+            defaults.removePersistentDomain(forName: defaultsSuiteName)
+        }
+
+        let store = AIProviderSettingsStore(defaults: defaults, fileURL: fileURL)
+        var memory = AIProviderPresetMemory()
+        let customConfiguration = AIProviderConfiguration(
+            providerKind: .openAICompatible,
+            endpointKind: .responses,
+            baseURL: "https://custom.example/v1",
+            model: "custom-model"
+        )
+        memory.remember(customConfiguration, for: AIProviderPreset.custom.id)
+
+        store.save(AIProviderPreset.kimi.configuration, presetMemory: memory)
+
+        try check(store.load() == AIProviderPreset.kimi.configuration, "Active provider configuration did not persist.")
+        try check(
+            store.loadPresetMemory().configuration(for: .custom) == customConfiguration,
+            "Custom preset memory did not round-trip."
+        )
+    }
+
+    private static func providerSettingsStorePersistsSelectedPreset() throws {
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let fileURL = root.appending(path: "AIProviderConfiguration.json")
+        let defaultsSuiteName = "NativeSpeakerCoreChecks-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: defaultsSuiteName)!
+        defer {
+            defaults.removePersistentDomain(forName: defaultsSuiteName)
+        }
+
+        let store = AIProviderSettingsStore(defaults: defaults, fileURL: fileURL)
+        let editedKimiConfiguration = AIProviderConfiguration(
+            providerKind: .openAICompatible,
+            endpointKind: .chatCompletions,
+            baseURL: "https://team-gateway.example/kimi",
+            model: "kimi-through-gateway"
+        )
+
+        store.save(
+            editedKimiConfiguration,
+            presetMemory: AIProviderPresetMemory(),
+            selectedPresetID: AIProviderPreset.kimi.id
+        )
+
+        try check(
+            store.loadSelectedPresetID(matching: editedKimiConfiguration) == AIProviderPreset.kimi.id,
+            "Selected preset ID should survive even when the edited Base URL no longer matches the preset default."
+        )
+    }
+
+    private static func providerSettingsStoreReadsLegacyConfigurationFile() throws {
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let fileURL = root.appending(path: "AIProviderConfiguration.json")
+        let defaultsSuiteName = "NativeSpeakerCoreChecks-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: defaultsSuiteName)!
+        defer {
+            defaults.removePersistentDomain(forName: defaultsSuiteName)
+        }
+
+        let legacyConfiguration = AIProviderConfiguration(
+            providerKind: .openAICompatible,
+            endpointKind: .chatCompletions,
+            baseURL: "https://legacy-file.example/v1",
+            model: "legacy-file-model"
+        )
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try JSONEncoder().encode(legacyConfiguration).write(to: fileURL, options: [.atomic])
+
+        let store = AIProviderSettingsStore(defaults: defaults, fileURL: fileURL)
+
+        try check(store.load() == legacyConfiguration, "Legacy provider configuration file was not loaded.")
+        try check(store.loadPresetMemory() == AIProviderPresetMemory(), "Legacy provider file should start with empty preset memory.")
     }
 
     private static func providerSettingsStoreMigratesDefaultsToSharedFile() throws {
@@ -446,6 +575,38 @@ struct NativeSpeakerCoreChecks {
 
         try check(repository.history.first?.id == item.id, "recordLookup did not return the newest history item.")
         try check(item.documentID == document.id, "Recorded lookup did not keep the source document ID.")
+    }
+
+    @MainActor
+    private static func deletingHistoryItemPersists() throws {
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let repository = LocalReadingRepository(fileStore: FileStore(rootDirectory: root))
+        let document = try repository.addTextDocument(title: "Sample", text: "No worries.")
+        let request = LookupRequest(
+            selectedText: "No worries.",
+            surroundingContext: "A: Sorry I am late. B: No worries.",
+            documentKind: .text
+        )
+        let result = ExplanationResult(
+            chineseExplanation: "表示不用担心。",
+            grammarAnalysis: "固定口语表达。",
+            usageScenarios: ["回应道歉"],
+            keyPhrases: ["No worries"],
+            naturalExpressionNotes: "自然、轻松。"
+        )
+
+        let first = try repository.recordLookup(document: document, request: request, result: result)
+        _ = try repository.recordLookup(document: document, request: request, result: result)
+
+        try repository.deleteHistoryItem(first)
+
+        try check(repository.history.count == 1, "History item was not deleted.")
+        try check(!repository.history.contains(where: { $0.id == first.id }), "Deleted history item is still present.")
+
+        let reloadedRepository = LocalReadingRepository(fileStore: FileStore(rootDirectory: root))
+        try check(!reloadedRepository.history.contains(where: { $0.id == first.id }), "Deleted history item persisted after reload.")
     }
 
     @MainActor

@@ -39,6 +39,7 @@ final class ReaderViewModel: ObservableObject {
     private let ocrService: any OCRService
     private let pdfExtractor: PDFTextExtractor
     let isDemoMode: Bool
+    private var providerPresetMemory: AIProviderPresetMemory
     private var shouldRefreshAIStatusForDocumentChanges = false
 
     init(
@@ -57,10 +58,16 @@ final class ReaderViewModel: ObservableObject {
         self.pdfExtractor = PDFTextExtractor(ocrService: ocrService)
         self.isDemoMode = isDemoMode
         let providerConfiguration = providerSettingsStore.load()
+        var presetMemory = providerSettingsStore.loadPresetMemory()
+        let initialPresetID = providerSettingsStore.loadSelectedPresetID(matching: providerConfiguration)
+        let initialPreset = AIProviderPreset.preset(id: initialPresetID)
+            ?? AIProviderPreset.matchingPreset(for: providerConfiguration)
+        presetMemory.remember(providerConfiguration, for: initialPreset.id)
         let initialDocument = repository.documents.first
         self.apiKeyDraft = ""
         self.providerConfigurationDraft = providerConfiguration
-        self.selectedProviderPresetID = AIProviderPreset.matchingPreset(for: providerConfiguration).id
+        self.selectedProviderPresetID = initialPreset.id
+        self.providerPresetMemory = presetMemory
         self.hasSavedAPIKey = false
         self.aiServiceStatus = Self.makeAIServiceStatus(
             isDemoMode: isDemoMode,
@@ -104,13 +111,15 @@ final class ReaderViewModel: ObservableObject {
     }
 
     func applyProviderPreset(_ preset: AIProviderPreset) {
+        rememberCurrentProviderDraft()
         selectedProviderPresetID = preset.id
-        providerConfigurationDraft = preset.configuration
+        providerConfigurationDraft = providerPresetMemory.configuration(for: preset)
         aiConnectionCheckStatus = .idle
     }
 
-    func refreshSelectedProviderPreset() {
-        selectedProviderPresetID = AIProviderPreset.matchingPreset(for: providerConfigurationDraft).id
+    func providerDraftDidChange() {
+        rememberCurrentProviderDraft()
+        aiConnectionCheckStatus = .idle
     }
 
     func removeAPIKey() {
@@ -119,8 +128,13 @@ final class ReaderViewModel: ObservableObject {
             apiKeyDraft = ""
             hasSavedAPIKey = false
             providerConfigurationDraft = providerConfigurationDraft.normalized
+            rememberCurrentProviderDraft()
             _ = try providerConfigurationDraft.endpointURL()
-            providerSettingsStore.save(providerConfigurationDraft)
+            providerSettingsStore.save(
+                providerConfigurationDraft,
+                presetMemory: providerPresetMemory,
+                selectedPresetID: selectedProviderPresetID
+            )
             aiConnectionCheckStatus = .idle
             refreshAIServiceStatus()
             statusMessage = "API key removed from Keychain."
@@ -200,6 +214,19 @@ final class ReaderViewModel: ObservableObject {
     func toggleFavorite(_ item: LookupHistoryItem) {
         do {
             try repository.toggleFavorite(item)
+            objectWillChange.send()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func deleteHistoryItem(_ item: LookupHistoryItem) {
+        do {
+            try repository.deleteHistoryItem(item)
+            if latestSavedLookup?.id == item.id {
+                latestSavedLookup = nil
+            }
+            statusMessage = "History item deleted."
             objectWillChange.send()
         } catch {
             errorMessage = error.localizedDescription
@@ -345,34 +372,51 @@ final class ReaderViewModel: ObservableObject {
 
     var aiPathSummary: String {
         let configuration = providerConfigurationDraft.normalized
+        let identity = providerDisplayIdentity
         switch aiServiceStatus.mode {
         case .live:
-            return "Live · \(configuration.providerKind.title) · \(configuration.model)"
+            return "Live · \(identity.providerName) · \(configuration.model)"
         case .demo:
             return "Preview · Demo"
         case .preview:
             return "Preview · Sample"
         case .missingKey:
-            return "Not connected · \(configuration.providerKind.title)"
+            return "Not connected · \(identity.providerName)"
         }
     }
 
     var aiPathDetail: String {
         let configuration = providerConfigurationDraft.normalized
+        let identity = providerDisplayIdentity
         switch aiServiceStatus.mode {
         case .live, .missingKey:
-            return "\(configuration.endpointKind.title) · \(configuration.redactedEndpointSummary)"
+            return "\(identity.connectionProtocol) · \(configuration.endpointKind.title) · \(configuration.redactedEndpointSummary)"
         case .demo, .preview:
             return "No network request until a key is saved."
         }
     }
 
+    var providerDisplayIdentity: AIProviderDisplayIdentity {
+        let normalized = providerConfigurationDraft.normalized
+        let preset = AIProviderPreset.preset(id: selectedProviderPresetID)
+            ?? AIProviderPreset.matchingPreset(for: normalized)
+        return AIProviderDisplayIdentity(
+            providerName: preset.title,
+            connectionProtocol: normalized.providerKind.title,
+            presetID: preset.id
+        )
+    }
+
     @discardableResult
     private func persistAISettingsDraft() throws -> String {
         providerConfigurationDraft = providerConfigurationDraft.normalized
-        refreshSelectedProviderPreset()
+        rememberCurrentProviderDraft()
         _ = try providerConfigurationDraft.endpointURL()
-        providerSettingsStore.save(providerConfigurationDraft)
+        providerSettingsStore.save(
+            providerConfigurationDraft,
+            presetMemory: providerPresetMemory,
+            selectedPresetID: selectedProviderPresetID
+        )
 
         if let replacementKey = APIKeyDraftPolicy.replacementKey(from: apiKeyDraft) {
             try keychain.save(replacementKey, account: NativeSpeakerKeychainAccount.openAIAPIKey)
@@ -387,6 +431,14 @@ final class ReaderViewModel: ObservableObject {
             apiKey: savedAPIKey
         )
         return savedAPIKey
+    }
+
+    private func rememberCurrentProviderDraft() {
+        providerConfigurationDraft = providerConfigurationDraft.normalized
+        let preset = AIProviderPreset.preset(id: selectedProviderPresetID)
+            ?? AIProviderPreset.matchingPreset(for: providerConfigurationDraft)
+        providerPresetMemory.remember(providerConfigurationDraft, for: preset.id)
+        selectedProviderPresetID = preset.id
     }
 
     private func refreshAIServiceStatus() {
