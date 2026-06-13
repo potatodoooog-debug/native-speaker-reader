@@ -33,10 +33,13 @@ struct NativeSpeakerSmokeTests {
 
         let imageText = try await ocrService.recognizeText(from: fixtures.imageURL)
         try check(imageText.localizedCaseInsensitiveContains("native"), "OCR image text did not contain expected content.")
+        let cleanedImageText = ScreenshotTextCleaner().clean(imageText).text
+        try check(cleanedImageText.localizedCaseInsensitiveContains("native"), "Cleaned OCR image text did not contain expected content.")
+        try check(!cleanedImageText.localizedCaseInsensitiveContains("translate post"), "Cleaned OCR image text kept social UI noise.")
         let imageDocument = try repository.addImportedDocument(
             title: "Smoke Screenshot",
             kind: .image,
-            text: imageText,
+            text: cleanedImageText,
             originalURL: fixtures.imageURL
         )
         try check(imageDocument.fileName?.hasSuffix(".png") == true, "Image import did not preserve file extension.")
@@ -81,7 +84,23 @@ struct NativeSpeakerSmokeTests {
         try smokeArticle.write(to: textURL, atomically: true, encoding: .utf8)
 
         let imageURL = root.appending(path: "smoke-screenshot.png")
-        try makeFixtureImage(text: "Native speakers use context to make meaning clear.", url: imageURL)
+        try makeFixtureImage(
+            lines: [
+                "Home",
+                "For you",
+                "Maya Chen",
+                "@maya_chen",
+                "Native speakers use context to make meaning clear.",
+                "They give the listener something easy to respond to.",
+                "12",
+                "3.2K Views",
+                "Reply",
+                "Repost",
+                "Like",
+                "Translate post"
+            ],
+            url: imageURL
+        )
 
         let pdfURL = root.appending(path: "smoke-article.pdf")
         try makeFixturePDF(text: "This PDF paragraph checks embedded text extraction.", url: pdfURL)
@@ -89,8 +108,8 @@ struct NativeSpeakerSmokeTests {
         return SmokeFixtures(textURL: textURL, imageURL: imageURL, pdfURL: pdfURL)
     }
 
-    private static func makeFixtureImage(text: String, url: URL) throws {
-        let size = CGSize(width: 1200, height: 360)
+    private static func makeFixtureImage(lines: [String], url: URL) throws {
+        let size = CGSize(width: 1200, height: 820)
         let image = NSImage(size: size)
         image.lockFocus()
         NSColor.white.setFill()
@@ -99,11 +118,12 @@ struct NativeSpeakerSmokeTests {
         let paragraphStyle = NSMutableParagraphStyle()
         paragraphStyle.alignment = .left
         let attributes: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: 48, weight: .regular),
+            .font: NSFont.systemFont(ofSize: 38, weight: .regular),
             .foregroundColor: NSColor.black,
             .paragraphStyle: paragraphStyle
         ]
-        text.draw(in: NSRect(x: 56, y: 135, width: 1088, height: 120), withAttributes: attributes)
+        let renderedText = lines.joined(separator: "\n")
+        renderedText.draw(in: NSRect(x: 56, y: 80, width: 1088, height: 680), withAttributes: attributes)
         image.unlockFocus()
 
         guard let tiffData = image.tiffRepresentation,

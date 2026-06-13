@@ -260,13 +260,19 @@ final class ReaderViewModel: ObservableObject {
         do {
             let kind = kind(for: url)
             let text: String
+            let textCleaningResult: ScreenshotTextCleaningResult?
             switch kind {
             case .text:
                 text = try String(contentsOf: url, encoding: .utf8)
+                textCleaningResult = nil
             case .image:
-                text = try await ocrService.recognizeText(from: url)
+                let recognizedText = try await ocrService.recognizeText(from: url)
+                let cleaningResult = ScreenshotTextCleaner().clean(recognizedText)
+                text = cleaningResult.text
+                textCleaningResult = cleaningResult
             case .pdf:
                 text = try await pdfExtractor.extractText(from: url)
+                textCleaningResult = nil
             }
 
             let readableText = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -283,7 +289,11 @@ final class ReaderViewModel: ObservableObject {
             selectedDocument = document
             clearSelection()
             refreshAIServiceStatus()
-            statusMessage = "Imported \(document.title) · \(document.textMetrics.formattedSummary)."
+            if let textCleaningResult, textCleaningResult.didClean {
+                statusMessage = "Imported \(document.title) · cleaned screenshot text · \(document.textMetrics.formattedSummary)."
+            } else {
+                statusMessage = "Imported \(document.title) · \(document.textMetrics.formattedSummary)."
+            }
         } catch {
             errorMessage = error.localizedDescription
         }

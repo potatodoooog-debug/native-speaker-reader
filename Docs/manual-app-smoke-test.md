@@ -178,10 +178,11 @@ Pass criteria: text import, selection, explanation, and history persistence work
 2. Click `Import`.
 3. Select the image.
 4. Confirm OCR creates a readable document.
-5. Select recognized text in Reader.
-6. Explain the selection and confirm it saves to History.
+5. If the image is a social screenshot, confirm obvious UI noise such as navigation labels, action buttons, and standalone interaction counts is reduced while the post body remains readable.
+6. Select recognized text in Reader.
+7. Explain the selection and confirm it saves to History.
 
-Pass criteria: OCR produces readable text and the explanation loop works from the imported image.
+Pass criteria: OCR produces readable text, screenshot cleanup does not remove the main English content, and the explanation loop works from the imported image.
 
 ## PDF Import
 

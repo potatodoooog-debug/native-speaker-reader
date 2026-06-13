@@ -100,6 +100,12 @@ Explain uses a stable reading-coach template so live and preview explanations fo
 
 The template is intentionally strict about using only the selected text and provided context, so explanations stay useful without inventing unavailable background.
 
+## Screenshot Text Cleanup
+
+Image and screenshot imports run local Vision OCR, then apply a conservative cleanup pass before saving the document. The cleanup is designed for social screenshots such as X/Twitter posts: it removes obvious navigation labels, action buttons, standalone interaction counts, view counts, short timestamps, repeated lines, and extra whitespace while preserving the post body and reply text for reading.
+
+The cleanup only becomes more aggressive when the OCR text looks like a social screenshot. Plain image OCR stays close to the recognized text so normal screenshots, notes, and article images are not over-cleaned.
+
 ## AI Provider Settings
 
 The default provider is official OpenAI:

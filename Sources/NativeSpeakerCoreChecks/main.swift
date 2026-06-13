@@ -14,6 +14,8 @@ struct NativeSpeakerCoreChecks {
         try generatedTextParserExtractsFencedJSON()
         try generatedTextParserFallsBackToProse()
         try explanationPromptTemplateUsesCoachingContract()
+        try screenshotTextCleanerRemovesSocialNoise()
+        try screenshotTextCleanerKeepsPlainOCRText()
         try providerConfigurationBuildsEndpoints()
         try providerPresetsProvideSafeConnectionDefaults()
         try providerDisplayIdentityUsesPresetName()
@@ -151,6 +153,51 @@ struct NativeSpeakerCoreChecks {
         try check(prompt.contains("Do not wrap it in Markdown"), "Prompt should reject Markdown wrapping.")
         try check(prompt.contains(request.selectedText), "Prompt should include selected text.")
         try check(prompt.contains(request.surroundingContext), "Prompt should include surrounding context.")
+    }
+
+    private static func screenshotTextCleanerRemovesSocialNoise() throws {
+        let rawText = """
+        Home
+        For you
+        Following
+        Maya Chen
+        @maya_chen
+        Here's the part most learners miss:
+        small talk is not about saying something brilliant.
+        It's about giving the other person something easy to respond to.
+        12
+        48
+        3.2K Views
+        Reply
+        Repost
+        Like
+        Share
+        Translate post
+        """
+        let result = ScreenshotTextCleaner().clean(rawText)
+
+        try check(result.detectedSocialScreenshot, "Social screenshot should be detected.")
+        try check(result.didClean, "Social screenshot cleaner should remove UI noise.")
+        try check(result.text.contains("small talk is not about saying something brilliant."), "Cleaner removed tweet body.")
+        try check(result.text.contains("something easy to respond to."), "Cleaner removed continuation text.")
+        try check(!result.text.localizedCaseInsensitiveContains("For you"), "Cleaner kept navigation text.")
+        try check(!result.text.localizedCaseInsensitiveContains("Translate post"), "Cleaner kept action text.")
+        try check(!result.text.localizedCaseInsensitiveContains("3.2K Views"), "Cleaner kept interaction metrics.")
+    }
+
+    private static func screenshotTextCleanerKeepsPlainOCRText() throws {
+        let rawText = """
+        Native speakers use context
+        to make meaning clear.
+        Reading practice improves when one sentence
+        makes the next sentence easier.
+        """
+        let result = ScreenshotTextCleaner().clean(rawText)
+
+        try check(!result.detectedSocialScreenshot, "Plain OCR text should not be treated as a social screenshot.")
+        try check(result.text.contains("Native speakers use context"), "Plain OCR headline was removed.")
+        try check(result.text.contains("makes the next sentence easier."), "Plain OCR body was removed.")
+        try check(result.removedLineCount == 0, "Plain OCR text should not remove content lines.")
     }
 
     private static func providerConfigurationBuildsEndpoints() throws {

@@ -920,7 +920,7 @@
       <strong>Native Speaker Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R36 Provider Diagnostics</div>
+    <div class="status">当前轮次：R37 Screenshot Text Cleanup</div>
   </header>
 
   <main>
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R36 Provider Diagnostics</span>
-          <h1 id="pageTitle">出错时知道该修哪里</h1>
-          <p class="lead">R36 把 live provider 失败翻译成可执行诊断，让用户知道问题更可能来自 API Key、账号权限、模型名、Base URL、API type、网络还是 provider 临时不可用。</p>
+          <span class="eyebrow">R37 Screenshot Text Cleanup</span>
+          <h1 id="pageTitle">截图导入更像正文</h1>
+          <p class="lead">R37 在图片 OCR 后加入保守清理，让 X/Twitter 类截图优先保留正文和回复，弱化导航、按钮、互动数字和重复噪音。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && swift build && swift run NativeSpeakerCoreChecks</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>Settings 的 Check Connection 失败时显示简短 `Try this` 修复建议。</span></li>
-            <li><strong>2</strong><span>Explain live 失败时用同一套诊断语言提示 Retry 前该检查什么。</span></li>
-            <li><strong>3</strong><span>诊断信息不暴露 API Key，只保留安全的 provider、model 和 endpoint host 线索。</span></li>
+            <li><strong>1</strong><span>新增 `ScreenshotTextCleaner`，图片 OCR 后先整理文本再入库。</span></li>
+            <li><strong>2</strong><span>只在检测到社交截图信号后更积极清理，普通 OCR 图片保持保守。</span></li>
+            <li><strong>3</strong><span>Smoke fixture 覆盖带 UI 噪音的截图，验证正文仍能解释和保存。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R36 让真实 provider 路径更可信：失败不再只是“请求失败”，而是告诉用户下一步该怎么修。</p>
+          <p>R37 让截图导入后的 Reader 内容更干净，用户能更快选中真正想解释的英文。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>定位更直接</h3>
-          <p>常见错误会被归类到 key、账号权限、模型、endpoint、API type、网络或 provider 繁忙。</p>
+          <h3>正文更突出</h3>
+          <p>社交截图里的正文和回复会保留，导航、按钮和互动数字会被弱化。</p>
         </article>
         <article class="panel">
-          <h3>Settings 更有帮助</h3>
-          <p>连接检查失败时直接给修复建议，不需要用户读懂 HTTP 状态码。</p>
+          <h3>误删更少</h3>
+          <p>只有文本看起来像社交截图时才启用更强清理，普通图片 OCR 不被过度处理。</p>
         </article>
         <article class="panel">
-          <h3>Explain 更可信</h3>
-          <p>真实导入内容走 Live provider，失败提示也围绕真实 provider 修复。</p>
+          <h3>解释更稳</h3>
+          <p>Explain 收到的上下文少一些 UI 噪音，真实 live provider 更容易聚焦选中文本。</p>
         </article>
       </div>
     </section>
@@ -988,7 +988,7 @@
       <div class="section-head">
         <div>
           <h2 id="screenshotsTitle">截图时间线</h2>
-          <p>后续每轮保留一张关键界面截图。R36 当前先复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
+          <p>后续每轮保留一张关键界面截图。R37 当前先复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
         </div>
       </div>
       <div class="screenshot-grid" id="screenshotGrid"></div>
@@ -1062,17 +1062,17 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>Provider 诊断落地后，下一步建议继续整理截图 OCR 文本，让截图导入后的阅读内容更干净。</p>
+          <p>截图正文整理落地后，下一步可以继续提升解释结果的可检查性和高级自定义能力。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>截图正文整理</h3>
-          <p>优先保留推文正文、回复和选中句，弱化互动数字、按钮文字和 UI 噪音。</p>
-        </article>
-        <article class="panel">
           <h3>解释质量评分</h3>
           <p>为模板输出增加轻量检查，判断是否缺少语气、误区或可复用表达。</p>
+        </article>
+        <article class="panel">
+          <h3>OCR 清理预览</h3>
+          <p>未来可在导入完成后显示清理摘要，让用户知道哪些明显噪音被去掉。</p>
         </article>
         <article class="panel">
           <h3>多 Custom 模板</h3>
@@ -1106,6 +1106,7 @@
           <p><strong>History Pagination</strong>：Explain 面板中的历史记录按页展示，并支持确认删除和页码跳转。</p>
           <p><strong>Explanation Quality Template</strong>：核心解释 prompt 的产品契约，要求输出稳定覆盖真实含义、语气、语法、场景、可复用表达和常见误区。</p>
           <p><strong>Provider Diagnostics</strong>：把 live provider 失败归类为用户能处理的问题，例如 API Key、账号权限、模型名、Base URL、API type、网络或 provider 临时不可用。</p>
+          <p><strong>Screenshot Text Cleanup</strong>：图片 OCR 后的本地清理层，针对社交截图去掉明显 UI 噪音，同时保守保留普通图片正文。</p>
           <p><strong>App Bundle</strong>：macOS 的 `.app` 软件包，本轮用于本机双击启动。它不是正式公证分发包。</p>
           <p><strong>Ad-hoc Signing</strong>：本机临时签名，方便当前 Mac 打开 app；给别人分发时仍需要 Developer ID 签名和 notarization。</p>
           <p><strong>Maintenance Log</strong>：记录每轮关键问题、修复和经验的维护文档，和 Git tag / Dashboard 互补。</p>
@@ -1612,18 +1613,29 @@
       {
         id: "R36",
         title: "Provider Diagnostics",
-        date: "当前轮次",
+        date: "2026-06-13",
         status: "已落地",
         modules: ["AI", "Provider", "Settings", "Explain", "UX", "Docs", "Verification"],
         purpose: "把 live provider 失败转成用户能执行的修复建议。",
         features: ["Provider 失败分类", "Settings 连接失败 Try this", "Explain live 失败诊断", "网络和 Base URL 诊断", "API Key 和账号权限诊断", "模型和 API type 诊断"],
         files: ["AIProviderDiagnostic.swift", "DiagnosticSuggestionList.swift", "AIServiceStatus.swift", "ReaderViewModel.swift", "SettingsSheet.swift", "ExplanationPanel.swift", "NativeSpeakerCoreChecks/main.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "Docs/dashboard.html"],
         checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation"]
+      },
+      {
+        id: "R37",
+        title: "Screenshot Text Cleanup",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["Import", "OCR", "Reader", "UX", "Docs", "Verification"],
+        purpose: "让社交截图 OCR 导入后更像可阅读正文。",
+        features: ["ScreenshotTextCleaner", "社交截图信号检测", "导航和按钮噪音清理", "互动数字和 view metrics 清理", "普通 OCR 保守保留", "Smoke social screenshot fixture"],
+        files: ["ScreenshotTextCleaner.swift", "ReaderViewModel.swift", "NativeSpeakerCoreChecks/main.swift", "NativeSpeakerSmokeTests/main.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "Docs/dashboard.html"],
+        checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation"]
       }
     ];
 
     const state = {
-      selectedRound: "R36",
+      selectedRound: "R37",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -1812,7 +1824,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R36" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R37" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>
