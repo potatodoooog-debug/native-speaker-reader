@@ -124,6 +124,8 @@ For OpenAI-compatible proxies, start with `Chat Completions` unless the provider
 
 Settings shows a safe current provider summary and, after `Check Connection` succeeds, a validated summary with Provider, Connection protocol, API type, Model, and endpoint host. It does not show or log the API key.
 
+When `Check Connection` or a live explanation fails, the app now classifies the failure into a user-facing diagnostic such as missing key, rejected key/account, model or endpoint not found, API type mismatch, provider temporarily unavailable, network/Base URL problem, or unexpected provider response. Each diagnostic includes short repair suggestions in Settings and Explain so users can fix the selected provider without reading raw HTTP errors.
+
 Provider identity is shown separately from the underlying connection protocol. For example, the Explain header can show `Live · Kimi / Moonshot · kimi-k2.6` while Settings still shows `Connection protocol: OpenAI-compatible`.
 
 Each provider preset remembers its own non-secret edits. If you enter a Custom gateway, switch to Kimi, then return to Custom, the Custom Base URL / API type / Model are restored. If you edit the model or endpoint while a provider preset is selected, that provider's edited setup is remembered separately.

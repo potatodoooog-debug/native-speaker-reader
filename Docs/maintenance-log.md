@@ -32,6 +32,32 @@ Reusable lesson:
 
 - Treat prompts as product contracts. Put stable prompt templates in testable core code instead of burying them as private strings inside network clients.
 
+## R36 - Provider Diagnostics
+
+Date: 2026-06-13
+
+Tag: `r36-provider-diagnostics`
+
+Purpose: make live provider failures understandable and fixable now that real imported content is being explained through user-selected providers.
+
+Implemented:
+
+- Added `AIProviderDiagnostics` to classify common live provider failures.
+- Covered missing API key, rejected key/account, model or endpoint not found, API type mismatch, provider busy/rate-limited, network/Base URL problems, secure connection failures, invalid configuration, empty selection, and invalid provider response.
+- Settings `Check Connection` failures now show short repair suggestions.
+- Explain live failures show the same diagnostic language next to Retry.
+- Added core checks for representative diagnostic cases.
+
+User value:
+
+- Users no longer have to decode raw HTTP errors when a provider fails.
+- The app points to the likely repair action: key, account permission, model name, Base URL, API type, provider availability, or network.
+- Settings stays preset-first and compact while still being useful when something breaks.
+
+Reusable lesson:
+
+- Provider errors should be translated into product actions, not exposed as raw implementation details. Keep raw messages short, redacted, and paired with safe next steps.
+
 ## R34 - History Scope Polish
 
 Date: 2026-06-13

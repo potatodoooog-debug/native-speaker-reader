@@ -180,6 +180,9 @@ struct ExplanationPanel: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .textSelection(.enabled)
+                if let diagnostic = failure.diagnostic {
+                    DiagnosticSuggestionList(diagnostic: diagnostic)
+                }
                 Button {
                     viewModel.retryExplanation()
                 } label: {

@@ -316,7 +316,7 @@ final class ReaderViewModel: ObservableObject {
             latestSavedLookup = savedLookup
             statusMessage = "Explanation saved to History."
         } catch {
-            explanationFailure = ExplanationFailure(error: error)
+            explanationFailure = ExplanationFailure(error: error, configuration: providerConfigurationDraft)
         }
     }
 
@@ -341,7 +341,7 @@ final class ReaderViewModel: ObservableObject {
             aiConnectionCheckStatus = .passed(Date())
             statusMessage = isReplacingKey ? "API key saved and connection checked." : "Connection checked with saved API key."
         } catch {
-            aiConnectionCheckStatus = .failed(ExplanationFailure(error: error))
+            aiConnectionCheckStatus = .failed(ExplanationFailure(error: error, configuration: providerConfigurationDraft))
         }
     }
 

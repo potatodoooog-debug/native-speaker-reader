@@ -18,6 +18,7 @@ struct NativeSpeakerCoreChecks {
         try providerPresetsProvideSafeConnectionDefaults()
         try providerDisplayIdentityUsesPresetName()
         try providerPresetMemoryKeepsSeparateConfigurations()
+        try providerDiagnosticsGiveActionableSuggestions()
         try apiKeyDraftPolicyKeepsSavedKeyForEmptyDraft()
         try providerSettingsStorePersistsSharedFile()
         try providerSettingsStorePersistsPresetMemory()
@@ -243,6 +244,85 @@ struct NativeSpeakerCoreChecks {
         try check(memory.configuration(for: .custom) == customConfiguration, "Custom memory should restore its own connection details.")
         try check(memory.configuration(for: .kimi) == kimiConfiguration, "Kimi memory should restore its edited model.")
         try check(memory.configuration(for: .deepSeek) == AIProviderPreset.deepSeek.configuration, "Unedited presets should keep their safe defaults.")
+    }
+
+    private static func providerDiagnosticsGiveActionableSuggestions() throws {
+        let kimiConfiguration = AIProviderPreset.kimi.configuration
+        let missingKey = AIProviderDiagnostics.diagnose(
+            AIClientError.missingAPIKey,
+            configuration: kimiConfiguration
+        )
+        try check(missingKey.title == "Missing API Key", "Missing key diagnostic title changed.")
+        try check(
+            missingKey.suggestions.contains(where: { $0.contains("Kimi / Moonshot") }),
+            "Missing key diagnostic should name the selected provider."
+        )
+        try check(
+            missingKey.suggestions.contains(where: { $0.contains("Check Connection") }),
+            "Missing key diagnostic should guide the user to Check Connection."
+        )
+
+        let rejectedKey = AIProviderDiagnostics.diagnose(
+            AIClientError.requestFailed(401, "Incorrect API key or unauthorized account."),
+            configuration: kimiConfiguration
+        )
+        try check(rejectedKey.title == "API Key or Account Rejected", "401 should point to key or account access.")
+        try check(
+            rejectedKey.suggestions.contains(where: { $0.contains(kimiConfiguration.model) }),
+            "Rejected key diagnostic should mention model access."
+        )
+
+        let missingModel = AIProviderDiagnostics.diagnose(
+            AIClientError.requestFailed(404, "Model does not exist."),
+            configuration: kimiConfiguration
+        )
+        try check(missingModel.title == "Model or Endpoint Not Found", "404 should point to model or endpoint.")
+        try check(
+            missingModel.suggestions.contains(where: { $0.contains(kimiConfiguration.model) }),
+            "Missing model diagnostic should include the configured model."
+        )
+
+        let apiTypeMismatch = AIProviderDiagnostics.diagnose(
+            AIClientError.requestFailed(400, "Unsupported responses request shape."),
+            configuration: kimiConfiguration
+        )
+        try check(apiTypeMismatch.title == "API Type May Not Match", "400 unsupported request should point to API type.")
+        try check(
+            apiTypeMismatch.suggestions.contains(where: { $0.contains("Chat Completions") }),
+            "API type diagnostic should suggest Chat Completions for compatible providers."
+        )
+
+        let busyProvider = AIProviderDiagnostics.diagnose(
+            AIClientError.requestFailed(429, "Rate limit exceeded."),
+            configuration: kimiConfiguration
+        )
+        try check(busyProvider.title == "Provider Temporarily Unavailable", "429 should point to provider availability.")
+        try check(
+            busyProvider.suggestions.contains(where: { $0.contains("shorter text selection") }),
+            "Busy provider diagnostic should suggest reducing request size."
+        )
+
+        let networkProblem = AIProviderDiagnostics.diagnose(
+            URLError(.cannotFindHost),
+            configuration: kimiConfiguration
+        )
+        try check(networkProblem.title == "Network or Base URL Problem", "DNS failure should point to network or Base URL.")
+        try check(
+            networkProblem.suggestions.contains(where: { $0.contains("Base URL") }),
+            "Network diagnostic should mention Base URL."
+        )
+
+        let customConfiguration = AIProviderPreset.custom.configuration
+        let incompleteSetup = AIProviderDiagnostics.diagnose(
+            AIClientError.invalidConfiguration("Add a Base URL for the selected AI provider."),
+            configuration: customConfiguration
+        )
+        try check(incompleteSetup.title == "Provider Setup Incomplete", "Invalid configuration should point to setup.")
+        try check(
+            incompleteSetup.suggestions.contains(where: { $0.contains("Base URL") })
+                && incompleteSetup.suggestions.contains(where: { $0.contains("model name") }),
+            "Incomplete custom setup should mention both Base URL and model name."
+        )
     }
 
     private static func apiKeyDraftPolicyKeepsSavedKeyForEmptyDraft() throws {

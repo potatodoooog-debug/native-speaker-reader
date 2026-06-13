@@ -84,14 +84,22 @@ struct ExplanationFailure: Identifiable, Equatable {
     var id = UUID()
     var kind: ExplanationFailureKind
     var message: String
+    var diagnostic: AIProviderDiagnostic?
 
     var title: String {
-        kind.rawValue
+        diagnostic?.title ?? kind.rawValue
     }
 
     init(error: any Error) {
         self.kind = ExplanationFailureKind(error: error)
         self.message = error.localizedDescription
+    }
+
+    init(error: any Error, configuration: AIProviderConfiguration) {
+        self.kind = ExplanationFailureKind(error: error)
+        let diagnostic = AIProviderDiagnostics.diagnose(error, configuration: configuration)
+        self.message = diagnostic.summary
+        self.diagnostic = diagnostic
     }
 
     init(kind: ExplanationFailureKind, message: String) {

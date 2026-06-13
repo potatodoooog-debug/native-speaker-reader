@@ -95,8 +95,9 @@ Expected purpose: verify the real local library path and live provider readiness
 14. If provider credentials are available, configure them and save. The API key must stay in Keychain only.
 15. If an API key is saved, click `Check Connection`.
 16. Confirm Connection changes to either `Connection OK` or a clear error state.
-17. If the check succeeds, confirm the summary changes to `Validated setup` and shows the checked Provider / Protocol / API type / Model.
-18. Confirm the Explain header shows a compact AI path such as `Live · Kimi / Moonshot · kimi-k2.6` or `Preview · Demo`.
+17. If the check fails, confirm Settings shows a short `Try this` list that points to the likely fix, such as API key/account, model name, Base URL, API type, provider availability, or network.
+18. If the check succeeds, confirm the summary changes to `Validated setup` and shows the checked Provider / Protocol / API type / Model.
+19. Confirm the Explain header shows a compact AI path such as `Live · Kimi / Moonshot · kimi-k2.6` or `Preview · Demo`.
 
 Pass criteria: Settings clearly shows the current provider path and never displays the API key outside the secure field.
 
@@ -132,7 +133,8 @@ Expected purpose: verify custom provider setup such as a cc switch or local prox
 7. Paste the provider API key.
 8. Click `Check Connection`.
 9. Confirm Connection reports either `Connection OK` or a clear provider error.
-10. If successful, run `swift run NativeSpeakerAIValidation` and confirm it reports the same Provider / Connection protocol / API type / Model summary without printing the API key. If local Keychain lookup times out, export `AI_PROVIDER_API_KEY` for the live check or accept the Preview validation fallback.
+10. If it fails, confirm the diagnostic does not expose the API key and gives a specific repair path such as switching API type, checking model spelling, or fixing the Base URL.
+11. If successful, run `swift run NativeSpeakerAIValidation` and confirm it reports the same Provider / Connection protocol / API type / Model summary without printing the API key. If local Keychain lookup times out, export `AI_PROVIDER_API_KEY` for the live check or accept the Preview validation fallback.
 
 Pass criteria: a compatible HTTP endpoint can be configured without code changes, and secrets remain in Keychain.
 

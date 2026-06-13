@@ -18,6 +18,12 @@ struct SettingsSheet: View {
                     Text(viewModel.aiConnectionCheckStatus.detail)
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    if let diagnostic = connectionDiagnostic {
+                        DiagnosticSuggestionList(diagnostic: diagnostic)
+                            .padding(12)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
+                    }
                     ProviderSummaryBlock(
                         title: lastCheckedDate == nil ? "Current setup" : "Validated setup",
                         configuration: normalizedConfiguration,
@@ -155,6 +161,13 @@ struct SettingsSheet: View {
     private var lastCheckedDate: Date? {
         if case .passed(let date) = viewModel.aiConnectionCheckStatus {
             return date
+        }
+        return nil
+    }
+
+    private var connectionDiagnostic: AIProviderDiagnostic? {
+        if case .failed(let failure) = viewModel.aiConnectionCheckStatus {
+            return failure.diagnostic
         }
         return nil
     }
