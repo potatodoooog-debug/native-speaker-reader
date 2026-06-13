@@ -4,7 +4,20 @@ import NativeSpeakerCore
 @main
 struct NativeSpeakerAIValidation {
     @MainActor
-    static func main() async throws {
+    static func main() async {
+        do {
+            try await run()
+        } catch {
+            print("AI validation failed: \(error.localizedDescription)")
+            Foundation.exit(1)
+        }
+    }
+
+    @MainActor
+    private static func run() async throws {
+        let store = validationFileStore()
+        let repository = LocalReadingRepository(fileStore: store)
+        let document = try ensureValidationDocument(in: repository)
         let request = LookupRequest(
             selectedText: "It only needs to make the next sentence easier.",
             surroundingContext: """
@@ -12,10 +25,6 @@ struct NativeSpeakerAIValidation {
             """,
             documentKind: .text
         )
-
-        let store = validationFileStore()
-        let repository = LocalReadingRepository(fileStore: store)
-        let document = try ensureValidationDocument(in: repository)
 
         print("Validation store: \(store.rootDirectory.path)")
 

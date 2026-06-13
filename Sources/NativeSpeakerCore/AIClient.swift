@@ -63,11 +63,40 @@ public struct OpenAIResponsesClient: AIClient {
         }
 
         guard (200..<300).contains(httpResponse.statusCode) else {
-            let message = String(data: data, encoding: .utf8) ?? "No response body"
+            let message = Self.safeErrorMessage(from: data)
             throw AIClientError.requestFailed(httpResponse.statusCode, message)
         }
 
         return try ExplanationResultParser.parseResponsesData(data)
+    }
+
+    private static func safeErrorMessage(from data: Data) -> String {
+        let fallback = String(data: data, encoding: .utf8) ?? "No response body"
+        let message: String
+
+        if let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let error = object["error"] as? [String: Any],
+           let apiMessage = error["message"] as? String {
+            message = apiMessage
+        } else {
+            message = fallback
+        }
+
+        return redactSecrets(in: message).prefix(500).description
+    }
+
+    private static func redactSecrets(in message: String) -> String {
+        let pattern = #"sk-[A-Za-z0-9_\-\*]{4,}"#
+        guard let regex = try? NSRegularExpression(pattern: pattern) else {
+            return message
+        }
+
+        let range = NSRange(message.startIndex..<message.endIndex, in: message)
+        return regex.stringByReplacingMatches(
+            in: message,
+            range: range,
+            withTemplate: "[redacted API key]"
+        )
     }
 
     private func prompt(for request: LookupRequest) -> String {

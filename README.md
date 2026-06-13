@@ -55,7 +55,7 @@ The current machine has Command Line Tools but not a full selected Xcode install
 
 ## Demo Mode
 
-Run the app with seeded reading content and preview explanations. Demo mode does not call OpenAI and uses a separate local data directory:
+Run the app with seeded reading content and a separate local data directory:
 
 ```sh
 NSR_DEMO=1 swift run NativeSpeakerApp
@@ -63,11 +63,11 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 
 Use `swift run` for demo mode so the `NSR_DEMO` environment variable reaches the app process.
 
-In normal mode, the empty reader screen also offers `Load Demo Article`. That loads the sample article and uses preview explanations, so it does not require an API key.
+In normal mode, the empty reader screen also offers `Load Demo Article`. That loads the sample article and uses preview explanations until an API key is saved.
 
-When the sample article is selected after relaunching the app, the Explain panel should remain in `Preview Mode`.
+When no API key is saved, the demo article uses preview explanations so the learning loop works without a network call.
 
-Settings still allows saving and checking an OpenAI API key while the app is launched in demo mode. The key is stored in Keychain, but demo explanations continue to use preview output until you use normal documents outside demo mode.
+Settings allows saving and checking an OpenAI API key while the app is launched in demo mode. The key is stored in Keychain. After a valid key is saved, demo explanations can use the live OpenAI path.
 
 Open Settings from the toolbar gear button or with `Command + ,` on macOS.
 

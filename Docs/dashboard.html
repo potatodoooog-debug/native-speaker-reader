@@ -920,7 +920,7 @@
       <strong>Native Speaker Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R26 Settings Key Entry</div>
+    <div class="status">当前轮次：R27 Live Explain From Demo</div>
   </header>
 
   <main>
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R26 Settings Key Entry</span>
-          <h1 id="pageTitle">让真实 API 设置入口清楚可见</h1>
-          <p class="lead">Demo Mode 现在也能在 Settings 中保存和检查 OpenAI API Key；Demo 文章仍保持 preview，不会误调用真实 API。</p>
+          <span class="eyebrow">R27 Live Explain From Demo</span>
+          <h1 id="pageTitle">让 Demo 也能测试真实 Explain</h1>
+          <p class="lead">无 Key 时 Demo 继续 Preview；保存有效 OpenAI API Key 后，Demo 文章也会走 live Explain，方便直接验收真实输出质量。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && env NSR_DEMO=1 swift run NativeSpeakerApp</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>打开 Settings，确认 OpenAI API Key 输入框在 Demo Mode 下也可编辑。</span></li>
-            <li><strong>2</strong><span>保存 Key 后点击 Check Connection，确认它检查真实 live API 路径。</span></li>
-            <li><strong>3</strong><span>继续确认 Demo 文章解释仍显示 preview，不调用 OpenAI。</span></li>
+            <li><strong>1</strong><span>打开 Settings，填入 Key 后直接点 Check Connection；它会先保存再验证。</span></li>
+            <li><strong>2</strong><span>确认 Explain 面板从 Demo Mode 变成 API Key Saved；Connection OK 才代表 Key 已通过验证。</span></li>
+            <li><strong>3</strong><span>选择 Demo 文本并 Explain，确认真实 API 结果保存到 History。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R26 回应 Settings 反馈：Demo Mode 下 API Key 输入框不明显，且连接检查不应被 Preview 路径误导。</p>
+          <p>R27 回应真实 API 反馈：填入 Key 后 Demo Explain 仍像无效，因为 Demo 运行路径仍强制使用 Preview。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>Key 输入可见</h3>
-          <p>Settings 的 OpenAI 区域使用明确的 secure 输入框，Demo Mode 下也可保存到 Keychain。</p>
+          <h3>Live 优先</h3>
+          <p>只要 Keychain 里有 API Key，Demo 和示例文章都会尝试 live Explain；连接是否有效由 Check Connection 判断。</p>
         </article>
         <article class="panel">
-          <h3>Live Check</h3>
-          <p>Check Connection 现在明确检查真实 OpenAI API Key，没有 Key 时返回 Missing API Key。</p>
+          <h3>检查即保存</h3>
+          <p>Check Connection 会先保存当前输入框内容，再用真实 OpenAI client 验证。</p>
         </article>
         <article class="panel">
-          <h3>Demo 安全边界</h3>
-          <p>Demo explanation 仍走 preview；保存 Key 只是为 normal documents 和 live validation 做准备。</p>
+          <h3>Preview 兜底</h3>
+          <p>没有保存 Key 时，Demo 仍保留 preview explanation，保证无 Key 也能体验完整闭环。</p>
         </article>
       </div>
     </section>
@@ -1088,12 +1088,12 @@
           <p><strong>AppStorage</strong>：SwiftUI 对 UserDefaults 的轻量封装，用来保存 Layout 选择。它适合保存小型偏好，不适合保存大文档。</p>
           <p><strong>NavigationSplitView</strong>：SwiftUI 的系统三栏导航容器。它支持系统式分栏和一定程度的拖拽，但 exact ratio 不完全由我们强制控制。</p>
           <p><strong>Focus Mode</strong>：Standard 是普通三栏；Reader Focus 接近全屏阅读；Explain Focus 单独看解释和历史。它是临时工作状态，布局 preset 仍负责标准三栏比例。</p>
-          <p><strong>Demo 状态图标</strong>：顶部的播放图标表示当前运行在 Demo Mode，不会调用 OpenAI。R22 改为 App 内即时悬停提示。</p>
+          <p><strong>Demo 状态图标</strong>：顶部的播放图标表示当前运行在 Demo 数据环境；无 Key 时使用 Preview，保存有效 Key 后可测试 live Explain。</p>
           <p><strong>Split Screen</strong>：原 Compact 的产品化命名，面向分屏和小窗口。是否长期保留，建议基于可缩放窗口和 Custom 布局体验后再判断。</p>
           <p><strong>Custom Layout</strong>：用户拖动三栏后主动保存的比例。它适合沉淀你的个人阅读习惯，不替代推荐 preset。</p>
           <p><strong>No Custom Saved</strong>：表示还没有保存过自定义比例。拖动三栏后选择 Save Current Layout，就会变成可选的 Custom。</p>
           <p><strong>Window Memory</strong>：主窗口使用 macOS autosave 记住尺寸和位置；最小尺寸仍由 App 控制，避免界面被缩坏。</p>
-          <p><strong>Live Check</strong>：Settings 的 Check Connection 使用真实 OpenAI client 和 Keychain 中的 Key；Demo explanation 本身仍不会调用 OpenAI。</p>
+          <p><strong>Live Check</strong>：Settings 的 Check Connection 会先保存当前输入框，再使用真实 OpenAI client 验证 Keychain 中的 Key。</p>
           <p><strong>Accessibility Label</strong>：给图标按钮补充系统可读名称，让辅助功能和自动验收更容易识别按钮用途。</p>
           <p><strong>当前限制</strong>：自定义比例和窗口状态已可保存，但还没有支持多个命名 Custom 模板。Focus Mode 已提供接近全屏的 App 内体验，macOS 原生全屏仍可一起使用。</p>
         </div>
@@ -1487,18 +1487,29 @@
       {
         id: "R26",
         title: "Settings Key Entry",
-        date: "当前轮次",
+        date: "2026-06-12",
         status: "已落地",
         modules: ["Settings", "AI", "UX", "Docs", "Verification"],
         purpose: "让 Demo Mode 下的 OpenAI API Key 设置入口清楚可见，并避免连接检查被 Preview 路径误判。",
-        features: ["明确的 SecureField 输入框", "Demo Mode 可保存 Key", "Command + , 打开 Settings", "工具栏图标补充 accessibility label", "Check Connection 验证 live OpenAI client", "Demo explanation 继续 preview"],
+        features: ["明确的 SecureField 输入框", "Demo Mode 可保存 Key", "Command + , 打开 Settings", "工具栏图标补充 accessibility label", "Check Connection 验证 live OpenAI client", "Demo live Explain 留到 R27 修复"],
         files: ["SettingsSheet.swift", "ReaderViewModel.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/dashboard.html", "Docs/assets/"],
         checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation", "Dashboard 浏览器检查", "NativeSpeakerApp Settings 截图采集"]
+      },
+      {
+        id: "R27",
+        title: "Live Explain From Demo",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["AI", "Demo", "Settings", "UX", "Docs"],
+        purpose: "修复 Demo Mode 中填入 API Key 后 Explain 仍走 Preview、看起来无效的问题。",
+        features: ["有 Key 时优先 live Explain", "Demo App 注入真实 OpenAI client", "Check Connection 先保存再验证", "无 Key 时 Demo 继续 Preview", "错误信息脱敏", "Demo/Settings 文案同步"],
+        files: ["DemoHarness.swift", "ReaderViewModel.swift", "AIServiceStatus.swift", "ContentView.swift", "SettingsSheet.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/dashboard.html"],
+        checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation", "Dashboard 浏览器检查"]
       }
     ];
 
     const state = {
-      selectedRound: "R26",
+      selectedRound: "R27",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -1687,7 +1698,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R26" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R27" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>

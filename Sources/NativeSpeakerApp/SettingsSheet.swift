@@ -39,12 +39,12 @@ struct SettingsSheet: View {
                             .controlSize(.large)
                             .frame(maxWidth: .infinity)
 
-                        Text("Use Save to store the key in Keychain, then Check Connection to validate the saved key.")
+                        Text("Save stores the key in Keychain. Check Connection also saves this field before validating it.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
 
                         if viewModel.isDemoMode {
-                            Text("Demo explanations stay in preview mode, but you can save and check a key here for normal documents.")
+                            Text("Without a saved key, Demo uses preview explanations. After saving a valid key, Explain can call OpenAI.")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         } else if viewModel.aiServiceStatus.usesPreviewExplanations {

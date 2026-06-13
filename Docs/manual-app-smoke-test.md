@@ -33,7 +33,7 @@ Expected purpose: verify the learning loop without any OpenAI API key.
 1. Launch demo mode.
 2. Confirm the Library contains `Demo: Small Talk That Actually Works`.
 3. Select one sentence in the Reader.
-4. Confirm the Explain panel shows the selected text and AI mode is `Demo Mode`.
+4. Confirm the Explain panel shows the selected text and AI mode is `Demo Mode` when no key is saved.
 5. Click `Explain Selection`.
 6. Confirm a structured explanation appears.
 7. Confirm `Saved to History` appears above the result.
@@ -51,9 +51,9 @@ Expected purpose: verify the learning loop without any OpenAI API key.
 
 Pass criteria: demo explanation, history save feedback, history selection, favorite toggle, layout preset persistence, layout refresh, and Focus mode all work.
 
-Fallback: if the app launches in normal mode or the Library is empty, click `Load Demo Article` in the empty Reader screen. The app should switch to `Preview Mode`, so `Explain Selection` works without an API key.
+Fallback: if the app launches in normal mode or the Library is empty, click `Load Demo Article` in the empty Reader screen. Without a saved API key, the app should switch to `Preview Mode`, so `Explain Selection` works without an API key.
 
-If the app is reopened with the demo article selected, the Explain panel should still show `Preview Mode`.
+If the app is reopened with the demo article selected and no key is saved, the Explain panel should still show `Preview Mode`.
 
 ## Normal App Path
 
@@ -61,7 +61,7 @@ Expected purpose: verify the real local library path and live-AI readiness.
 
 1. Launch normal mode.
 2. Open Settings from the toolbar gear button or with `Command + ,`.
-3. Confirm AI Status is either `Missing API Key` or `Live API Ready`.
+3. Confirm AI Status is either `Missing API Key` or `API Key Saved`.
 4. If an API key is available, paste it into Settings and save. The key must stay in Keychain only.
 5. If an API key is saved, click `Check Connection`.
 6. Confirm Connection changes to either `Connection OK` or a clear error state.
@@ -75,12 +75,14 @@ Expected purpose: verify demo mode does not hide the API key preparation path.
 1. Launch demo mode.
 2. Open Settings from the toolbar gear button or with `Command + ,`.
 3. Confirm the OpenAI section shows an editable secure `API Key` field.
-4. Confirm Settings explains demo explanations still use preview mode.
-5. If an API key is available, paste it into the secure field and save.
-6. Reopen Settings and click `Check Connection`.
-7. Confirm the check uses the saved key and reports either `Connection OK` or a clear error.
+4. Confirm Settings explains demo explanations use preview without a saved key and can use OpenAI after a valid key is saved.
+5. If an API key is available, paste it into the secure field and click `Check Connection`. This should save the field before validating.
+6. Confirm Connection reports either `Connection OK` or a clear error.
+7. Save and close Settings.
+8. Select a sentence in the Demo article and click `Explain Selection`.
+9. Confirm the Explain panel shows `API Key Saved` before the request and saves the returned explanation to History.
 
-Pass criteria: API key setup is discoverable in demo mode, but the key is never shown as plain text.
+Pass criteria: API key setup is discoverable in demo mode, the key is never shown as plain text, and a saved valid key enables live Explain from the Demo article.
 
 ## Text Import
 
@@ -210,7 +212,7 @@ Pass criteria: Focus modes are reversible, and Layout preset changes still apply
 Expected purpose: make icon-only controls predictable before clicking.
 
 1. Hover over the `Demo` status icon.
-2. Confirm the in-app hint card explains Demo Mode does not call OpenAI.
+2. Confirm the in-app hint card explains Demo uses preview explanations until an API key is saved.
 3. Hover over `Layout`, `Focus`, `Paste Text`, `Import`, and `Settings`.
 4. Confirm each hint names the control and describes the action.
 

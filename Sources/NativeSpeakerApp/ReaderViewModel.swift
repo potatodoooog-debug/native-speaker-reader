@@ -75,19 +75,8 @@ final class ReaderViewModel: ObservableObject {
 
     func saveAPIKey() {
         do {
-            let trimmed = apiKeyDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-            if trimmed.isEmpty {
-                try keychain.delete(account: NativeSpeakerKeychainAccount.openAIAPIKey)
-                statusMessage = "API key removed."
-            } else {
-                try keychain.save(trimmed, account: NativeSpeakerKeychainAccount.openAIAPIKey)
-                statusMessage = "API key saved in Keychain."
-            }
-            aiServiceStatus = Self.makeAIServiceStatus(
-                isDemoMode: isDemoMode,
-                isPreviewDocument: DemoHarness.isDemoDocument(selectedDocument),
-                apiKey: trimmed
-            )
+            let apiKey = try persistAPIKeyDraft()
+            statusMessage = apiKey.isEmpty ? "API key removed." : "API key saved in Keychain."
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -261,7 +250,7 @@ final class ReaderViewModel: ObservableObject {
         aiConnectionCheckStatus = .checking
 
         do {
-            let apiKey = try keychain.read(account: NativeSpeakerKeychainAccount.openAIAPIKey) ?? ""
+            let apiKey = try persistAPIKeyDraft()
             guard !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 throw AIClientError.missingAPIKey
             }
@@ -275,6 +264,7 @@ final class ReaderViewModel: ObservableObject {
                 throw AIClientError.invalidResponse
             }
             aiConnectionCheckStatus = .passed(Date())
+            statusMessage = "API key saved and connection checked."
         } catch {
             aiConnectionCheckStatus = .failed(ExplanationFailure(error: error))
         }
@@ -303,6 +293,23 @@ final class ReaderViewModel: ObservableObject {
         aiServiceStatus.usesPreviewExplanations ? previewAIClient : aiClient
     }
 
+    @discardableResult
+    private func persistAPIKeyDraft() throws -> String {
+        let trimmed = apiKeyDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            try keychain.delete(account: NativeSpeakerKeychainAccount.openAIAPIKey)
+        } else {
+            try keychain.save(trimmed, account: NativeSpeakerKeychainAccount.openAIAPIKey)
+        }
+
+        aiServiceStatus = Self.makeAIServiceStatus(
+            isDemoMode: isDemoMode,
+            isPreviewDocument: DemoHarness.isDemoDocument(selectedDocument),
+            apiKey: trimmed
+        )
+        return trimmed
+    }
+
     private func refreshAIServiceStatus() {
         let savedAPIKey = (try? keychain.read(account: NativeSpeakerKeychainAccount.openAIAPIKey)) ?? ""
         aiServiceStatus = Self.makeAIServiceStatus(
@@ -314,6 +321,9 @@ final class ReaderViewModel: ObservableObject {
     }
 
     private static func makeAIServiceStatus(isDemoMode: Bool, isPreviewDocument: Bool, apiKey: String) -> AIServiceStatus {
+        if !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return .liveReady
+        }
         if isDemoMode {
             return .demo
         }

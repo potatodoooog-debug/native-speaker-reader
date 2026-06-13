@@ -13,6 +13,7 @@ struct NativeSpeakerCoreChecks {
         try responsesParserReadsNestedContentText()
         try generatedTextParserExtractsFencedJSON()
         try generatedTextParserFallsBackToProse()
+        try await openAIClientRedactsAPIKeysInErrorMessages()
         try await previewClientReturnsStructuredExplanation()
         try fileStoreCopiesIntoImportsDirectory()
         try textDocumentPersistsAcrossRepositoryInstances()
@@ -118,6 +119,54 @@ struct NativeSpeakerCoreChecks {
 
         try check(result.chineseExplanation == "This is a plain explanation.", "Prose fallback changed explanation text.")
         try check(result.grammarAnalysis.contains("prose"), "Prose fallback did not mark grammar analysis.")
+    }
+
+    private static func openAIClientRedactsAPIKeysInErrorMessages() async throws {
+        let responseBody = """
+        {
+          "error": {
+            "message": "Incorrect API key provided: sk-test************************************abcd.",
+            "type": "invalid_request_error",
+            "code": "invalid_api_key"
+          }
+        }
+        """.data(using: .utf8)!
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [StubURLProtocol.self]
+        let session = URLSession(configuration: configuration)
+        StubURLProtocol.handler = { request in
+            try check(request.value(forHTTPHeaderField: "Authorization") == "Bearer sk-test", "Authorization header was not set.")
+            let response = HTTPURLResponse(
+                url: request.url!,
+                statusCode: 401,
+                httpVersion: nil,
+                headerFields: ["Content-Type": "application/json"]
+            )!
+            return (response, responseBody)
+        }
+
+        let client = OpenAIResponsesClient(
+            endpoint: URL(string: "https://example.invalid/v1/responses")!,
+            session: session
+        )
+
+        do {
+            _ = try await client.explain(
+                LookupRequest(
+                    selectedText: "No worries.",
+                    surroundingContext: "A: Sorry I am late. B: No worries.",
+                    documentKind: .text
+                ),
+                apiKey: "sk-test"
+            )
+            throw CheckFailure("OpenAI client did not throw for a 401 response.")
+        } catch let error as AIClientError {
+            guard case .requestFailed(_, let message) = error else {
+                throw CheckFailure("Expected requestFailed, got \(error).")
+            }
+            try check(!message.contains("sk-test"), "Error message leaked an API key prefix.")
+            try check(message.contains("[redacted API key]"), "Error message did not include the redaction marker.")
+        }
     }
 
     private static func previewClientReturnsStructuredExplanation() async throws {
@@ -272,4 +321,34 @@ private struct CheckFailure: Error, CustomStringConvertible {
     init(_ description: String) {
         self.description = description
     }
+}
+
+private final class StubURLProtocol: URLProtocol {
+    nonisolated(unsafe) static var handler: ((URLRequest) throws -> (HTTPURLResponse, Data))?
+
+    override class func canInit(with request: URLRequest) -> Bool {
+        true
+    }
+
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest {
+        request
+    }
+
+    override func startLoading() {
+        guard let handler = Self.handler else {
+            client?.urlProtocol(self, didFailWithError: CheckFailure("Missing StubURLProtocol handler."))
+            return
+        }
+
+        do {
+            let (response, data) = try handler(request)
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: data)
+            client?.urlProtocolDidFinishLoading(self)
+        } catch {
+            client?.urlProtocol(self, didFailWithError: error)
+        }
+    }
+
+    override func stopLoading() {}
 }

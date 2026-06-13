@@ -30,7 +30,7 @@ struct ContentView: View {
                             activeHint: $toolbarHint
                         )
                             .foregroundStyle(.secondary)
-                            .help("Demo Mode: preview explanations only. OpenAI is not called.")
+                            .help("Demo Mode: preview explanations are used until an API key is saved.")
                             .toolbarHint(.demo, activeHint: $toolbarHint)
                     }
                 }
@@ -464,7 +464,7 @@ private struct ToolbarHint: Equatable {
 
     static let demo = ToolbarHint(
         title: "Demo Mode",
-        detail: "Uses preview explanations only. OpenAI is not called.",
+        detail: "Uses preview explanations until an API key is saved, then live Explain can be tested.",
         systemImage: "play.circle"
     )
 
