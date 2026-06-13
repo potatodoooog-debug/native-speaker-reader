@@ -39,6 +39,22 @@ Launch the macOS app from the package root:
 swift run NativeSpeakerApp
 ```
 
+Build a local macOS app bundle for double-click launch:
+
+```sh
+Scripts/package-macos-app.sh
+open "dist/Native Speaker Reader.app"
+```
+
+Optional local install helpers:
+
+```sh
+NSR_INSTALL_TO_APPLICATIONS=1 Scripts/package-macos-app.sh
+NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh
+```
+
+`NSR_CREATE_DESKTOP_ALIAS=1` creates a Desktop launcher that points to the generated app bundle. The generated `.app` is for local use. It is ad-hoc signed so it opens on this Mac, but it is not a notarized public distribution build. API keys are not stored in the app bundle; they stay in Keychain.
+
 Run it in the background and keep logs outside the repository:
 
 ```sh
@@ -159,6 +175,8 @@ All smoke data is written to a temporary directory and removed after the run.
 Open `Docs/dashboard.html` in a browser to review the current app screenshot, launch commands, latest round, verification evidence, layout guidance, and searchable development history.
 
 Recent UI review screenshots live in `Docs/assets/`. The Dashboard should favor real app screenshots over abstract mockups whenever local screen capture permission is available. Dashboard screenshots open in an in-page gallery so you can close them without leaving the dashboard, and the Compare panel shows the two latest key screenshots side by side.
+
+Longer maintenance notes live in `Docs/maintenance-log.md`. Use it for round-level lessons, recurring bug patterns, packaging notes, and future skill ideas that are too operational for the product Dashboard.
 
 ## Manual App Smoke Test
 

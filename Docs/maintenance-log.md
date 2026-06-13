@@ -1,0 +1,92 @@
+# Native Speaker Reader Maintenance Log
+
+This file records important product rounds, verification evidence, issues found, and reusable lessons. It complements Git commits/tags:
+
+- Git commit/tag: source snapshot and rollback point.
+- Dashboard: product-facing round history and current launch guidance.
+- Maintenance log: debugging lessons and operational notes for future work.
+
+## R32 - macOS App Bundle
+
+Date: 2026-06-13
+
+Tag: `r32-macos-app-bundle`
+
+Purpose: make the app launch like normal macOS software instead of only through `swift run`.
+
+Implemented:
+
+- Added `Scripts/package-macos-app.sh`.
+- Generates `dist/Native Speaker Reader.app`.
+- Builds the release executable and copies it into `Contents/MacOS`.
+- Writes a minimal macOS `Info.plist`.
+- Generates a local `.icns` app icon.
+- Applies ad-hoc codesigning for local launch.
+- Keeps generated `dist/` output out of Git.
+- Optional Desktop launcher uses a symlink to the `.app`.
+
+User value:
+
+- The app can be opened by double-clicking the generated `.app`.
+- The product feels like a daily-use reader, not only a development command.
+
+Verification plan:
+
+- `swift build -c release`
+- `Scripts/package-macos-app.sh`
+- `open "dist/Native Speaker Reader.app"`
+- `swift run NativeSpeakerCoreChecks`
+- `swift run NativeSpeakerSmokeTests`
+- `swift run NativeSpeakerAIValidation`
+
+Notes:
+
+- This is a local-use app bundle, not a notarized public distribution build.
+- For sharing with other Macs later, add Developer ID signing, notarization, and a DMG or installer flow.
+- Finder-created alias files can add `com.apple.FinderInfo` to the target `.app`, which breaks strict codesign verification. Prefer a symlink-style Desktop launcher for this local workflow.
+
+## R31 - Provider Presets
+
+Date: 2026-06-13
+
+Tag: `r31-provider-presets`
+
+Purpose: make provider setup preset-first instead of asking users to start with technical connection fields.
+
+Implemented:
+
+- Added OpenAI, Custom, DeepSeek, Kimi / Moonshot, MiniMax, and GLM / Zhipu presets.
+- Moved Base URL, API type, and Model into progressive Connection Details.
+- Kept API Key separate and Keychain-only.
+- Added preset checks in `NativeSpeakerCoreChecks`.
+
+Issue found:
+
+- App startup could hang at `Preparing reader...` when `SecItemCopyMatching` blocked while reading Keychain on the main actor.
+- `NativeSpeakerAIValidation` could also hang when trying to read Keychain without an environment key.
+
+Fix:
+
+- App startup no longer synchronously reads Keychain before showing the main window.
+- Document-change status refreshes use an async path.
+- AIValidation reads `AI_PROVIDER_API_KEY` / `OPENAI_API_KEY` first, then gives Keychain lookup a short timeout and falls back to preview validation.
+
+Reusable lesson:
+
+- Do not put Keychain reads on the launch-critical main actor path.
+- CLI validation tools should never block forever on OS credential services. Prefer environment variables first and use timeouts for Keychain fallback.
+
+## Maintenance Practice
+
+For each meaningful round:
+
+1. Keep the diff small and reviewable.
+2. Run the fastest relevant automated checks.
+3. Update README and Dashboard when user-facing behavior changes.
+4. Add a maintenance note when a bug teaches a reusable lesson.
+5. Commit and tag successful milestones.
+6. Keep secrets out of logs, screenshots, docs, and app bundles.
+
+Future skill idea:
+
+- After the product stabilizes, extract this workflow into a Codex skill for local macOS SwiftUI product rounds: plan, implement, package, verify, document, tag, and record lessons.

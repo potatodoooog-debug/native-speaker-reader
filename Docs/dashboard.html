@@ -920,7 +920,7 @@
       <strong>Native Speaker Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R31 Provider Presets</div>
+    <div class="status">当前轮次：R32 macOS App Bundle</div>
   </header>
 
   <main>
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R31 Provider Presets</span>
-          <h1 id="pageTitle">把多模型接入变成可选路线</h1>
-          <p class="lead">Settings 现在先让用户选择 Provider preset，再按需展开高级连接字段；API Key 仍只进 Keychain。</p>
-          <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && env NSR_DEMO=1 swift run NativeSpeakerApp</div>
+          <span class="eyebrow">R32 macOS App Bundle</span>
+          <h1 id="pageTitle">像普通软件一样双击启动</h1>
+          <p class="lead">现在可以生成本机 `.app` bundle，用 Finder 或 `open` 启动；代码、验证和维护经验都留下记录。</p>
+          <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && Scripts/package-macos-app.sh && open "dist/Native Speaker Reader.app"</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>打开 Settings，先从 OpenAI、Custom、DeepSeek、Kimi、MiniMax、GLM 中选 preset。</span></li>
-            <li><strong>2</strong><span>需要代理或自定义模型时展开 Connection Details，继续手动改 Base URL / Model。</span></li>
-            <li><strong>3</strong><span>API Key 区域保持独立，空输入不删旧 key，Remove 才删除。</span></li>
+            <li><strong>1</strong><span>运行打包脚本生成 `dist/Native Speaker Reader.app`。</span></li>
+            <li><strong>2</strong><span>双击或用 `open` 启动，不再依赖 `swift run` 作为唯一入口。</span></li>
+            <li><strong>3</strong><span>API Key 不进入 app bundle，仍留在 Keychain。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R31 把 provider 配置从技术表单升级为 preset-first 的产品体验，同时修复 Keychain 慢响应导致启动停在 Preparing reader 的问题。</p>
+          <p>R32 把 App 从开发命令推进到本机 macOS `.app` 形态，并把每轮重要节点、问题和经验沉淀到维护日志。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>选择更像产品</h3>
-          <p>普通用户先选服务商，不必先理解 Base URL、接口形态和模型字符串。</p>
+          <h3>启动更自然</h3>
+          <p>生成标准 `.app` bundle 后，可以在 Finder 里双击打开。</p>
         </article>
         <article class="panel">
-          <h3>高级项可收起</h3>
-          <p>Custom、代理和模型细节仍然可编辑，但不会压在第一屏干扰普通配置。</p>
+          <h3>本机可安装</h3>
+          <p>脚本支持可选复制到 `~/Applications` 或创建桌面 launcher。</p>
         </article>
         <article class="panel">
-          <h3>启动更可靠</h3>
-          <p>Keychain 读取移出初始同步路径，密钥服务慢时也不阻塞主界面打开。</p>
+          <h3>经验可复用</h3>
+          <p>新增维护日志，记录 round、问题、修复和后续可封装成 skill 的经验。</p>
         </article>
       </div>
     </section>
@@ -988,7 +988,7 @@
       <div class="section-head">
         <div>
           <h2 id="screenshotsTitle">截图时间线</h2>
-          <p>后续每轮保留一张关键界面截图。R31 当前先复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
+          <p>后续每轮保留一张关键界面截图。R32 当前先复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
         </div>
       </div>
       <div class="screenshot-grid" id="screenshotGrid"></div>
@@ -1024,9 +1024,9 @@
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>启动 Demo App</h3>
-          <div class="command">env NSR_DEMO=1 swift run NativeSpeakerApp</div>
-          <p>无 API Key 时体验 Demo 文章和 Preview explanation。</p>
+          <h3>生成本机 App</h3>
+          <div class="command">Scripts/package-macos-app.sh</div>
+          <p>生成 `dist/Native Speaker Reader.app`，可双击启动。</p>
         </article>
         <article class="panel">
           <h3>跑自动检查</h3>
@@ -1062,7 +1062,7 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>Provider preset 落地后，下一步可以把解释质量和模型调试反馈做得更稳定。</p>
+          <p>桌面启动闭环落地后，下一步回到学习质量和 provider 诊断。</p>
         </div>
       </div>
       <div class="panel-grid">
@@ -1100,6 +1100,9 @@
           <p><strong>OpenAI-compatible</strong>：指提供 OpenAI 风格 HTTP API 的服务或本地代理。App 支持配置 Base URL、Model、Responses / Chat Completions。</p>
           <p><strong>API type</strong>：选择 provider 接收哪种 HTTP 接口格式。Responses 是 OpenAI 新接口；Chat Completions 是很多代理和第三方模型优先支持的对话消息接口。</p>
           <p><strong>Provider Preset</strong>：给 OpenAI、Custom、DeepSeek、Kimi、MiniMax、GLM 等准备的快捷配置。它只预填非敏感连接参数，不包含 API Key。</p>
+          <p><strong>App Bundle</strong>：macOS 的 `.app` 软件包，本轮用于本机双击启动。它不是正式公证分发包。</p>
+          <p><strong>Ad-hoc Signing</strong>：本机临时签名，方便当前 Mac 打开 app；给别人分发时仍需要 Developer ID 签名和 notarization。</p>
+          <p><strong>Maintenance Log</strong>：记录每轮关键问题、修复和经验的维护文档，和 Git tag / Dashboard 互补。</p>
           <p><strong>Shared Provider Config</strong>：非敏感 provider 配置保存到 Application Support JSON，让 App 和命令行验证 harness 读取同一份设置。</p>
           <p><strong>当前限制</strong>：自定义比例和窗口状态已可保存，但还没有支持多个命名 Custom 模板。Focus Mode 已提供接近全屏的 App 内体验，macOS 原生全屏仍可一起使用。</p>
         </div>
@@ -1548,18 +1551,29 @@
       {
         id: "R31",
         title: "Provider Presets",
-        date: "当前轮次",
+        date: "2026-06-13",
         status: "已落地",
         modules: ["AI", "Settings", "Provider", "UX", "Docs", "Verification"],
         purpose: "把多模型 provider 配置从技术表单变成 preset-first 的选择体验，同时避免 Keychain 慢响应阻塞 App 启动。",
         features: ["OpenAI / Custom / DeepSeek / Kimi / MiniMax / GLM 预设", "Preset 自动填 Base URL / API type / 示例模型", "Connection Details 渐进式展开", "Custom 保持空连接字段", "Provider preset 不包含 API Key", "Keychain 初始读取异步化"],
         files: ["AIProviderPreset.swift", "ReaderViewModel.swift", "SettingsSheet.swift", "NativeSpeakerCoreChecks/main.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/dashboard.html"],
         checks: ["swift build", "CoreChecks", "NativeSpeakerApp 启动截图检查"]
+      },
+      {
+        id: "R32",
+        title: "macOS App Bundle",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["Packaging", "macOS", "UX", "Docs", "Maintenance", "Verification"],
+        purpose: "让 App 可以作为本机 `.app` 双击启动，并建立每轮问题和经验的维护记录。",
+        features: ["release app bundle 打包脚本", "Info.plist 生成", "本机 app icon 生成", "ad-hoc codesign", "可选 ~/Applications 安装", "可选 Desktop launcher", "maintenance log"],
+        files: ["Scripts/package-macos-app.sh", ".gitignore", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "Docs/dashboard.html"],
+        checks: ["swift build -c release", "package script", "open app bundle", "CoreChecks", "SmokeTests", "AIValidation"]
       }
     ];
 
     const state = {
-      selectedRound: "R31",
+      selectedRound: "R32",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -1748,7 +1762,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R31" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R32" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>
