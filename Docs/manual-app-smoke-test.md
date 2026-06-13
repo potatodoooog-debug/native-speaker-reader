@@ -110,6 +110,10 @@ Expected purpose: verify History stays manageable as saved explanations grow.
 6. Click the trash button again, confirm deletion, and verify the row disappears.
 7. If more than ten history items exist, confirm only one page is shown at a time.
 8. Use the left/right page buttons and the Page menu to jump between pages.
+9. Confirm the document scope switch is labeled `Only This Document`.
+10. Confirm the switch shows a count like `1 here · 2 total`.
+11. Turn it on and confirm History only shows saved explanations from the current document.
+12. Turn it off and confirm History returns to the broader list.
 
 Pass criteria: users can delete unwanted history with confirmation, and long history lists remain navigable without crowding the Explain panel.
 

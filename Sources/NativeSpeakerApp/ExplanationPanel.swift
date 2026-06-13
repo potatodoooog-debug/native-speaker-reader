@@ -316,11 +316,31 @@ struct ExplanationPanel: View {
             .pickerStyle(.segmented)
 
             if viewModel.selectedDocument != nil {
-                Toggle("This Document", isOn: $showCurrentDocumentOnly)
-                    .font(.caption)
-                    .toggleStyle(.switch)
+                documentScopeToggle
             }
         }
+    }
+
+    private var documentScopeToggle: some View {
+        Toggle(isOn: $showCurrentDocumentOnly) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text("Only This Document")
+                        .font(.caption)
+                        .fontWeight(.medium)
+                    Text(documentScopeCountText)
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                }
+
+                Text(documentScopeDetailText)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+        }
+        .toggleStyle(.switch)
+        .help("Show only saved explanations from the current document.")
     }
 
     @ViewBuilder
@@ -376,11 +396,33 @@ struct ExplanationPanel: View {
     }
 
     private var filteredHistory: [LookupHistoryItem] {
-        viewModel.repository.history.filter { item in
-            let favoriteMatch = historyFilter == .all || item.isFavorite
-            let documentMatch = !showCurrentDocumentOnly || item.documentID == viewModel.selectedDocument?.id
-            return favoriteMatch && documentMatch
+        historyMatchingFilter.filter { item in
+            !showCurrentDocumentOnly || item.documentID == viewModel.selectedDocument?.id
         }
+    }
+
+    private var historyMatchingFilter: [LookupHistoryItem] {
+        viewModel.repository.history.filter { item in
+            historyFilter == .all || item.isFavorite
+        }
+    }
+
+    private var currentDocumentHistoryCount: Int {
+        guard let documentID = viewModel.selectedDocument?.id else {
+            return 0
+        }
+        return historyMatchingFilter.filter { $0.documentID == documentID }.count
+    }
+
+    private var documentScopeCountText: String {
+        "\(currentDocumentHistoryCount) here · \(historyMatchingFilter.count) total"
+    }
+
+    private var documentScopeDetailText: String {
+        if showCurrentDocumentOnly {
+            return "History is scoped to the current reader document."
+        }
+        return "Turn on to hide history from other documents."
     }
 
     private var pagedHistory: [LookupHistoryItem] {

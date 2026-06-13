@@ -920,7 +920,7 @@
       <strong>Native Speaker Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R33 Provider Identity & History Control</div>
+    <div class="status">当前轮次：R34 History Scope Polish</div>
   </header>
 
   <main>
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R33 Provider Identity & History Control</span>
-          <h1 id="pageTitle">服务商清楚，历史可控</h1>
-          <p class="lead">Settings 现在区分 Provider 和 Connection protocol，各 preset 会记住自己的非敏感配置；History 支持确认删除和分页跳转。</p>
+          <span class="eyebrow">R34 History Scope Polish</span>
+          <h1 id="pageTitle">当前文档过滤更好懂</h1>
+          <p class="lead">History 的文档范围开关现在写明 `Only This Document`，并显示当前文档命中数和总数，减少用户猜测。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && swift build && swift run NativeSpeakerCoreChecks</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>Explain 顶部显示 `Live · Kimi / Moonshot · model` 这类用户能理解的路径。</span></li>
-            <li><strong>2</strong><span>Custom、Kimi、DeepSeek 等 preset 各自记住 Base URL、API type 和 Model。</span></li>
-            <li><strong>3</strong><span>History 单条删除有确认保护，长列表可分页和跳页。</span></li>
+            <li><strong>1</strong><span>把 `This Document` 改成更明确的 `Only This Document`。</span></li>
+            <li><strong>2</strong><span>显示 `1 here · 2 total` 这类范围数量，打开前就知道筛选结果。</span></li>
+            <li><strong>3</strong><span>开关说明会随状态变化，强调它只是过滤 History。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R33 把 provider 配置从协议思维继续产品化，并补上 History 可控性，让长期使用更顺手。</p>
+          <p>R34 聚焦一个小但高频的控件：让 History 的当前文档范围过滤更可发现、更少误解。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>路径更好懂</h3>
-          <p>Explain 和 Settings 优先显示服务商名字，协议作为连接细节展示。</p>
+          <h3>标签更明确</h3>
+          <p>`Only This Document` 直接说明开关会把 History 限定到当前文档。</p>
         </article>
         <article class="panel">
-          <h3>切换不丢配置</h3>
-          <p>每个 provider preset 都保留自己的非敏感编辑，Custom 不再被切走后清空。</p>
+          <h3>结果可预期</h3>
+          <p>范围数量让用户知道当前文档有多少条、全局共有多少条。</p>
         </article>
         <article class="panel">
-          <h3>历史可整理</h3>
-          <p>History 支持确认删除、分页和页码跳转，记录变多后仍然可扫。</p>
+          <h3>不制造负担</h3>
+          <p>继续使用轻量 switch，不把右侧 Explain 面板做成复杂筛选表单。</p>
         </article>
       </div>
     </section>
@@ -988,7 +988,7 @@
       <div class="section-head">
         <div>
           <h2 id="screenshotsTitle">截图时间线</h2>
-          <p>后续每轮保留一张关键界面截图。R33 当前先复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
+          <p>后续每轮保留一张关键界面截图。R34 当前先复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
         </div>
       </div>
       <div class="screenshot-grid" id="screenshotGrid"></div>
@@ -1062,7 +1062,7 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>Provider 身份和 History 控制落地后，下一步回到解释质量和 provider 诊断。</p>
+          <p>History scope polish 落地后，下一步回到解释质量和 provider 诊断。</p>
         </div>
       </div>
       <div class="panel-grid">
@@ -1577,18 +1577,29 @@
       {
         id: "R33",
         title: "Provider Identity & History Control",
-        date: "当前轮次",
+        date: "2026-06-13",
         status: "已落地",
         modules: ["AI", "Settings", "Provider", "History", "UX", "Docs", "Verification"],
         purpose: "让 provider 展示更像服务商选择而不是协议表单，并让 History 可删除、可分页。",
         features: ["AI path 显示 Provider 名称", "Provider / Connection protocol 分离", "每个 provider preset 独立记忆配置", "selected preset id 非敏感持久化", "History 删除确认", "History 分页和页码跳转"],
         files: ["AIProviderPreset.swift", "AIProviderSettingsStore.swift", "ReaderViewModel.swift", "SettingsSheet.swift", "ExplanationPanel.swift", "ReadingRepository.swift", "NativeSpeakerCoreChecks/main.swift", "NativeSpeakerAIValidation/main.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "Docs/dashboard.html"],
         checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation", "package script"]
+      },
+      {
+        id: "R34",
+        title: "History Scope Polish",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["History", "UX", "Docs", "Verification"],
+        purpose: "让当前文档 History 过滤器的作用和结果更清楚。",
+        features: ["Only This Document 标签", "当前文档/总数反馈", "开关状态说明", "Manual smoke 更新", "Maintenance log 记录"],
+        files: ["ExplanationPanel.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "Docs/dashboard.html"],
+        checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation"]
       }
     ];
 
     const state = {
-      selectedRound: "R33",
+      selectedRound: "R34",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -1777,7 +1788,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R33" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R34" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>

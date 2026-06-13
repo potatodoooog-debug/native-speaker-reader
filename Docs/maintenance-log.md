@@ -6,6 +6,29 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R34 - History Scope Polish
+
+Date: 2026-06-13
+
+Tag: `r34-history-scope-polish`
+
+Purpose: make the current-document History filter self-explanatory instead of relying on a short technical label.
+
+Implemented:
+
+- Renamed the document scope switch from `This Document` to `Only This Document`.
+- Added scope counts such as `1 here · 2 total`.
+- Added a short helper line that changes when the scope filter is on or off.
+
+User value:
+
+- Users can tell that the switch filters History rather than deleting or changing data.
+- Users can see whether turning the switch on will reveal useful current-document history before they click.
+
+Reusable lesson:
+
+- Binary filters should name both the scope and the consequence. A tiny count can explain the state better than another paragraph of helper text.
+
 ## R33 - Provider Identity and History Control
 
 Date: 2026-06-13

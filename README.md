@@ -10,6 +10,7 @@ A personal English reading assistant for macOS first, with iOS-ready shared Swif
 - Send only the selection plus nearby context to OpenAI for Chinese explanations.
 - Store API keys in Keychain.
 - Save lookup history automatically and mark useful items as favorites.
+- Filter history by all entries, favorites, or only the current document with visible scope counts.
 - Switch between saved layout presets for reading-focused, balanced, review, split-screen, or custom workflows.
 - Switch into temporary Reader Focus or Explain Focus workspaces.
 
