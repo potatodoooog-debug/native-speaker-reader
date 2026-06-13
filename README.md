@@ -84,6 +84,8 @@ In normal mode, the empty reader screen also offers `Load Demo Article`. That lo
 
 When no API key is saved, the demo article uses preview explanations so the learning loop works without a network call.
 
+User-imported text, screenshots, and PDFs are treated differently from demo content. They require a live provider before Explain runs, so explanations are based on the real imported reading instead of a preview response. The Explain panel shows a gentle setup prompt with an `Open Settings` action when a live provider is needed.
+
 Settings allows saving and checking AI provider settings while the app is launched in demo mode. The API key is stored in Keychain. Non-secret provider settings such as Provider, Connection protocol, API type, Base URL, and Model are stored in a shared Application Support JSON file, with legacy UserDefaults settings migrated automatically. After a valid provider setup is saved, demo explanations can use the live provider path.
 
 Open Settings from the toolbar gear button or with `Command + ,` on macOS.

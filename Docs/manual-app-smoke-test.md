@@ -75,13 +75,15 @@ Fallback: if the app launches in normal mode or the Library is empty, click `Loa
 
 If the app is reopened with the demo article selected and no key is saved, the Explain panel should still show `Preview Mode`.
 
+If you import your own text, screenshot, or PDF while no key is saved, the Explain panel should not offer Preview for that imported document. It should show a gentle live-provider setup prompt with an `Open Settings` action.
+
 ## Normal App Path
 
 Expected purpose: verify the real local library path and live provider readiness.
 
 1. Launch normal mode.
 2. Open Settings from the toolbar gear button or with `Command + ,`.
-3. Confirm AI Status is either `Missing API Key` or `API Key Saved`.
+3. Confirm AI Status is either `Connect Live Explanations` or `API Key Saved`.
 4. Confirm Settings shows a `Current setup` summary with Provider, Protocol, API type, Model, and endpoint host.
 5. Confirm Provider Preset shows OpenAI, Custom, DeepSeek, Kimi / Moonshot, MiniMax, and GLM / Zhipu as selectable choices.
 6. Choose a preset and confirm the Current setup updates without asking for an API key.
@@ -98,6 +100,7 @@ Expected purpose: verify the real local library path and live provider readiness
 17. If the check fails, confirm Settings shows a short `Try this` list that points to the likely fix, such as API key/account, model name, Base URL, API type, provider availability, or network.
 18. If the check succeeds, confirm the summary changes to `Validated setup` and shows the checked Provider / Protocol / API type / Model.
 19. Confirm the Explain header shows a compact AI path such as `Live · Kimi / Moonshot · kimi-k2.6` or `Preview · Demo`.
+20. With no saved key and a real imported document selected, confirm the Explain panel shows `Connect Live Explanations` and an `Open Settings` action instead of implying Preview will explain the imported content.
 
 Pass criteria: Settings clearly shows the current provider path and never displays the API key outside the secure field.
 

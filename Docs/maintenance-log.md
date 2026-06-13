@@ -6,6 +6,32 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R39 - Gentle Live Requirement Guidance
+
+Date: 2026-06-13
+
+Tag: `r39-gentle-live-guidance`
+
+Purpose: make the Preview vs Live boundary visible before users try to explain their own imported reading.
+
+Implemented:
+
+- Demo/sample documents can still use Preview without an API key.
+- User-imported text, screenshots, and PDFs now require a live provider even when the app is launched in demo mode.
+- The Explain panel shows a gentle live-provider guidance block when a real imported document needs setup.
+- The guidance explains why live provider setup matters and includes an `Open Settings` action.
+- AI service wording now says `Connect Live Explanations` instead of a blunt missing-key message.
+
+User value:
+
+- Users understand the difference between trying the app with demo content and explaining their own real reading.
+- The app stays honest about Preview without making the setup feel like an error.
+- The next action is discoverable from the place where the user wants to explain.
+
+Reusable lesson:
+
+- Trust boundaries should appear before failure. When a product refuses to simulate a real result, explain the reason in user language and put the next action nearby.
+
 ## R38 - Import Feedback
 
 Date: 2026-06-13

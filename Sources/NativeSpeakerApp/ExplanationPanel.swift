@@ -3,6 +3,7 @@ import SwiftUI
 
 struct ExplanationPanel: View {
     @ObservedObject var viewModel: ReaderViewModel
+    var onOpenSettings: () -> Void = {}
     @State private var historyFilter: HistoryFilter = .all
     @State private var showCurrentDocumentOnly = false
     @State private var selectedHistoryItemID: UUID?
@@ -56,6 +57,7 @@ struct ExplanationPanel: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     aiStatusView
+                    liveRequirementGuidance
                     selectionCard
                     explainButton
                     inlineError
@@ -120,6 +122,38 @@ struct ExplanationPanel: View {
         }
     }
 
+    @ViewBuilder
+    private var liveRequirementGuidance: some View {
+        if viewModel.aiServiceStatus.mode == .missingKey {
+            VStack(alignment: .leading, spacing: 10) {
+                Label("Live provider needed for this reading", systemImage: "lock.open")
+                    .font(.headline)
+                Text("Demo articles can use Preview so you can try the app. For your own imported text, screenshots, and PDFs, the app uses your selected provider to keep explanations honest and tied to the real content.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Open Settings, choose a provider, save the API key in Keychain, then run Check Connection.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button {
+                    onOpenSettings()
+                } label: {
+                    Label("Open Settings", systemImage: "gearshape")
+                }
+                .buttonStyle(.bordered)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.background)
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .overlay {
+                RoundedRectangle(cornerRadius: 8)
+                    .stroke(.blue.opacity(0.32))
+            }
+        }
+    }
+
     private var selectionCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             if hasSelection {
@@ -155,19 +189,37 @@ struct ExplanationPanel: View {
 
     private var explainButton: some View {
         Button {
-            viewModel.explainSelection()
+            if needsLiveProviderSetup {
+                onOpenSettings()
+            } else {
+                viewModel.explainSelection()
+            }
         } label: {
             HStack {
                 if viewModel.isExplaining {
                     ProgressView()
                         .controlSize(.small)
                 }
-                Label(viewModel.isExplaining ? "Explaining..." : "Explain Selection", systemImage: "text.magnifyingglass")
+                Label(explainButtonTitle, systemImage: needsLiveProviderSetup ? "gearshape" : "text.magnifyingglass")
                     .frame(maxWidth: .infinity)
             }
         }
         .buttonStyle(.borderedProminent)
-        .disabled(!hasSelection || viewModel.isExplaining)
+        .disabled((!needsLiveProviderSetup && !hasSelection) || viewModel.isExplaining)
+    }
+
+    private var needsLiveProviderSetup: Bool {
+        viewModel.aiServiceStatus.mode == .missingKey
+    }
+
+    private var explainButtonTitle: String {
+        if viewModel.isExplaining {
+            return "Explaining..."
+        }
+        if needsLiveProviderSetup {
+            return "Open Settings to Explain"
+        }
+        return "Explain Selection"
     }
 
     @ViewBuilder

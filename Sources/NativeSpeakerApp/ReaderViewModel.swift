@@ -69,7 +69,7 @@ final class ReaderViewModel: ObservableObject {
         self.selectedProviderPresetID = initialPreset.id
         self.providerPresetMemory = presetMemory
         self.hasSavedAPIKey = false
-        self.aiServiceStatus = Self.makeAIServiceStatus(
+        self.aiServiceStatus = AIServiceStatus.make(
             isDemoMode: isDemoMode,
             isPreviewDocument: DemoHarness.isDemoDocument(initialDocument),
             apiKey: ""
@@ -438,7 +438,7 @@ final class ReaderViewModel: ObservableObject {
 
         let savedAPIKey = (try keychain.read(account: NativeSpeakerKeychainAccount.openAIAPIKey)) ?? ""
         hasSavedAPIKey = !savedAPIKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        aiServiceStatus = Self.makeAIServiceStatus(
+        aiServiceStatus = AIServiceStatus.make(
             isDemoMode: isDemoMode,
             isPreviewDocument: DemoHarness.isDemoDocument(selectedDocument),
             apiKey: savedAPIKey
@@ -467,7 +467,7 @@ final class ReaderViewModel: ObservableObject {
         }.value
 
         hasSavedAPIKey = !savedAPIKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        aiServiceStatus = Self.makeAIServiceStatus(
+        aiServiceStatus = AIServiceStatus.make(
             isDemoMode: isDemoMode,
             isPreviewDocument: DemoHarness.isDemoDocument(selectedDocument),
             apiKey: savedAPIKey
@@ -477,18 +477,6 @@ final class ReaderViewModel: ObservableObject {
         }
     }
 
-    private static func makeAIServiceStatus(isDemoMode: Bool, isPreviewDocument: Bool, apiKey: String) -> AIServiceStatus {
-        if !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return .liveReady
-        }
-        if isDemoMode {
-            return .demo
-        }
-        if isPreviewDocument {
-            return .preview
-        }
-        return apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? .missingKey : .liveReady
-    }
 }
 
 private enum ImportFlowError: LocalizedError {

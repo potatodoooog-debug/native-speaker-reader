@@ -153,7 +153,9 @@ struct ContentView: View {
                     }
                 )
 
-                ExplanationPanel(viewModel: viewModel)
+                ExplanationPanel(viewModel: viewModel) {
+                    showingSettings = true
+                }
                     .frame(width: widths.inspector)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
@@ -187,7 +189,9 @@ struct ContentView: View {
     }
 
     private var explainFocusWorkspace: some View {
-        ExplanationPanel(viewModel: viewModel)
+        ExplanationPanel(viewModel: viewModel) {
+            showingSettings = true
+        }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .transition(.opacity.combined(with: .move(edge: .trailing)))
     }

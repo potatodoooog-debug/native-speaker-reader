@@ -15,7 +15,7 @@ struct AIServiceStatus {
     static let demo = AIServiceStatus(
         mode: .demo,
         title: "Demo Mode",
-        detail: "Preview explanations without a saved API key.",
+        detail: "The sample article can use preview explanations while you try the reading flow.",
         systemImage: "play.circle",
         allowsLiveRequests: false
     )
@@ -23,7 +23,7 @@ struct AIServiceStatus {
     static let preview = AIServiceStatus(
         mode: .preview,
         title: "Preview Mode",
-        detail: "Sample article uses preview explanations without a saved API key.",
+        detail: "This sample article can be explained without connecting a provider.",
         systemImage: "sparkles",
         allowsLiveRequests: false
     )
@@ -38,11 +38,21 @@ struct AIServiceStatus {
 
     static let missingKey = AIServiceStatus(
         mode: .missingKey,
-        title: "Missing API Key",
-        detail: "Save provider settings and an API key to use live explanations.",
+        title: "Connect Live Explanations",
+        detail: "Your imported reading needs a live provider so explanations stay tied to the real text.",
         systemImage: "key.slash",
         allowsLiveRequests: false
     )
+
+    static func make(isDemoMode: Bool, isPreviewDocument: Bool, apiKey: String) -> AIServiceStatus {
+        if !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return .liveReady
+        }
+        if isPreviewDocument {
+            return isDemoMode ? .demo : .preview
+        }
+        return .missingKey
+    }
 }
 
 enum AIServiceMode {

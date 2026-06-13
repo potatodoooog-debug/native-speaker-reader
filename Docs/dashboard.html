@@ -920,7 +920,7 @@
       <strong>Native Speaker Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R38 Import Feedback</div>
+    <div class="status">当前轮次：R39 Gentle Live Guidance</div>
   </header>
 
   <main>
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R38 Import Feedback</span>
-          <h1 id="pageTitle">清理发生时看得见</h1>
-          <p class="lead">R38 把导入成功提示升级成结构化反馈：截图清理发生时，底部 toast 会显示移除了多少明显 UI 噪音，同时不打断阅读。</p>
+          <span class="eyebrow">R39 Gentle Live Guidance</span>
+          <h1 id="pageTitle">真实内容需要真实解释</h1>
+          <p class="lead">R39 把 Demo Preview 和真实导入内容的边界提前说明：示例文章可以预览体验，你自己的文本、截图和 PDF 会被温柔引导到 Live provider。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && swift build && swift run NativeSpeakerCoreChecks</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>新增 `ImportFeedback`，让导入成功、截图清理和普通状态使用同一套轻量反馈。</span></li>
-            <li><strong>2</strong><span>清理类 toast 显示 `Cleaned n UI noise lines` 和字数摘要，停留时间稍长。</span></li>
-            <li><strong>3</strong><span>状态反馈仍是底部非阻塞 toast，不引入弹窗或复杂技术面板。</span></li>
+            <li><strong>1</strong><span>Demo/sample 文章无 Key 时仍可用 Preview，方便第一次体验阅读链路。</span></li>
+            <li><strong>2</strong><span>真实导入内容无 Key 时显示 `Connect Live Explanations`，不再暗示 Preview 会解释真实文本。</span></li>
+            <li><strong>3</strong><span>Explain 面板提前给出说明和 `Open Settings` 动作，降低卡住感。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R38 让自动清理变得可见可信，但保持导入后马上阅读的顺滑节奏。</p>
+          <p>R39 让 Preview 和 Live 的边界更诚实、更早出现，同时保持语气温和。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>反馈更清楚</h3>
-          <p>导入完成后能看到标题、摘要、图标和字数，不再只有一行短文本。</p>
+          <h3>边界更清楚</h3>
+          <p>示例文章可以 Preview；你导入的真实内容会要求连接 Live provider。</p>
         </article>
         <article class="panel">
-          <h3>清理更可信</h3>
-          <p>如果截图清理发生，用户会看到移除了多少明显 UI 噪音。</p>
+          <h3>提示更温柔</h3>
+          <p>无 Key 时不是冷冰冰报错，而是解释为什么真实内容需要真实 provider。</p>
         </article>
         <article class="panel">
-          <h3>节奏不被打断</h3>
-          <p>反馈仍然是底部 toast，不需要确认，也不会挡住 Reader 的主要工作。</p>
+          <h3>下一步更近</h3>
+          <p>Explain 面板直接提供 Open Settings，用户不需要猜该去哪里配置。</p>
         </article>
       </div>
     </section>
@@ -988,7 +988,7 @@
       <div class="section-head">
         <div>
           <h2 id="screenshotsTitle">截图时间线</h2>
-          <p>后续每轮保留一张关键界面截图。R38 当前先复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
+          <p>后续每轮保留一张关键界面截图。R39 当前先复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
         </div>
       </div>
       <div class="screenshot-grid" id="screenshotGrid"></div>
@@ -1062,21 +1062,21 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>导入反馈落地后，下一步可以继续提升解释结果的可检查性和高级自定义能力。</p>
+          <p>Live 引导落地后，下一步可以进入显示层品牌改名，并继续评估 OCR 和解释质量。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>解释质量评分</h3>
-          <p>为模板输出增加轻量检查，判断是否缺少语气、误区或可复用表达。</p>
+          <h3>显示层改名</h3>
+          <p>先把窗口标题、`.app` 展示名、Dashboard 和 README 改为 MurMur Reader，内部标识暂时保持稳定。</p>
         </article>
         <article class="panel">
-          <h3>OCR 清理预览</h3>
-          <p>如果真实使用中需要更强控制，再加入清理前后对比和一键恢复。</p>
+          <h3>Screenshot Cleanup v2</h3>
+          <p>保守评估账号行、时间行、互动数字等规则，不让清理层变成难维护的规则堆。</p>
         </article>
         <article class="panel">
-          <h3>多 Custom 模板</h3>
-          <p>如果单槽 Custom 已稳定，再考虑命名和保存多个个人布局。</p>
+          <h3>解释质量检查</h3>
+          <p>为真实输出增加轻量自检，帮助发现解释缺少语气、场景或可复用表达的问题。</p>
         </article>
       </div>
     </section>
@@ -1108,6 +1108,7 @@
           <p><strong>Provider Diagnostics</strong>：把 live provider 失败归类为用户能处理的问题，例如 API Key、账号权限、模型名、Base URL、API type、网络或 provider 临时不可用。</p>
           <p><strong>Screenshot Text Cleanup</strong>：图片 OCR 后的本地清理层，针对社交截图去掉明显 UI 噪音，同时保守保留普通图片正文。</p>
           <p><strong>Import Feedback</strong>：导入后的底部非阻塞反馈，显示导入结果、清理摘要和字数信息。</p>
+          <p><strong>Live Requirement Guidance</strong>：真实导入内容无 Key 时在 Explain 面板提前说明为什么需要 Live provider，并提供 Open Settings 入口。Demo/sample 内容仍可用 Preview 体验。</p>
           <p><strong>App Bundle</strong>：macOS 的 `.app` 软件包，本轮用于本机双击启动。它不是正式公证分发包。</p>
           <p><strong>Ad-hoc Signing</strong>：本机临时签名，方便当前 Mac 打开 app；给别人分发时仍需要 Developer ID 签名和 notarization。</p>
           <p><strong>Maintenance Log</strong>：记录每轮关键问题、修复和经验的维护文档，和 Git tag / Dashboard 互补。</p>
@@ -1636,18 +1637,29 @@
       {
         id: "R38",
         title: "Import Feedback",
-        date: "当前轮次",
+        date: "2026-06-13",
         status: "已落地",
         modules: ["Import", "OCR", "UX", "SwiftUI", "Docs", "Verification"],
         purpose: "让截图清理结果可见，但不打断阅读流程。",
         features: ["ImportFeedback 结构化反馈", "底部 toast 标题和详情", "截图清理行数摘要", "清理反馈停留更久", "普通状态反馈复用", "Cleanup feedback summary checks"],
         files: ["ImportFeedback.swift", "ContentView.swift", "ReaderViewModel.swift", "ScreenshotTextCleaner.swift", "NativeSpeakerCoreChecks/main.swift", "README.md", "Docs/maintenance-log.md", "Docs/dashboard.html"],
         checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation"]
+      },
+      {
+        id: "R39",
+        title: "Gentle Live Guidance",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["AI", "Explain", "Settings", "UX", "Docs", "Verification"],
+        purpose: "让真实导入内容需要 Live provider 的边界更早、更温柔地出现。",
+        features: ["Demo/sample 可 Preview", "真实导入内容需要 Live", "Connect Live Explanations", "Explain 提前引导", "Open Settings action", "Demo mode imported docs boundary"],
+        files: ["AIServiceStatus.swift", "ReaderViewModel.swift", "ExplanationPanel.swift", "ContentView.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "Docs/dashboard.html"],
+        checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation", "package script"]
       }
     ];
 
     const state = {
-      selectedRound: "R38",
+      selectedRound: "R39",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -1836,7 +1848,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R38" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R39" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>
