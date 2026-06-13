@@ -920,7 +920,7 @@
       <strong>Native Speaker Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R28 AI Provider Settings</div>
+    <div class="status">当前轮次：R29 Provider Settings Clarity</div>
   </header>
 
   <main>
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R28 AI Provider Settings</span>
-          <h1 id="pageTitle">让 AI 接入不再只绑 OpenAI</h1>
-          <p class="lead">Settings 现在支持 OpenAI-compatible provider、Base URL、Model 和 API type；cc switch 只要提供兼容 HTTP endpoint，就可以配置进 App。</p>
+          <span class="eyebrow">R29 Provider Settings Clarity</span>
+          <h1 id="pageTitle">让 AI 连接路径看得懂</h1>
+          <p class="lead">Settings 现在把真实填写值、默认提示和已验证连接摘要分开显示；验证 harness 也会读取同一份 provider 配置。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && env NSR_DEMO=1 swift run NativeSpeakerApp</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>打开 Settings，选择 OpenAI 或 OpenAI-compatible。</span></li>
-            <li><strong>2</strong><span>填入 API type、Base URL、Model 和 Key，再点 Check Connection。</span></li>
-            <li><strong>3</strong><span>Connection OK 后选择 Demo 文本并 Explain，确认结果保存到 History。</span></li>
+            <li><strong>1</strong><span>打开 Settings，确认 Current setup 摘要是否符合预期。</span></li>
+            <li><strong>2</strong><span>点 Check Connection，成功后查看 Validated setup 的 Provider / API type / Model。</span></li>
+            <li><strong>3</strong><span>运行 AIValidation，确认命令行读取同一份 provider 配置。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R28 回应 cc switch 反馈：官方 OpenAI quota 不可用时，App 需要支持 OpenAI-compatible 供应商或本地代理。</p>
+          <p>R29 回应 Settings 易混淆和验证 harness 读旧配置的问题：让 UI 摘要、共享配置和命令行验证保持一致。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>Provider 可选</h3>
-          <p>Settings 新增 OpenAI / OpenAI-compatible 选择，非敏感配置保存到 UserDefaults。</p>
+          <h3>摘要更清楚</h3>
+          <p>Settings 顶部显示 Current setup，成功后显示 Validated setup，明确 Provider、API type、Model 和 endpoint host。</p>
         </article>
         <article class="panel">
-          <h3>Endpoint 可配</h3>
-          <p>支持 Responses 和 Chat Completions 两种 API type，可输入 Base URL 和 Model。</p>
+          <h3>提示不打架</h3>
+          <p>Base URL 和 Model 的 placeholder 改成输入动作；默认值只作为浅色 helper hint。</p>
         </article>
         <article class="panel">
-          <h3>Key 仍安全</h3>
-          <p>API Key 继续只进 Keychain；错误信息继续脱敏，不把 Key 写入日志或文档。</p>
+          <h3>验证同源</h3>
+          <p>非敏感 provider 配置迁移到共享 JSON，App 和 AIValidation 读取同一份设置；Key 仍只进 Keychain。</p>
         </article>
       </div>
     </section>
@@ -1062,13 +1062,13 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>窗口和截图复盘打稳后，下一步建议进入真实 API 体验和解释结果质量评审。</p>
+          <p>Provider 接入路径打稳后，下一步建议把多模型接入做成更易选的预设系统。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>真实 API 体验</h3>
-          <p>在 Settings 保存 Key 后跑一次 live explanation，把真实 OpenAI 输出质量纳入验收。</p>
+          <h3>Provider Presets</h3>
+          <p>为 DeepSeek、Kimi、MiniMax、GLM 等增加预设，自动填 Base URL、API type 和示例模型。</p>
         </article>
         <article class="panel">
           <h3>解释质量模板</h3>
@@ -1095,7 +1095,10 @@
           <p><strong>Window Memory</strong>：主窗口使用 macOS autosave 记住尺寸和位置；最小尺寸仍由 App 控制，避免界面被缩坏。</p>
           <p><strong>Live Check</strong>：Settings 的 Check Connection 会先保存当前输入框，再使用真实 OpenAI client 验证 Keychain 中的 Key。</p>
           <p><strong>Accessibility Label</strong>：给图标按钮补充系统可读名称，让辅助功能和自动验收更容易识别按钮用途。</p>
-          <p><strong>OpenAI-compatible</strong>：指提供 OpenAI 风格 HTTP API 的服务或本地代理。R28 支持配置 Base URL、Model、Responses / Chat Completions。</p>
+          <p><strong>OpenAI-compatible</strong>：指提供 OpenAI 风格 HTTP API 的服务或本地代理。App 支持配置 Base URL、Model、Responses / Chat Completions。</p>
+          <p><strong>API type</strong>：选择 provider 接收哪种 HTTP 接口格式。Responses 是 OpenAI 新接口；Chat Completions 是很多代理和第三方模型优先支持的对话消息接口。</p>
+          <p><strong>Provider Preset</strong>：未来给 DeepSeek、Kimi、MiniMax、GLM 等准备的快捷配置。它只预填非敏感连接参数，不包含 API Key。</p>
+          <p><strong>Shared Provider Config</strong>：非敏感 provider 配置保存到 Application Support JSON，让 App 和命令行验证 harness 读取同一份设置。</p>
           <p><strong>当前限制</strong>：自定义比例和窗口状态已可保存，但还没有支持多个命名 Custom 模板。Focus Mode 已提供接近全屏的 App 内体验，macOS 原生全屏仍可一起使用。</p>
         </div>
       </details>
@@ -1510,18 +1513,29 @@
       {
         id: "R28",
         title: "AI Provider Settings",
-        date: "当前轮次",
+        date: "2026-06-13",
         status: "已落地",
         modules: ["AI", "Settings", "Provider", "UX", "Docs"],
         purpose: "让 App 不再只绑定官方 OpenAI，可接入 OpenAI-compatible provider、cc switch 兼容代理或本地代理。",
         features: ["Provider 选择", "Responses / Chat Completions API type", "Base URL 和 Model 配置", "非敏感配置 UserDefaults 保存", "API Key 继续 Keychain", "AIValidation 支持 provider 配置"],
         files: ["AIClient.swift", "AIProviderSettingsStore.swift", "SettingsSheet.swift", "ReaderViewModel.swift", "NativeSpeakerAIValidation/main.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/dashboard.html"],
         checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation", "Dashboard 浏览器检查"]
+      },
+      {
+        id: "R29",
+        title: "Provider Settings Clarity",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["AI", "Settings", "Provider", "Harness", "Docs"],
+        purpose: "让 Settings 清楚区分真实值、默认提示和已验证连接，并修复 AIValidation 读不到 App provider 配置的问题。",
+        features: ["Current setup / Validated setup 摘要", "Base URL 和 Model placeholder 更清楚", "共享 provider JSON 配置", "旧 NativeSpeakerApp UserDefaults 自动迁移", "AIValidation 输出 provider 摘要", "AI_PROVIDER_API_KEY 环境变量支持"],
+        files: ["AIClient.swift", "AIProviderSettingsStore.swift", "SettingsSheet.swift", "NativeSpeakerAIValidation/main.swift", "NativeSpeakerCoreChecks/main.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/dashboard.html"],
+        checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation live passed"]
       }
     ];
 
     const state = {
-      selectedRound: "R28",
+      selectedRound: "R29",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -1710,7 +1724,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R28" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R29" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>

@@ -14,6 +14,9 @@ struct NativeSpeakerCoreChecks {
         try generatedTextParserExtractsFencedJSON()
         try generatedTextParserFallsBackToProse()
         try providerConfigurationBuildsEndpoints()
+        try providerSettingsStorePersistsSharedFile()
+        try providerSettingsStoreMigratesDefaultsToSharedFile()
+        try providerSettingsStoreMigratesLegacyAppDefaultsToSharedFile()
         try await openAIClientRedactsAPIKeysInErrorMessages()
         try await chatCompletionsClientParsesStructuredJSON()
         try await previewClientReturnsStructuredExplanation()
@@ -141,6 +144,90 @@ struct NativeSpeakerCoreChecks {
         )
         let chatURL = try chat.endpointURL()
         try check(chatURL.absoluteString == "https://proxy.example/v1/chat/completions", "Chat endpoint URL should not duplicate path.")
+    }
+
+    private static func providerSettingsStorePersistsSharedFile() throws {
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let fileURL = root.appending(path: "AIProviderConfiguration.json")
+        let defaultsSuiteName = "NativeSpeakerCoreChecks-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: defaultsSuiteName)!
+        defer {
+            defaults.removePersistentDomain(forName: defaultsSuiteName)
+        }
+
+        let store = AIProviderSettingsStore(defaults: defaults, fileURL: fileURL)
+        let configuration = AIProviderConfiguration(
+            providerKind: .openAICompatible,
+            endpointKind: .chatCompletions,
+            baseURL: "https://proxy.example/v1",
+            model: "custom-chat-model"
+        )
+
+        store.save(configuration)
+
+        try check(FileManager.default.fileExists(atPath: fileURL.path), "Provider settings file was not written.")
+        try check(store.load() == configuration, "Provider settings did not round-trip from the shared file.")
+    }
+
+    private static func providerSettingsStoreMigratesDefaultsToSharedFile() throws {
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let fileURL = root.appending(path: "AIProviderConfiguration.json")
+        let defaultsSuiteName = "NativeSpeakerCoreChecks-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: defaultsSuiteName)!
+        defer {
+            defaults.removePersistentDomain(forName: defaultsSuiteName)
+        }
+
+        let configuration = AIProviderConfiguration(
+            providerKind: .openAICompatible,
+            endpointKind: .responses,
+            baseURL: "https://legacy.example/v1",
+            model: "legacy-model"
+        )
+        let data = try JSONEncoder().encode(configuration)
+        defaults.set(data, forKey: AIProviderSettingsStore.defaultsKey)
+
+        let store = AIProviderSettingsStore(defaults: defaults, fileURL: fileURL)
+
+        try check(store.load() == configuration, "Provider settings did not migrate from UserDefaults.")
+        try check(FileManager.default.fileExists(atPath: fileURL.path), "Migrated provider settings were not written to the shared file.")
+    }
+
+    private static func providerSettingsStoreMigratesLegacyAppDefaultsToSharedFile() throws {
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let fileURL = root.appending(path: "AIProviderConfiguration.json")
+        let defaultsSuiteName = "NativeSpeakerCoreChecks-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: defaultsSuiteName)!
+        let legacySuiteName = "NativeSpeakerCoreChecks-Legacy-\(UUID().uuidString)"
+        let legacyDefaults = UserDefaults(suiteName: legacySuiteName)!
+        defer {
+            defaults.removePersistentDomain(forName: defaultsSuiteName)
+            legacyDefaults.removePersistentDomain(forName: legacySuiteName)
+        }
+
+        let configuration = AIProviderConfiguration(
+            providerKind: .openAICompatible,
+            endpointKind: .chatCompletions,
+            baseURL: "https://legacy-app.example/v1",
+            model: "legacy-app-model"
+        )
+        let data = try JSONEncoder().encode(configuration)
+        legacyDefaults.set(data, forKey: AIProviderSettingsStore.defaultsKey)
+
+        let store = AIProviderSettingsStore(
+            defaults: defaults,
+            fileURL: fileURL,
+            legacyDefaults: [legacyDefaults]
+        )
+
+        try check(store.load() == configuration, "Provider settings did not migrate from legacy app defaults.")
+        try check(FileManager.default.fileExists(atPath: fileURL.path), "Legacy app provider settings were not written to the shared file.")
     }
 
     private static func openAIClientRedactsAPIKeysInErrorMessages() async throws {

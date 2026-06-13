@@ -10,7 +10,7 @@ public enum AIClientError: Error, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .missingAPIKey:
-            "Please add an OpenAI API key in Settings."
+            "Please add a provider API key in Settings."
         case .invalidResponse:
             "The AI response could not be parsed."
         case .invalidConfiguration(let message):
@@ -102,6 +102,23 @@ public struct AIProviderConfiguration: Codable, Equatable, Sendable {
         }
 
         return copy
+    }
+
+    public var displaySummary: String {
+        let normalized = normalized
+        return "\(normalized.providerKind.title) · \(normalized.endpointKind.title) · \(normalized.model)"
+    }
+
+    public var redactedEndpointSummary: String {
+        let normalized = normalized
+        guard let url = try? normalized.endpointURL() else {
+            return "Endpoint not ready"
+        }
+
+        let scheme = url.scheme ?? "https"
+        let host = url.host ?? "unknown"
+        let port = url.port.map { ":\($0)" } ?? ""
+        return "\(scheme)://\(host)\(port)"
     }
 
     public func endpointURL() throws -> URL {

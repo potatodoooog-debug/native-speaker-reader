@@ -29,18 +29,22 @@ struct NativeSpeakerAIValidation {
         print("Validation store: \(store.rootDirectory.path)")
 
         guard let apiKey = try readAPIKey() else {
-            print("No OpenAI API key found in OPENAI_API_KEY or Keychain. Live validation skipped.")
-            print("Set an API key in the app Settings or export OPENAI_API_KEY to run the live check.")
+            print("No provider API key found in OPENAI_API_KEY, AI_PROVIDER_API_KEY, or Keychain. Live validation skipped.")
+            print("Set an API key in the app Settings or export AI_PROVIDER_API_KEY to run the live check.")
             let previewResult = try await PreviewAIClient().explain(request, apiKey: "")
             try persistValidationLookup(repository: repository, document: document, request: request, result: previewResult)
             print("Local validation passed with PreviewAIClient and repository history persistence.")
             return
         }
 
-        let configuration = readProviderConfiguration()
+        let configurationStore = AIProviderSettingsStore()
+        let configuration = readProviderConfiguration(from: configurationStore)
         let client = OpenAIResponsesClient(configuration: configuration)
 
-        print("API key detected. Running live \(configuration.endpointKind.title) validation with \(configuration.providerKind.title).")
+        print("Provider configuration: \(configurationStore.configurationFileURL.path)")
+        print("Resolved provider: \(configuration.displaySummary)")
+        print("Endpoint host: \(configuration.redactedEndpointSummary)")
+        print("API key detected. Running live validation.")
         let result = try await client.explain(request, apiKey: apiKey)
 
         try check(!result.chineseExplanation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, "Chinese explanation was empty.")
@@ -53,6 +57,11 @@ struct NativeSpeakerAIValidation {
     }
 
     private static func readAPIKey() throws -> String? {
+        if let value = ProcessInfo.processInfo.environment["AI_PROVIDER_API_KEY"]?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !value.isEmpty {
+            return value
+        }
+
         if let value = ProcessInfo.processInfo.environment["OPENAI_API_KEY"]?.trimmingCharacters(in: .whitespacesAndNewlines),
            !value.isEmpty {
             return value
@@ -63,8 +72,8 @@ struct NativeSpeakerAIValidation {
             .nilIfEmpty
     }
 
-    private static func readProviderConfiguration() -> AIProviderConfiguration {
-        let defaultsConfiguration = AIProviderSettingsStore().load()
+    private static func readProviderConfiguration(from store: AIProviderSettingsStore) -> AIProviderConfiguration {
+        let savedConfiguration = store.load()
         let environment = ProcessInfo.processInfo.environment
         let baseURL = environment["AI_PROVIDER_BASE_URL"]?.trimmingCharacters(in: .whitespacesAndNewlines)
         let model = environment["AI_PROVIDER_MODEL"]?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -73,10 +82,10 @@ struct NativeSpeakerAIValidation {
         let providerKind = AIProviderKind(rawValue: environment["AI_PROVIDER_KIND"]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "")
 
         return AIProviderConfiguration(
-            providerKind: providerKind ?? defaultsConfiguration.providerKind,
-            endpointKind: endpointKind ?? defaultsConfiguration.endpointKind,
-            baseURL: baseURL?.isEmpty == false ? baseURL! : defaultsConfiguration.baseURL,
-            model: model?.isEmpty == false ? model! : defaultsConfiguration.model
+            providerKind: providerKind ?? savedConfiguration.providerKind,
+            endpointKind: endpointKind ?? savedConfiguration.endpointKind,
+            baseURL: baseURL?.isEmpty == false ? baseURL! : savedConfiguration.baseURL,
+            model: model?.isEmpty == false ? model! : savedConfiguration.model
         ).normalized
     }
 

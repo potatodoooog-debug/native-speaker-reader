@@ -62,10 +62,13 @@ Expected purpose: verify the real local library path and live provider readiness
 1. Launch normal mode.
 2. Open Settings from the toolbar gear button or with `Command + ,`.
 3. Confirm AI Status is either `Missing API Key` or `API Key Saved`.
-4. Confirm Settings shows Provider, API type, Base URL, Model, and secure API Key fields.
-5. If provider credentials are available, configure them and save. The API key must stay in Keychain only.
-6. If an API key is saved, click `Check Connection`.
-7. Confirm Connection changes to either `Connection OK` or a clear error state.
+4. Confirm Settings shows a `Current setup` summary with Provider, API type, Model, and endpoint host.
+5. Confirm Settings shows Provider, API type, Base URL, Model, and secure API Key fields.
+6. Confirm Base URL and Model placeholders are not confused with real saved values. Defaults should appear only as secondary helper hints.
+7. If provider credentials are available, configure them and save. The API key must stay in Keychain only.
+8. If an API key is saved, click `Check Connection`.
+9. Confirm Connection changes to either `Connection OK` or a clear error state.
+10. If the check succeeds, confirm the summary changes to `Validated setup` and shows the checked Provider / API type / Model.
 
 Pass criteria: Settings clearly shows the current provider path and never displays the API key outside the secure field.
 
@@ -81,6 +84,7 @@ Expected purpose: verify custom provider setup such as a cc switch or local prox
 6. Paste the provider API key.
 7. Click `Check Connection`.
 8. Confirm Connection reports either `Connection OK` or a clear provider error.
+9. If successful, run `swift run NativeSpeakerAIValidation` and confirm it reports the same Provider / API type / Model summary without printing the API key.
 
 Pass criteria: a compatible HTTP endpoint can be configured without code changes, and secrets remain in Keychain.
 

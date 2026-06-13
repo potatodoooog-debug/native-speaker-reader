@@ -17,6 +17,11 @@ struct SettingsSheet: View {
                     Text(viewModel.aiConnectionCheckStatus.detail)
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    ProviderSummaryBlock(
+                        title: lastCheckedDate == nil ? "Current setup" : "Validated setup",
+                        configuration: normalizedConfiguration,
+                        checkedAt: lastCheckedDate
+                    )
                     Button {
                         viewModel.verifyAIConnection()
                     } label: {
@@ -42,37 +47,21 @@ struct SettingsSheet: View {
                         }
                     }
 
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Base URL")
-                            .font(.subheadline)
-                            .fontWeight(.semibold)
+                    ProviderEditorField(
+                        title: "Base URL",
+                        placeholder: "Enter provider base URL",
+                        text: $viewModel.providerConfigurationDraft.baseURL,
+                        helper: "The app adds /responses or /chat/completions based on API type when needed.",
+                        defaultHint: "OpenAI default: \(AIProviderConfiguration.defaultOpenAI.baseURL)"
+                    )
 
-                        TextField("https://api.openai.com/v1", text: $viewModel.providerConfigurationDraft.baseURL)
-                            .textFieldStyle(.roundedBorder)
-                            .controlSize(.large)
-                            .frame(maxWidth: .infinity)
-
-                        Text("Use the provider base URL, such as an OpenAI-compatible proxy ending in /v1. The app adds /responses or /chat/completions based on API type.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.vertical, 4)
-
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Model")
-                            .font(.subheadline)
-                            .fontWeight(.semibold)
-
-                        TextField("gpt-4.1-mini", text: $viewModel.providerConfigurationDraft.model)
-                            .textFieldStyle(.roundedBorder)
-                            .controlSize(.large)
-                            .frame(maxWidth: .infinity)
-
-                        Text("Use the exact model name supported by the selected provider.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.vertical, 4)
+                    ProviderEditorField(
+                        title: "Model",
+                        placeholder: "Enter exact model name",
+                        text: $viewModel.providerConfigurationDraft.model,
+                        helper: "This must match a model name supported by the selected provider.",
+                        defaultHint: "OpenAI default: \(AIProviderConfiguration.defaultOpenAI.model)"
+                    )
                 }
 
                 Section("API Key") {
@@ -124,7 +113,7 @@ struct SettingsSheet: View {
                 }
             }
         }
-        .frame(minWidth: 420, minHeight: 280)
+        .frame(minWidth: 520, minHeight: 620)
     }
 
     private var isCheckingConnection: Bool {
@@ -132,5 +121,108 @@ struct SettingsSheet: View {
             return true
         }
         return false
+    }
+
+    private var normalizedConfiguration: AIProviderConfiguration {
+        viewModel.providerConfigurationDraft.normalized
+    }
+
+    private var lastCheckedDate: Date? {
+        if case .passed(let date) = viewModel.aiConnectionCheckStatus {
+            return date
+        }
+        return nil
+    }
+}
+
+private struct ProviderSummaryBlock: View {
+    var title: String
+    var configuration: AIProviderConfiguration
+    var checkedAt: Date?
+
+    private var normalizedConfiguration: AIProviderConfiguration {
+        configuration.normalized
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: checkedAt == nil ? "point.3.connected.trianglepath.dotted" : "checkmark.seal.fill")
+                    .foregroundStyle(iconColor)
+                Text(title)
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                Spacer()
+                if let checkedAt {
+                    Text(checkedAt.formatted(date: .omitted, time: .shortened))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 6) {
+                SummaryRow(label: "Provider", value: normalizedConfiguration.providerKind.title)
+                SummaryRow(label: "API type", value: normalizedConfiguration.endpointKind.title)
+                SummaryRow(label: "Model", value: normalizedConfiguration.model.isEmpty ? "Not set" : normalizedConfiguration.model)
+                SummaryRow(label: "Endpoint host", value: normalizedConfiguration.redactedEndpointSummary)
+            }
+        }
+        .padding(12)
+        .background(.quaternary.opacity(0.55), in: RoundedRectangle(cornerRadius: 8))
+    }
+
+    private var iconColor: Color {
+        checkedAt == nil ? .secondary : .green
+    }
+}
+
+private struct SummaryRow: View {
+    var label: String
+    var value: String
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(label)
+                .foregroundStyle(.secondary)
+                .frame(width: 92, alignment: .leading)
+            Text(value)
+                .fontWeight(.medium)
+                .textSelection(.enabled)
+                .lineLimit(2)
+            Spacer(minLength: 0)
+        }
+        .font(.caption)
+    }
+}
+
+private struct ProviderEditorField: View {
+    var title: String
+    var placeholder: String
+    @Binding var text: String
+    var helper: String
+    var defaultHint: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(title)
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                Spacer()
+                Text(defaultHint)
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+            }
+
+            TextField(placeholder, text: $text)
+                .textFieldStyle(.roundedBorder)
+                .controlSize(.large)
+                .frame(maxWidth: .infinity)
+
+            Text(helper)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 4)
     }
 }

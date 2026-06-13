@@ -67,7 +67,7 @@ In normal mode, the empty reader screen also offers `Load Demo Article`. That lo
 
 When no API key is saved, the demo article uses preview explanations so the learning loop works without a network call.
 
-Settings allows saving and checking AI provider settings while the app is launched in demo mode. The API key is stored in Keychain. Non-secret provider settings such as Provider, API type, Base URL, and Model are stored in UserDefaults. After a valid provider setup is saved, demo explanations can use the live provider path.
+Settings allows saving and checking AI provider settings while the app is launched in demo mode. The API key is stored in Keychain. Non-secret provider settings such as Provider, API type, Base URL, and Model are stored in a shared Application Support JSON file, with legacy UserDefaults settings migrated automatically. After a valid provider setup is saved, demo explanations can use the live provider path.
 
 Open Settings from the toolbar gear button or with `Command + ,` on macOS.
 
@@ -83,6 +83,22 @@ The default provider is official OpenAI:
 For an OpenAI-compatible provider or local proxy, choose `OpenAI-compatible`, enter the provider's Base URL, choose either `Responses` or `Chat Completions`, enter the exact model name, then paste the provider API key. The app appends `/responses` or `/chat/completions` to Base URL when needed.
 
 This can work with tools such as cc switch only if they expose an HTTP OpenAI-compatible endpoint for other apps. A Codex-only route or account switcher is not enough by itself.
+
+`API type` means the HTTP request shape expected by the provider:
+
+- `Responses`: OpenAI's newer `/responses` interface. It is the preferred path for official OpenAI and future multimodal or tool-using workflows.
+- `Chat Completions`: the widely supported `/chat/completions` interface that sends a list of conversation messages. Many OpenAI-compatible proxies and third-party model providers support this first.
+
+For OpenAI-compatible proxies, start with `Chat Completions` unless the provider explicitly documents `Responses` support. The model field must match the provider's exact supported model name; a typo or unsupported model returns a provider error instead of silently falling back.
+
+Settings shows a safe current provider summary and, after `Check Connection` succeeds, a validated summary with Provider, API type, Model, and endpoint host. It does not show or log the API key.
+
+Future provider support should keep the same safe shape:
+
+- Presets for OpenAI, OpenAI-compatible custom, DeepSeek, Kimi/Moonshot, MiniMax, GLM/Zhipu, and later local providers such as Ollama.
+- Each preset should prefill Base URL, recommended API type, and example model names while still allowing manual edits.
+- Secrets stay in Keychain; provider presets never include API keys.
+- Provider-specific headers should be added only when a provider requires them.
 
 ## Layout Presets
 
@@ -116,7 +132,7 @@ Toolbar controls show an in-app hover hint. Hover over `Demo`, `Layout`, `Focus`
 
 ## AI Validation
 
-Run a live provider check without printing or storing the API key in logs. The command reads `OPENAI_API_KEY` first, then the app's Keychain entry. Provider settings are read from the app's saved settings, or can be overridden with `AI_PROVIDER_BASE_URL`, `AI_PROVIDER_MODEL`, `AI_PROVIDER_API_TYPE`, and `AI_PROVIDER_KIND`. If no key is found, it exits cleanly without making a network call:
+Run a live provider check without printing or storing the API key in logs. The command reads `AI_PROVIDER_API_KEY` or `OPENAI_API_KEY` first, then the app's Keychain entry. Provider settings are read from the shared app settings at `~/Library/Application Support/NativeSpeakerReader/AIProviderConfiguration.json`, or can be overridden with `AI_PROVIDER_BASE_URL`, `AI_PROVIDER_MODEL`, `AI_PROVIDER_API_TYPE`, and `AI_PROVIDER_KIND`. If no key is found, it exits cleanly without making a network call:
 
 ```sh
 swift run NativeSpeakerAIValidation
