@@ -920,7 +920,7 @@
       <strong>MurMur Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R56 Multiline PDF Leading Glyph Cleanup</div>
+    <div class="status">当前轮次：R57 Explain Panel Focus Polish</div>
   </header>
 
   <main>
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R56 Multiline PDF Leading Glyph Cleanup</span>
-          <h1 id="pageTitle">清掉多行选区里的 standalone `a`</h1>
-          <p class="lead">R56 修复同一真实 PDF 段落的多行选区：PDF text layer 会在 `“What do you do?”` 和 `“T’m a longshoreman.”` 之间带出孤立 `a`，现在会在保留上下文的同时清掉它。</p>
+          <span class="eyebrow">R57 Explain Panel Focus Polish</span>
+          <h1 id="pageTitle">让右栏先服务当前选区</h1>
+          <p class="lead">R57 在 live provider 已就绪时隐藏重复的 `API Key Saved` 大卡片，让 Explain 面板首屏从选区、解释按钮和当前解释开始。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && Scripts/verify-round.sh --no-ai-validation</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>真实 PDF text layer 已确认包含这一行 standalone `a`。</span></li>
-            <li><strong>2</strong><span>清理规则从选区开头扩展到多行行首，但仍只作用于高置信边界。</span></li>
-            <li><strong>3</strong><span>CoreChecks 和本地 PDF probe 都覆盖这段真实样本。</span></li>
+            <li><strong>1</strong><span>Live provider 状态继续显示在顶部 compact pill。</span></li>
+            <li><strong>2</strong><span>Demo、Preview、missing-key 状态卡仍保留必要引导。</span></li>
+            <li><strong>3</strong><span>保存提示改为说明当前解释已显示并保存到 History。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R56 专门处理跨行 PDF selection 中夹在句子之间的 standalone `a` artifact，不扩张成通用 OCR 纠错。</p>
+          <p>R57 是一个小范围右栏层级 polish：减少 live-ready 状态噪音，让当前学习任务更靠前。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>真实来源</h3>
-          <p>抽取整页 text layer 后确认：`a` 不是普通空格生成，而是 PDFKit 可见文本层里已有的孤立 artifact。</p>
+          <h3>更少状态噪音</h3>
+          <p>已保存 API key 时，不再用大卡片重复说明 provider 已就绪。</p>
         </article>
         <article class="panel">
-          <h3>多行选区</h3>
-          <p>当选中 `“What do you do?”` 到 `“I mean really too.”`，中间的 standalone `a` 会被移除。</p>
+          <h3>当前任务优先</h3>
+          <p>右栏滚动内容优先呈现选区、Explain 按钮、解释结果和 History。</p>
         </article>
         <article class="panel">
-          <h3>仍然保守</h3>
-          <p>只有下一行是 `It`、`I'm/I’m`、`I said` 这类 PDF 第一人称 artifact 结果时才删除。</p>
+          <h3>引导仍在</h3>
+          <p>缺 key、Demo、Preview 这些需要解释的状态继续保留可见说明。</p>
         </article>
       </div>
     </section>
@@ -988,7 +988,7 @@
       <div class="section-head">
         <div>
           <h2 id="screenshotsTitle">截图时间线</h2>
-          <p>后续每轮保留一张关键界面截图。R56 是真实 PDF 多行选区 hotfix，当前继续复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
+          <p>后续每轮保留一张关键界面截图。R57 是 Explain 面板层级 polish，当前继续复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
         </div>
       </div>
       <div class="screenshot-grid" id="screenshotGrid"></div>
@@ -1062,13 +1062,13 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>R56 已修复多行选区里的 standalone `a`；下一步建议重测同一段四句选区，并继续观察是否还有新的真实 PDF artifact。</p>
+          <p>R57 已减少 live-ready 右栏状态噪音；下一步建议在 App 里确认选区、Explain、保存提示和 History 的视觉顺序。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>真实 PDF 回归</h3>
-          <p>用同一段 PDF 重测 `“What do you do?”` 到 `“I mean really too.”`，确认 Selected、Explain 和 History 不再夹入 standalone `a`。</p>
+          <h3>Explain 面板手测</h3>
+          <p>保存 live provider 后选择文本，确认右栏首屏从 selection card 开始，顶部 pill 仍显示 provider。</p>
         </article>
         <article class="panel">
           <h3>Reader/Explain polish</h3>
@@ -1111,6 +1111,7 @@
           <p><strong>Curly Apostrophe Leading Glyph Hotfix</strong>：R54 让 `T’m -> I’m` 和孤立 `a` 清理识别 curly punctuation，只作用于 PDF selection path。</p>
           <p><strong>Visual Evidence Verification Note</strong>：R55 记录截图误判经验，并要求文字清理类问题转成精确 raw string regression。</p>
           <p><strong>Multiline PDF Leading Glyph Cleanup</strong>：R56 删除多行 PDF 选区内部的 standalone `a` artifact，同时保留周围对话行。</p>
+          <p><strong>Explain Panel Focus Polish</strong>：R57 在 live-ready 模式隐藏重复 provider 大卡片，让右栏优先呈现选区和解释任务。</p>
           <p><strong>PDF Selection Context Alignment</strong>：R51 先用原始 PDFKit 选区定位上下文，再清理选区和上下文，避免 Explain 使用错误段落。</p>
           <p><strong>NativeSpeakerPDFRegression</strong>：R53 新增的可选本地真实 PDF 探针，检查 artifact 计数、上下文对齐、负例和 size guard，不打印 PDF 正文。</p>
           <p><strong>Selection Size Guard</strong>：R48 新增的选区大小保护。误触全选或超大选择会被拦截，不进入 Explain prompt、Selection 卡片或 History。</p>
@@ -1852,18 +1853,29 @@
       {
         id: "R56",
         title: "Multiline PDF Leading Glyph Cleanup",
-        date: "当前轮次",
+        date: "2026-06-14",
         status: "已落地",
         modules: ["Reader", "PDF", "Text Cleanup", "History", "Docs", "Verification"],
         purpose: "修复多行 PDF 选区中夹在对话句之间的 standalone `a` artifact。",
         features: ["multiline standalone a cleanup", "line-level PDF artifact boundary", "longshoreman real sample", "NativeSpeakerPDFRegression sample match", "ordinary a safeguard", "PDF selection only"],
         files: ["PDFSelectionTextCleaner.swift", "NativeSpeakerCoreChecks/main.swift", "NativeSpeakerPDFRegression/main.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
         checks: ["CoreChecks", "NativeSpeakerPDFRegression", "verify-round --package --no-ai-validation"]
+      },
+      {
+        id: "R57",
+        title: "Explain Panel Focus Polish",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["Explain", "Reader", "History", "UI", "Docs", "Verification"],
+        purpose: "让 live-ready Explain 面板减少 provider 状态噪音，优先呈现当前选区和解释任务。",
+        features: ["hide live-ready provider card", "compact provider pill retained", "missing-key guidance retained", "saved notice copy polish", "selection-first panel flow", "manual smoke update"],
+        files: ["ExplanationPanel.swift", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
+        checks: ["swift build", "CoreChecks", "verify-round --package --no-ai-validation"]
       }
     ];
 
     const state = {
-      selectedRound: "R56",
+      selectedRound: "R57",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -2052,7 +2064,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R56" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R57" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>

@@ -6,6 +6,41 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R57 - Explain Panel Focus Polish
+
+Date: 2026-06-14
+
+Tag: `r57-explain-panel-focus-polish`
+
+Purpose: reduce Explain panel status clutter after the R56 PDF cleanup was manually confirmed, so the current selection and explain action become the first visual task.
+
+Implemented:
+
+- Hid the large `API Key Saved` card when live provider setup is already ready; the compact top pill still shows the live provider path.
+- Kept Demo, Preview, and missing-key guidance visible because those states need user orientation or action.
+- Updated the saved-history notice so it says the current explanation is shown below and saved in History, instead of implying the user must look below for the selected history item.
+- Updated manual smoke guidance, Dashboard, maintenance log, and state handoff.
+
+User value:
+
+- In normal live reading, the right panel starts with the selected passage instead of a redundant provider status card.
+- The primary workflow is clearer: confirm selection, explain it, read the explanation, then review History.
+- Saved-state feedback is less ambiguous after an explanation completes.
+
+Verification:
+
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `Scripts/verify-round.sh --package --no-ai-validation`
+
+Loop note:
+
+- No new loop rule was added. This is ordinary product polish, not a recurring process failure or verification gap.
+
+Manual confirmation:
+
+- The user confirmed the R56 multi-line PDF selection cleanup no longer shows the standalone `a`.
+
 ## R56 - Multiline PDF Leading Glyph Cleanup
 
 Date: 2026-06-14

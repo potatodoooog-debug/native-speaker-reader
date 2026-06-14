@@ -4,10 +4,10 @@ Last updated: 2026-06-14
 
 ## Current Snapshot
 
-- Latest round: R56 Multiline PDF Leading Glyph Cleanup.
-- Latest tag target: `r56-multiline-pdf-leading-glyph-cleanup`.
-- Previous process round: R55 Visual Evidence Verification Note.
-- Previous process tag: `r55-visual-evidence-verification-note`.
+- Latest round: R57 Explain Panel Focus Polish.
+- Latest tag target: `r57-explain-panel-focus-polish`.
+- Previous product fix round: R56 Multiline PDF Leading Glyph Cleanup.
+- Previous product fix tag: `r56-multiline-pdf-leading-glyph-cleanup`.
 - App display name: `MurMur Reader`.
 - Internal package/product, bundle id, Keychain service, UserDefaults keys, and Application Support directory still use `NativeSpeakerReader`.
 - Current double-click app path: `/Users/elriclee/Documents/native-speaker-reader/dist/MurMur Reader.app`.
@@ -75,6 +75,7 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 - Oversized selections are blocked before they enter Selection, Explain prompts, or History.
 - Demo/sample content can use Preview explanations without an API key.
 - User-imported text, screenshots, and PDFs require a live provider before Explain.
+- In live-ready mode, the Explain panel uses the compact top pill for provider status and keeps the main panel focused on selection, action, explanation, and History.
 - API keys must stay in Keychain or local environment variables. Do not write them into code, docs, screenshots, or logs.
 - The project loop is the default development rhythm, not a rigid rule. Use the Exception Protocol when evidence falls outside the expected checklist.
 - Visual evidence is not enough when a bug depends on one character, quote mark, apostrophe style, or stray line. Convert the observed UI text into an exact string regression before calling the fix verified.
@@ -82,7 +83,16 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 
 ## Next Candidate Tasks
 
-1. Real PDF regression pass in the app.
+1. Explain panel focus pass in the app.
+
+Use the same real PDF sample or any imported text and verify:
+
+- With a live provider saved, the right panel starts with the selection card rather than a large `API Key Saved` card.
+- The compact top pill still shows the live provider path.
+- After explaining a selection, the saved notice says the current explanation is shown below and saved in History.
+- History still shows the new item and can open details, favorite, and delete.
+
+2. Real PDF regression spot-check.
 
 Use the same real PDF sample in the app and verify:
 
@@ -97,11 +107,11 @@ Use the same real PDF sample in the app and verify:
 - The explanation context stays near the selected paragraph, not the start of the PDF.
 - Accidental `Command + A` or very large selection shows `Selection Too Large`.
 
-2. Reader / Explain polish.
+3. Reader / Explain polish.
 
-If PDF behavior stays stable, inspect the actual selection-to-explanation loop for hierarchy, feedback, button state, and History flow.
+Continue with History scanning, current item state, and button feedback if the R57 focus change feels better.
 
-3. Settings information hierarchy polish.
+4. Settings information hierarchy polish.
 
 Keep Settings preset-first and user-facing. Avoid turning it into a technical provider form.
 

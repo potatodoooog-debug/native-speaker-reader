@@ -161,7 +161,7 @@ Expected purpose: verify demo mode does not hide the API key preparation path.
 6. Confirm Connection reports either `Connection OK` or a clear error.
 7. Save and close Settings.
 8. Select a sentence in the Demo article and click `Explain Selection`.
-9. Confirm the Explain panel shows `API Key Saved` before the request and saves the returned explanation to History.
+9. Confirm the Explain header shows the compact live provider pill, the scroll content starts with the selection card, and the returned explanation saves to History.
 
 Pass criteria: API key setup is discoverable in demo mode, the key is never shown as plain text, and a saved valid key enables live Explain from the Demo article.
 
@@ -206,10 +206,12 @@ Pass criteria: OCR produces readable text, screenshot cleanup does not remove th
 7. Select text and explain it.
 8. Confirm the result saves to History.
 9. Confirm the Reader header shows `PDF selection ready` and the Explain selection card shows `PDF Selection Ready`.
-10. If selecting quoted text that starts with `I`, confirm obvious PDF text-layer artifacts such as `Tt wasn't`, `T'm` / `T’m`, `T said`, `IT mean`, or a standalone `a` line before a quoted first-person line such as `“T’m...` are cleaned in Selected text and History, including multi-line selections.
-11. Confirm the explanation stays about the selected passage and nearby paragraph, not the beginning of the PDF.
-12. Press `Command + A` or otherwise try a very large accidental selection in a long PDF or imported long text. Confirm the Explain panel shows `Selection Too Large` and the Selection card does not fill with the whole document.
-13. Scroll to a later PDF page, quit the app, reopen it, and confirm the same PDF and page are restored.
+10. With a live provider saved, confirm the Explain panel uses the compact top pill for provider status and starts the scroll content with the selection card, not a large `API Key Saved` card.
+11. After explaining, confirm the saved notice says the current explanation is shown below and saved in History.
+12. If selecting quoted text that starts with `I`, confirm obvious PDF text-layer artifacts such as `Tt wasn't`, `T'm` / `T’m`, `T said`, `IT mean`, or a standalone `a` line before a quoted first-person line such as `“T’m...` are cleaned in Selected text and History, including multi-line selections.
+13. Confirm the explanation stays about the selected passage and nearby paragraph, not the beginning of the PDF.
+14. Press `Command + A` or otherwise try a very large accidental selection in a long PDF or imported long text. Confirm the Explain panel shows `Selection Too Large` and the Selection card does not fill with the whole document.
+15. Scroll to a later PDF page, quit the app, reopen it, and confirm the same PDF and page are restored.
 
 Pass criteria: PDF import, extraction-path feedback, text extraction, selection-ready feedback, conservative PDF selection cleanup with correct nearby context, oversized-selection guard, explanation, history persistence, and page-level reading memory work.
 

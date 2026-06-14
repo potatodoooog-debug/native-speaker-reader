@@ -56,7 +56,7 @@ struct ExplanationPanel: View {
             Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    aiStatusView
+                    aiStatusCard
                     liveRequirementGuidance
                     selectionCard
                     explainButton
@@ -120,6 +120,17 @@ struct ExplanationPanel: View {
             RoundedRectangle(cornerRadius: 8)
                 .stroke(.quaternary)
         }
+    }
+
+    @ViewBuilder
+    private var aiStatusCard: some View {
+        if shouldShowAIStatusCard {
+            aiStatusView
+        }
+    }
+
+    private var shouldShowAIStatusCard: Bool {
+        viewModel.aiServiceStatus.mode != .live
     }
 
     @ViewBuilder
@@ -293,7 +304,7 @@ struct ExplanationPanel: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Saved to History")
                         .font(.headline)
-                    Text("\(latestSavedLookup.createdAt.formatted(date: .abbreviated, time: .shortened)) · History item selected below.")
+                    Text("\(latestSavedLookup.createdAt.formatted(date: .abbreviated, time: .shortened)) · Current explanation shown below and saved in History.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
