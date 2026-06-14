@@ -6,6 +6,39 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R54 - Curly Apostrophe Leading Glyph PDF Hotfix
+
+Date: 2026-06-14
+
+Tag: `r54-curly-apostrophe-leading-glyph-hotfix`
+
+Purpose: repair the manual app sample where PDF selection output remained `a` followed by `“T’m a longshoreman.”`.
+
+Implemented:
+
+- Extended the existing `T'm -> I'm` PDF cleanup rule to also preserve curly apostrophes: `T’m -> I’m`.
+- Extended the stray leading `a` PDF cleanup rule to recognize curly quotes and curly apostrophes after the selection has been cleaned.
+- Added a CoreChecks regression for the exact manual sample shape: `a` followed by `“T’m a longshoreman.”`.
+- Kept the rule scoped to the PDF selection cleanup path and to the high-confidence first-person line boundary.
+- Updated README, manual smoke test, Dashboard, maintenance log, and state handoff.
+
+User value:
+
+- Selected text and History no longer show the stray `a` line or `T’m` artifact for the manually tested PDF passage.
+- The Explain panel receives cleaner selected text without broad spelling correction.
+- The existing negative case for ordinary leading `a` lines remains protected.
+
+Verification:
+
+- `swift run NativeSpeakerCoreChecks`
+- `swift run NativeSpeakerPDFRegression`
+- `Scripts/verify-round.sh --no-ai-validation`
+
+Reusable lesson:
+
+- PDF text-layer cleanup must account for curly punctuation from real selection output, but only at the same narrow source boundary.
+- Screenshot review is useful for spotting UI symptoms, but small glyphs need an exact string regression before calling a PDF cleanup fixed.
+
 ## R53 - Local PDF Regression Probe
 
 Date: 2026-06-14

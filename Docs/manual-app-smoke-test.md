@@ -206,7 +206,7 @@ Pass criteria: OCR produces readable text, screenshot cleanup does not remove th
 7. Select text and explain it.
 8. Confirm the result saves to History.
 9. Confirm the Reader header shows `PDF selection ready` and the Explain selection card shows `PDF Selection Ready`.
-10. If selecting quoted text that starts with `I`, confirm obvious PDF text-layer artifacts such as `Tt wasn't`, `T'm`, `T said`, `IT mean`, or a stray leading `a` before a quoted first-person line are cleaned in Selected text and History.
+10. If selecting quoted text that starts with `I`, confirm obvious PDF text-layer artifacts such as `Tt wasn't`, `T'm` / `T’m`, `T said`, `IT mean`, or a stray leading `a` before a quoted first-person line such as `“T’m...` are cleaned in Selected text and History.
 11. Confirm the explanation stays about the selected passage and nearby paragraph, not the beginning of the PDF.
 12. Press `Command + A` or otherwise try a very large accidental selection in a long PDF or imported long text. Confirm the Explain panel shows `Selection Too Large` and the Selection card does not fill with the whole document.
 13. Scroll to a later PDF page, quit the app, reopen it, and confirm the same PDF and page are restored.

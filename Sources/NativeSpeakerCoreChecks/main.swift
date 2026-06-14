@@ -319,6 +319,10 @@ struct NativeSpeakerCoreChecks {
             "PDF selection cleaner should repair quoted T'm to I'm."
         )
         try check(
+            cleaner.clean("“T’m a longshoreman.”") == "“I’m a longshoreman.”",
+            "PDF selection cleaner should repair curly quoted T’m to I’m."
+        )
+        try check(
             cleaner.clean(#""IT mean really too.""#) == #""I mean really too.""#,
             "PDF selection cleaner should repair quoted IT before lowercase words to I."
         )
@@ -332,6 +336,13 @@ struct NativeSpeakerCoreChecks {
             "T'm a longshoreman."
             """) == #""I'm a longshoreman.""#,
             "PDF selection cleaner should remove stray leading glyph before a quoted first-person artifact."
+        )
+        try check(
+            cleaner.clean("""
+            a
+            “T’m a longshoreman.”
+            """) == "“I’m a longshoreman.”",
+            "PDF selection cleaner should repair the manual sample with a stray leading glyph before curly quoted T’m."
         )
         try check(
             cleaner.clean("No, Tt wasn't his fault.") == "No, Tt wasn't his fault.",

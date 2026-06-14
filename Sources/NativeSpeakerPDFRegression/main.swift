@@ -53,6 +53,13 @@ struct NativeSpeakerPDFRegression {
         let ordinaryALine = ordinaryLeadingA[0].snippet.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanedOrdinaryA = PDFSelectionTextCleaner().clean(ordinaryALine)
         try check(cleanedOrdinaryA == ordinaryALine, "Ordinary leading a negative case was rewritten.")
+        try check(
+            PDFSelectionTextCleaner().clean("""
+            a
+            “T’m a longshoreman.”
+            """) == "“I’m a longshoreman.”",
+            "Manual curly-apostrophe leading glyph sample was not cleaned."
+        )
 
         let guardResult = SelectionSizeGuard().result(characterCount: documentText.count)
         try check(guardResult.isTooLarge, "Full PDF text should trigger Selection Too Large guard.")

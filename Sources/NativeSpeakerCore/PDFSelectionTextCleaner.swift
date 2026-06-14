@@ -6,14 +6,14 @@ public struct PDFSelectionTextCleaner: Sendable {
     public func clean(_ text: String) -> String {
         var cleaned = text
         cleaned = replace(cleaned, pattern: #"(^|[\n\r"“])Tt(?=\b)"#, with: "$1It")
-        cleaned = replace(cleaned, pattern: #"(^|[\n\r"“])T'm(?=\b)"#, with: "$1I'm")
+        cleaned = replace(cleaned, pattern: #"(^|[\n\r"“”])T(['’])m(?=\b)"#, with: "$1I$2m")
         cleaned = replace(cleaned, pattern: #"(^|[\n\r"“])T(?=\s+said\b)"#, with: "$1I")
         cleaned = replace(
             cleaned,
             pattern: #"(^|[\n\r"“])IT(?=\s+(?:mean|guess|think|thought|should|would|could|can|cannot|don't|didn't|was|am|just|had|have|want|wanted|need|needed|know|knew)\b)"#,
             with: "$1I"
         )
-        cleaned = replace(cleaned, pattern: #"^[ \t]*a[ \t]*(?:\r\n|\n|\r)(?=["“]I(?:t\b|'m\b|\s+said\b))"#, with: "")
+        cleaned = replace(cleaned, pattern: #"^[ \t]*a[ \t]*(?:\r\n|\n|\r)(?=["“”]I(?:t\b|['’]m\b|\s+said\b))"#, with: "")
         return cleaned
     }
 

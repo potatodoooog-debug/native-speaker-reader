@@ -920,7 +920,7 @@
       <strong>MurMur Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R53 Local PDF Regression Probe</div>
+    <div class="status">当前轮次：R54 Curly Apostrophe Leading Glyph PDF Hotfix</div>
   </header>
 
   <main>
@@ -929,7 +929,7 @@
       <div class="metric"><span>Demo</span><strong>可体验</strong></div>
       <div class="metric"><span>Build</span><strong>通过</strong></div>
       <div class="metric"><span>Checks</span><strong>通过</strong></div>
-      <div class="metric"><span>PDF Probe</span><strong>已通过</strong></div>
+      <div class="metric"><span>PDF Cleanup</span><strong>热修完成</strong></div>
       <div class="metric"><span>GitHub</span><strong>已推送</strong></div>
     </section>
 
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R53 Local PDF Regression Probe</span>
-          <h1 id="pageTitle">把真实 PDF 回归变成可重复探针</h1>
-          <p class="lead">R53 新增 `NativeSpeakerPDFRegression`，用本机已导入 PDF 检查 text-layer artifact、上下文对齐和超大选区保护，同时不把用户 PDF 样本提交进仓库。</p>
+          <span class="eyebrow">R54 Curly Apostrophe Leading Glyph PDF Hotfix</span>
+          <h1 id="pageTitle">清掉 `a` + `T’m` 的真实选区残留</h1>
+          <p class="lead">R54 修复手测截图里仍残留的 `a` 行和 `T’m` artifact：当 PDF 选区是孤立 `a` 后接 `“T’m...` 时，Selected、Explain 和 History 只保留清理后的英文句子。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && Scripts/verify-round.sh --no-ai-validation</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>探针只输出计数和 pass/fail，不打印书籍正文。</span></li>
-            <li><strong>2</strong><span>验证 `T said`、`IT mean`、普通 leading `a` 和 size guard。</span></li>
-            <li><strong>3</strong><span>因为依赖本机 PDF，它是可选本地 probe，不进默认 round harness。</span></li>
+            <li><strong>1</strong><span>`a` + `“T’m a longshoreman.”` 会清理成 `“I’m a longshoreman.”`。</span></li>
+            <li><strong>2</strong><span>继续保留普通 leading `a` 负例，不做通用 OCR 纠错。</span></li>
+            <li><strong>3</strong><span>CoreChecks 和本地真实 PDF probe 都覆盖这条边界。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R53 把真实 PDF 样本的一部分回归检查自动化，同时保留鼠标选区和 Command+A 为手动 App gate。</p>
+          <p>R54 专门修复手测截图中的剩余 PDF selection artifact，不扩张成通用拼写或 OCR 纠错。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>本地真实样本</h3>
-          <p>默认读取 Application Support 里的已导入 PDF，也可传入指定 PDF 路径。</p>
+          <h3>curly quote</h3>
+          <p>孤立 `a` 后接 `“T’m...` 这类真实 PDF artifact 会先修成 `“I’m...`，再移除多余 `a`。</p>
         </article>
         <article class="panel">
-          <h3>安全输出</h3>
-          <p>只输出页数、字符数、artifact 计数和 manual gate 提醒，不输出 PDF 正文。</p>
+          <h3>curly apostrophe</h3>
+          <p>规则同时识别 `I'm` 和 `I’m`，覆盖截图里这类弯撇号文本。</p>
         </article>
         <article class="panel">
-          <h3>不替代手测</h3>
-          <p>探针验证 text-layer 和 core payload，App 鼠标选择、Explain、History 仍需手测。</p>
+          <h3>仍然保守</h3>
+          <p>只有孤立 `a` 紧跟第一人称 artifact/cleaned line 才删，普通 `a` 行继续保留。</p>
         </article>
       </div>
     </section>
@@ -988,7 +988,7 @@
       <div class="section-head">
         <div>
           <h2 id="screenshotsTitle">截图时间线</h2>
-          <p>后续每轮保留一张关键界面截图。R53 是本地 PDF probe，当前继续复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
+          <p>后续每轮保留一张关键界面截图。R54 是手测截图触发的 PDF cleanup hotfix，当前继续复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
         </div>
       </div>
       <div class="screenshot-grid" id="screenshotGrid"></div>
@@ -1062,13 +1062,13 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>R53 已补上本地真实 PDF 探针；下一步建议在 App 里完成鼠标选区、Explain、History 和 Command+A 手测。</p>
+          <p>R54 已修掉手测截图里的孤立 `a` 和 `T’m` 残留；下一步建议重测同一段，并继续观察是否还有新的真实 PDF artifact。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
           <h3>真实 PDF 回归</h3>
-          <p>用同一份 PDF 在 App 里再测 `T said`、`T'm`、`IT mean`、孤立 `a`、附近上下文和超大选区保护。</p>
+          <p>用同一段 PDF 重测 `a` + `“T’m a longshoreman.”`，确认 Selected、Explain 和 History 都显示为 `“I’m a longshoreman.”`。</p>
         </article>
         <article class="panel">
           <h3>Reader/Explain polish</h3>
@@ -1108,6 +1108,7 @@
           <p><strong>Explain Quality Checks</strong>：R45 新增的本地质量基线，用固定样本检查 Explain 输出结构和教学信号，不调用 live provider。</p>
           <p><strong>Selection Ready</strong>：R46 新增的选区状态反馈。Reader 和 Explain 都会显示当前选中文字已准备好；PDF 使用专门文案。</p>
           <p><strong>PDF Selection Text Cleanup</strong>：R47/R49 的 PDF 选区清理层，只修复高置信 text-layer artifact，不做通用拼写纠错。</p>
+          <p><strong>Curly Apostrophe Leading Glyph Hotfix</strong>：R54 让 `T’m -> I’m` 和孤立 `a` 清理识别 curly punctuation，只作用于 PDF selection path。</p>
           <p><strong>PDF Selection Context Alignment</strong>：R51 先用原始 PDFKit 选区定位上下文，再清理选区和上下文，避免 Explain 使用错误段落。</p>
           <p><strong>NativeSpeakerPDFRegression</strong>：R53 新增的可选本地真实 PDF 探针，检查 artifact 计数、上下文对齐、负例和 size guard，不打印 PDF 正文。</p>
           <p><strong>Selection Size Guard</strong>：R48 新增的选区大小保护。误触全选或超大选择会被拦截，不进入 Explain prompt、Selection 卡片或 History。</p>
@@ -1816,18 +1817,29 @@
       {
         id: "R53",
         title: "Local PDF Regression Probe",
-        date: "当前轮次",
+        date: "2026-06-14",
         status: "已落地",
         modules: ["PDF", "Harness", "Verification", "Docs", "State"],
         purpose: "用本机真实导入 PDF 做可重复 regression probe，同时不提交用户 PDF 样本。",
         features: ["NativeSpeakerPDFRegression", "local imported PDF discovery", "artifact count checks", "payload cleanup checks", "size guard check", "manual app gate reminder"],
         files: ["Package.swift", "NativeSpeakerPDFRegression/main.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
         checks: ["swift run NativeSpeakerPDFRegression", "verify-round --no-ai-validation"]
+      },
+      {
+        id: "R54",
+        title: "Curly Apostrophe Leading Glyph PDF Hotfix",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["Reader", "PDF", "Text Cleanup", "History", "Docs", "Verification"],
+        purpose: "修复手测截图中孤立 `a` 后接 curly-quoted `T’m` 行仍残留的问题。",
+        features: ["curly quote boundary", "curly apostrophe support", "stray leading a cleanup", "ordinary leading a safeguard", "PDF selection only", "manual sample regression"],
+        files: ["PDFSelectionTextCleaner.swift", "NativeSpeakerCoreChecks/main.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
+        checks: ["CoreChecks", "NativeSpeakerPDFRegression", "verify-round --no-ai-validation"]
       }
     ];
 
     const state = {
-      selectedRound: "R53",
+      selectedRound: "R54",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -2016,7 +2028,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R53" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R54" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>
