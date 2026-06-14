@@ -920,7 +920,7 @@
       <strong>MurMur Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R57 Explain Panel Focus Polish</div>
+    <div class="status">当前轮次：R58 Agent Entry Rules and Product Design Gate</div>
   </header>
 
   <main>
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R57 Explain Panel Focus Polish</span>
-          <h1 id="pageTitle">让右栏先服务当前选区</h1>
-          <p class="lead">R57 在 live provider 已就绪时隐藏重复的 `API Key Saved` 大卡片，让 Explain 面板首屏从选区、解释按钮和当前解释开始。</p>
+          <span class="eyebrow">R58 Agent Entry Rules and Product Design Gate</span>
+          <h1 id="pageTitle">把产品判断写进项目入口</h1>
+          <p class="lead">R58 新增 `AGENTS.md`，并把设计美观、交互逻辑、状态反馈和截图里程碑策略写入 loop，让后续开发不只会跑流程，也会守住产品体验。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && Scripts/verify-round.sh --no-ai-validation</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>Live provider 状态继续显示在顶部 compact pill。</span></li>
-            <li><strong>2</strong><span>Demo、Preview、missing-key 状态卡仍保留必要引导。</span></li>
-            <li><strong>3</strong><span>保存提示改为说明当前解释已显示并保存到 History。</span></li>
+            <li><strong>1</strong><span>`AGENTS.md` 成为新 agent 的 repo 入口规则。</span></li>
+            <li><strong>2</strong><span>`LOOP.md` 增加 Product Design Gate。</span></li>
+            <li><strong>3</strong><span>截图时间线改为 Visual Milestones，而不是每轮硬性截图。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R57 是一个小范围右栏层级 polish：减少 live-ready 状态噪音，让当前学习任务更靠前。</p>
+          <p>R58 是流程资产补强：把已经验证有效的产品设计判断沉淀为每轮可执行的 gate。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>更少状态噪音</h3>
-          <p>已保存 API key 时，不再用大卡片重复说明 provider 已就绪。</p>
+          <h3>入口规则</h3>
+          <p>`AGENTS.md` 说明新会话先读什么、如何保护 secrets、如何验证和收尾。</p>
         </article>
         <article class="panel">
-          <h3>当前任务优先</h3>
-          <p>右栏滚动内容优先呈现选区、Explain 按钮、解释结果和 History。</p>
+          <h3>设计门槛</h3>
+          <p>UI/UX 轮次必须检查视觉层级、状态反馈、误操作防护和可发现性。</p>
         </article>
         <article class="panel">
-          <h3>引导仍在</h3>
-          <p>缺 key、Demo、Preview 这些需要解释的状态继续保留可见说明。</p>
+          <h3>截图策略</h3>
+          <p>Dashboard 截图只记录关键视觉里程碑，不再要求每轮都新增截图。</p>
         </article>
       </div>
     </section>
@@ -988,7 +988,7 @@
       <div class="section-head">
         <div>
           <h2 id="screenshotsTitle">截图时间线</h2>
-          <p>后续每轮保留一张关键界面截图。R57 是 Explain 面板层级 polish，当前继续复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
+          <p>截图时间线记录关键视觉里程碑，不再要求每轮截图。当前继续复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
         </div>
       </div>
       <div class="screenshot-grid" id="screenshotGrid"></div>
@@ -1062,13 +1062,13 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>R57 已减少 live-ready 右栏状态噪音；下一步建议在 App 里确认选区、Explain、保存提示和 History 的视觉顺序。</p>
+          <p>R58 已补上 agent 入口规则和产品设计 gate；下一步建议继续做 History 扫描体验 polish。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>Explain 面板手测</h3>
-          <p>保存 live provider 后选择文本，确认右栏首屏从 selection card 开始，顶部 pill 仍显示 provider。</p>
+          <h3>History 扫描体验</h3>
+          <p>优化 History 当前项、卡片密度、长文本截断和返回当前解释的可发现性。</p>
         </article>
         <article class="panel">
           <h3>Reader/Explain polish</h3>
@@ -1112,6 +1112,7 @@
           <p><strong>Visual Evidence Verification Note</strong>：R55 记录截图误判经验，并要求文字清理类问题转成精确 raw string regression。</p>
           <p><strong>Multiline PDF Leading Glyph Cleanup</strong>：R56 删除多行 PDF 选区内部的 standalone `a` artifact，同时保留周围对话行。</p>
           <p><strong>Explain Panel Focus Polish</strong>：R57 在 live-ready 模式隐藏重复 provider 大卡片，让右栏优先呈现选区和解释任务。</p>
+          <p><strong>Agent Entry Rules and Product Design Gate</strong>：R58 新增 `AGENTS.md`，并把产品设计 gate 和截图里程碑策略写入 loop。</p>
           <p><strong>PDF Selection Context Alignment</strong>：R51 先用原始 PDFKit 选区定位上下文，再清理选区和上下文，避免 Explain 使用错误段落。</p>
           <p><strong>NativeSpeakerPDFRegression</strong>：R53 新增的可选本地真实 PDF 探针，检查 artifact 计数、上下文对齐、负例和 size guard，不打印 PDF 正文。</p>
           <p><strong>Selection Size Guard</strong>：R48 新增的选区大小保护。误触全选或超大选择会被拦截，不进入 Explain prompt、Selection 卡片或 History。</p>
@@ -1864,18 +1865,29 @@
       {
         id: "R57",
         title: "Explain Panel Focus Polish",
-        date: "当前轮次",
+        date: "2026-06-14",
         status: "已落地",
         modules: ["Explain", "Reader", "History", "UI", "Docs", "Verification"],
         purpose: "让 live-ready Explain 面板减少 provider 状态噪音，优先呈现当前选区和解释任务。",
         features: ["hide live-ready provider card", "compact provider pill retained", "missing-key guidance retained", "saved notice copy polish", "selection-first panel flow", "manual smoke update"],
         files: ["ExplanationPanel.swift", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
         checks: ["swift build", "CoreChecks", "verify-round --package --no-ai-validation"]
+      },
+      {
+        id: "R58",
+        title: "Agent Entry Rules and Product Design Gate",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["Workflow", "Docs", "Design", "State", "Dashboard"],
+        purpose: "把 repo 入口规则、产品设计优先级和截图里程碑策略沉淀进项目 loop。",
+        features: ["AGENTS.md", "Product Design Gate", "Visual Milestones", "dashboard screenshot policy", "STATE handoff update", "README project memory update"],
+        files: ["AGENTS.md", "LOOP.md", "README.md", "STATE.md", "Docs/maintenance-log.md", "Docs/dashboard.html"],
+        checks: ["dashboard inline script parse", "git diff --check", "verify-round --no-ai-validation"]
       }
     ];
 
     const state = {
-      selectedRound: "R57",
+      selectedRound: "R58",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -2064,7 +2076,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R57" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R58" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>

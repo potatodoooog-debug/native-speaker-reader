@@ -6,6 +6,39 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R58 - Agent Entry Rules and Product Design Gate
+
+Date: 2026-06-14
+
+Tag: `r58-agent-entry-design-gate`
+
+Purpose: turn the repo's accumulated operating rules and product design priorities into stable project memory before the next feature round.
+
+Implemented:
+
+- Added `AGENTS.md` as the entry rulebook for future agents and new conversations.
+- Updated `LOOP.md` so local context reading starts with `AGENTS.md`.
+- Added a `Product Design Gate` to the loop for UI, UX, and workflow rounds.
+- Added a `Visual Milestones` policy: Dashboard screenshots are kept for meaningful visual changes, not every round.
+- Updated README, Dashboard, maintenance log, and state handoff.
+
+User value:
+
+- Future work starts from the same safety, design, verification, and tooling stance without the user needing to paste a long prompt each time.
+- Design quality and interaction logic become explicit round gates, not just implicit taste.
+- Dashboard screenshot maintenance becomes useful and sustainable instead of a forced per-round chore.
+
+Verification:
+
+- Dashboard inline script parse
+- `git diff --check`
+- `Scripts/verify-round.sh --no-ai-validation`
+
+Reusable lesson:
+
+- A project loop should capture product judgment, not only engineering mechanics.
+- Screenshots are most valuable as visual milestones; requiring one every round makes the dashboard noisy and harder to maintain.
+
 ## R57 - Explain Panel Focus Polish
 
 Date: 2026-06-14

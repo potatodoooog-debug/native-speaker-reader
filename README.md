@@ -274,8 +274,9 @@ Longer maintenance notes live in `Docs/maintenance-log.md`. Use it for round-lev
 
 ## Development Loop
 
-This repo keeps the current development process in two lightweight Markdown files:
+This repo keeps the current development process in lightweight Markdown files:
 
+- `AGENTS.md`: the entry rules for agents working in this repo, including safety, design priorities, verification, and tooling stance.
 - `LOOP.md`: the reusable round loop for checking state, choosing a small target, implementing, verifying, documenting, committing, tagging, and pushing.
 - `STATE.md`: the current project handoff snapshot with latest round, launch commands, next candidate tasks, and deferred tooling decisions.
 

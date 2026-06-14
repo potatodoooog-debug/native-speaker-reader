@@ -4,10 +4,10 @@ Last updated: 2026-06-14
 
 ## Current Snapshot
 
-- Latest round: R57 Explain Panel Focus Polish.
-- Latest tag target: `r57-explain-panel-focus-polish`.
-- Previous product fix round: R56 Multiline PDF Leading Glyph Cleanup.
-- Previous product fix tag: `r56-multiline-pdf-leading-glyph-cleanup`.
+- Latest round: R58 Agent Entry Rules and Product Design Gate.
+- Latest tag target: `r58-agent-entry-design-gate`.
+- Previous UI round: R57 Explain Panel Focus Polish.
+- Previous UI tag: `r57-explain-panel-focus-polish`.
 - App display name: `MurMur Reader`.
 - Internal package/product, bundle id, Keychain service, UserDefaults keys, and Application Support directory still use `NativeSpeakerReader`.
 - Current double-click app path: `/Users/elriclee/Documents/native-speaker-reader/dist/MurMur Reader.app`.
@@ -78,6 +78,9 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 - In live-ready mode, the Explain panel uses the compact top pill for provider status and keeps the main panel focused on selection, action, explanation, and History.
 - API keys must stay in Keychain or local environment variables. Do not write them into code, docs, screenshots, or logs.
 - The project loop is the default development rhythm, not a rigid rule. Use the Exception Protocol when evidence falls outside the expected checklist.
+- `AGENTS.md` is the repo entry rulebook for future agents; `LOOP.md` is the round workflow; `STATE.md` is the current handoff snapshot.
+- The Product Design Gate is part of the loop for UI, UX, and workflow changes. Design quality, visual hierarchy, state feedback, discoverability, consistency, and misoperation protection are first-class checks.
+- Dashboard screenshots are visual milestones, not required every round. Update them when a visible UI change is worth preserving.
 - Visual evidence is not enough when a bug depends on one character, quote mark, apostrophe style, or stray line. Convert the observed UI text into an exact string regression before calling the fix verified.
 - Harness commands are the loop's verification layer. Skills are optional expert tools for specific round types.
 

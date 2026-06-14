@@ -21,6 +21,7 @@ git tag --points-at HEAD
 
 2. Read the local context.
 
+- `AGENTS.md`
 - `README.md`
 - `Docs/dashboard.html`
 - `Docs/maintenance-log.md`
@@ -35,14 +36,24 @@ git tag --points-at HEAD
 - Prefer real sample-driven fixes over broad rules.
 - Defer architecture libraries unless the current problem clearly needs them.
 
-4. Implement a reviewable diff.
+4. Apply the Product Design Gate when the round affects UI, UX, or workflow.
+
+- Does this make the ordinary user more likely to do the right thing by following the interface?
+- Is the visual hierarchy calmer and clearer, not louder or more cluttered?
+- Are state changes visible, timely, and understandable without technical knowledge?
+- Are Settings still preset-first and user-facing rather than a technical form?
+- Do Explain and History still support the learning loop: select, explain, understand, review?
+- Is there enough misoperation protection, recovery, or clear next action?
+- Does the change fit the existing app style and interaction patterns?
+
+5. Implement a reviewable diff.
 
 - Keep the change scoped to the selected target.
 - Preserve existing product names, storage paths, and Keychain behavior unless a migration is the round purpose.
 - Do not add secrets, telemetry, or new network calls.
 - Add or update checks for behavior changes.
 
-5. Verify from fastest to broadest.
+6. Verify from fastest to broadest.
 
 Use the narrowest useful checks while developing:
 
@@ -64,15 +75,17 @@ Close a release-like or packaging-sensitive round with:
 Scripts/verify-round.sh --package
 ```
 
-6. Update project memory.
+7. Update project memory.
 
 - `README.md`: user-facing capabilities and commands.
 - `Docs/manual-app-smoke-test.md`: real app checks.
 - `Docs/dashboard.html`: current round, next step, and searchable history.
 - `Docs/maintenance-log.md`: purpose, implementation, user value, verification, reusable lesson.
 - `STATE.md`: current status and next candidate tasks.
+- `AGENTS.md`: stable entry rules for future agents, only when repo-level rules change.
+- Dashboard screenshots: update only for key visual milestones, not every round.
 
-7. Close with Git.
+8. Close with Git.
 
 ```sh
 git status --short
@@ -83,7 +96,7 @@ git tag r50-loop-documentation-baseline
 git push origin main --tags
 ```
 
-8. Hand off clearly.
+9. Hand off clearly.
 
 Each round summary should include:
 
@@ -131,6 +144,14 @@ Do not keep pushing through the checklist when the evidence does not match the e
 - Harness layer: `Scripts/verify-round.sh`, `swift build`, CoreChecks, Explain quality checks, SmokeTests, AI validation, and packaging checks as needed.
 - Skill layer: optional expert help for the current round, such as PDF, SwiftUI/design, accessibility, documents, or browser verification. Skills are not mandatory every round.
 - Future tooling: external loop or UX harness tools stay deferred until repeated manual friction proves they are worth the dependency.
+
+## Visual Milestones
+
+Dashboard screenshots are visual milestones, not mandatory round artifacts. Add or refresh them when a round changes the visible product shape in a way future reviewers should see, such as major layout, Settings, Reader, Explain, History, or onboarding changes.
+
+Do not add screenshots just because a round happened. Skip screenshots for internal cleanup, text-layer fixes, docs-only process updates, harness changes, or small copy changes unless the visual result matters.
+
+Screenshots must never expose API keys, secrets, private data, or sensitive logs.
 
 ## Reuse By Other Projects
 
