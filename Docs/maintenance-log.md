@@ -6,6 +6,42 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R53 - Local PDF Regression Probe
+
+Date: 2026-06-14
+
+Tag: `r53-local-pdf-regression-probe`
+
+Purpose: add a local real-PDF regression probe for the current imported sample without making user PDF data a repository fixture or default CI requirement.
+
+Implemented:
+
+- Added `NativeSpeakerPDFRegression` as an optional SwiftPM executable.
+- The probe reads the first local imported PDF by default, or accepts a PDF path argument.
+- It checks known text-layer artifact counts, conservative cleanup, context alignment, ordinary leading `a` negative cases, and full-document Selection Size Guard behavior.
+- It prints counts and pass/fail status without printing book text or provider settings.
+- Kept the probe out of `Scripts/verify-round.sh` because it depends on local user-imported data.
+- Updated README, manual smoke test, Dashboard, maintenance log, and state handoff.
+
+User value:
+
+- Real PDF cleanup can be checked faster before manual app testing.
+- The project now has a bridge between sample-driven CoreChecks and full UI smoke testing.
+- Local user data stays local; the repository does not gain copyrighted or private PDF fixtures.
+
+Verification:
+
+- `swift run NativeSpeakerPDFRegression`
+- `Scripts/verify-round.sh --no-ai-validation`
+
+Exception Protocol note:
+
+- The first probe run failed because the check assumed the cleaned sample would include an opening quote. The real text-layer hit was narrower. The probe was adjusted to check for `I said` / `I mean` cleanup and absence of the raw artifact instead of expanding product cleanup rules.
+
+Reusable lesson:
+
+- Real-sample probes should validate behavior without overfitting exact surrounding punctuation, and they should not become hard gates when they depend on local user data.
+
 ## R52 - Loop Exception Protocol
 
 Date: 2026-06-14

@@ -14,7 +14,8 @@ let package = Package(
         .executable(name: "NativeSpeakerCoreChecks", targets: ["NativeSpeakerCoreChecks"]),
         .executable(name: "NativeSpeakerExplainQualityChecks", targets: ["NativeSpeakerExplainQualityChecks"]),
         .executable(name: "NativeSpeakerAIValidation", targets: ["NativeSpeakerAIValidation"]),
-        .executable(name: "NativeSpeakerSmokeTests", targets: ["NativeSpeakerSmokeTests"])
+        .executable(name: "NativeSpeakerSmokeTests", targets: ["NativeSpeakerSmokeTests"]),
+        .executable(name: "NativeSpeakerPDFRegression", targets: ["NativeSpeakerPDFRegression"])
     ],
     targets: [
         .target(
@@ -48,6 +49,10 @@ let package = Package(
             swiftSettings: [
                 .enableUpcomingFeature("ExistentialAny")
             ]
+        ),
+        .executableTarget(
+            name: "NativeSpeakerPDFRegression",
+            dependencies: ["NativeSpeakerCore"]
         )
     ]
 )

@@ -920,7 +920,7 @@
       <strong>MurMur Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R52 Loop Exception Protocol</div>
+    <div class="status">当前轮次：R53 Local PDF Regression Probe</div>
   </header>
 
   <main>
@@ -929,7 +929,7 @@
       <div class="metric"><span>Demo</span><strong>可体验</strong></div>
       <div class="metric"><span>Build</span><strong>通过</strong></div>
       <div class="metric"><span>Checks</span><strong>通过</strong></div>
-      <div class="metric"><span>Loop</span><strong>有逃生口</strong></div>
+      <div class="metric"><span>PDF Probe</span><strong>已通过</strong></div>
       <div class="metric"><span>GitHub</span><strong>已推送</strong></div>
     </section>
 
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R52 Loop Exception Protocol</span>
-          <h1 id="pageTitle">让开发循环保留判断力</h1>
-          <p class="lead">R52 把 loop 的边界记录清楚：它是默认节奏，不是铁律。遇到 checklist 外的现象，先暂停扩张、命名异常、做最小实验，再决定修代码、补测试、补文档或暂缓。</p>
+          <span class="eyebrow">R53 Local PDF Regression Probe</span>
+          <h1 id="pageTitle">把真实 PDF 回归变成可重复探针</h1>
+          <p class="lead">R53 新增 `NativeSpeakerPDFRegression`，用本机已导入 PDF 检查 text-layer artifact、上下文对齐和超大选区保护，同时不把用户 PDF 样本提交进仓库。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && Scripts/verify-round.sh --no-ai-validation</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>`Exception Protocol` 定义 loop 外情况的处理方式。</span></li>
-            <li><strong>2</strong><span>Harness 是验证层，skills 是按轮次启用的专家工具。</span></li>
-            <li><strong>3</strong><span>外部 loop/harness 工具继续暂缓，先强化项目自己的节奏。</span></li>
+            <li><strong>1</strong><span>探针只输出计数和 pass/fail，不打印书籍正文。</span></li>
+            <li><strong>2</strong><span>验证 `T said`、`IT mean`、普通 leading `a` 和 size guard。</span></li>
+            <li><strong>3</strong><span>因为依赖本机 PDF，它是可选本地 probe，不进默认 round harness。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R52 记录一个关键判断：继续按 loop 开发，但它只做护栏和记忆，不替代对异常现象的判断。</p>
+          <p>R53 把真实 PDF 样本的一部分回归检查自动化，同时保留鼠标选区和 Command+A 为手动 App gate。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>异常协议</h3>
-          <p>遇到 loop 外现象时先命名、复现、归类，再选最小行动，不硬推 checklist。</p>
+          <h3>本地真实样本</h3>
+          <p>默认读取 Application Support 里的已导入 PDF，也可传入指定 PDF 路径。</p>
         </article>
         <article class="panel">
-          <h3>分层使用</h3>
-          <p>核心 loop 管节奏，harness 管验证，skills 按问题类型临时启用。</p>
+          <h3>安全输出</h3>
+          <p>只输出页数、字符数、artifact 计数和 manual gate 提醒，不输出 PDF 正文。</p>
         </article>
         <article class="panel">
-          <h3>暂缓外部工具</h3>
-          <p>没有重复摩擦前，不把外部 loop 或 UX harness 变成硬依赖。</p>
+          <h3>不替代手测</h3>
+          <p>探针验证 text-layer 和 core payload，App 鼠标选择、Explain、History 仍需手测。</p>
         </article>
       </div>
     </section>
@@ -988,7 +988,7 @@
       <div class="section-head">
         <div>
           <h2 id="screenshotsTitle">截图时间线</h2>
-          <p>后续每轮保留一张关键界面截图。R52 是流程判断记录，当前继续复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
+          <p>后续每轮保留一张关键界面截图。R53 是本地 PDF probe，当前继续复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
         </div>
       </div>
       <div class="screenshot-grid" id="screenshotGrid"></div>
@@ -1034,9 +1034,9 @@
           <p>本轮覆盖 build、CoreChecks、Explain quality、SmokeTests、Dashboard parse 和 whitespace，不强制 live provider。</p>
         </article>
         <article class="panel">
-          <h3>查看当前状态</h3>
-          <div class="command">open STATE.md Docs/maintenance-log.md</div>
-          <p>R52 的 loop 判断、Exception Protocol 和下一步真实 PDF 回归记录在项目状态和维护日志里。</p>
+          <h3>跑 PDF 探针</h3>
+          <div class="command">swift run NativeSpeakerPDFRegression</div>
+          <p>本机有代表性导入 PDF 时，检查真实 text-layer artifact、上下文对齐和 size guard。</p>
         </article>
       </div>
     </section>
@@ -1062,13 +1062,13 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>R52 已把 loop 的逃生口和工具分层记录下来；下一步建议回到真实 PDF 手测，再决定是否暂停 PDF cleanup 扩张。</p>
+          <p>R53 已补上本地真实 PDF 探针；下一步建议在 App 里完成鼠标选区、Explain、History 和 Command+A 手测。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
           <h3>真实 PDF 回归</h3>
-          <p>用同一份 PDF 再测 `T said`、`T'm`、`IT mean`、孤立 `a`、附近上下文和超大选区保护。</p>
+          <p>用同一份 PDF 在 App 里再测 `T said`、`T'm`、`IT mean`、孤立 `a`、附近上下文和超大选区保护。</p>
         </article>
         <article class="panel">
           <h3>Reader/Explain polish</h3>
@@ -1109,6 +1109,7 @@
           <p><strong>Selection Ready</strong>：R46 新增的选区状态反馈。Reader 和 Explain 都会显示当前选中文字已准备好；PDF 使用专门文案。</p>
           <p><strong>PDF Selection Text Cleanup</strong>：R47/R49 的 PDF 选区清理层，只修复高置信 text-layer artifact，不做通用拼写纠错。</p>
           <p><strong>PDF Selection Context Alignment</strong>：R51 先用原始 PDFKit 选区定位上下文，再清理选区和上下文，避免 Explain 使用错误段落。</p>
+          <p><strong>NativeSpeakerPDFRegression</strong>：R53 新增的可选本地真实 PDF 探针，检查 artifact 计数、上下文对齐、负例和 size guard，不打印 PDF 正文。</p>
           <p><strong>Selection Size Guard</strong>：R48 新增的选区大小保护。误触全选或超大选择会被拦截，不进入 Explain prompt、Selection 卡片或 History。</p>
           <p><strong>Provider Diagnostics</strong>：把 live provider 失败归类为用户能处理的问题，例如 API Key、账号权限、模型名、Base URL、API type、网络或 provider 临时不可用。</p>
           <p><strong>Screenshot Text Cleanup</strong>：图片 OCR 后的本地清理层，针对社交截图去掉明显 UI 噪音，同时保守保留普通图片正文。</p>
@@ -1804,18 +1805,29 @@
       {
         id: "R52",
         title: "Loop Exception Protocol",
-        date: "当前轮次",
+        date: "2026-06-14",
         status: "已落地",
         modules: ["Workflow", "Docs", "Harness", "Skills", "State"],
         purpose: "明确项目 loop 是默认节奏而不是铁律，并记录 loop 外异常的处理方式。",
         features: ["Exception Protocol", "Loop Layers", "harness as verification layer", "skills as optional expert layer", "external tooling deferred", "STATE handoff update"],
         files: ["LOOP.md", "STATE.md", "Docs/maintenance-log.md", "Docs/dashboard.html"],
         checks: ["verify-round --no-ai-validation"]
+      },
+      {
+        id: "R53",
+        title: "Local PDF Regression Probe",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["PDF", "Harness", "Verification", "Docs", "State"],
+        purpose: "用本机真实导入 PDF 做可重复 regression probe，同时不提交用户 PDF 样本。",
+        features: ["NativeSpeakerPDFRegression", "local imported PDF discovery", "artifact count checks", "payload cleanup checks", "size guard check", "manual app gate reminder"],
+        files: ["Package.swift", "NativeSpeakerPDFRegression/main.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
+        checks: ["swift run NativeSpeakerPDFRegression", "verify-round --no-ai-validation"]
       }
     ];
 
     const state = {
-      selectedRound: "R52",
+      selectedRound: "R53",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -2004,7 +2016,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R52" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R53" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>

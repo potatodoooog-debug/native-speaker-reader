@@ -213,6 +213,14 @@ Pass criteria: OCR produces readable text, screenshot cleanup does not remove th
 
 Pass criteria: PDF import, extraction-path feedback, text extraction, selection-ready feedback, conservative PDF selection cleanup with correct nearby context, oversized-selection guard, explanation, history persistence, and page-level reading memory work.
 
+Optional local probe before or after the manual PDF pass:
+
+```sh
+swift run NativeSpeakerPDFRegression
+```
+
+This checks the local imported PDF text layer for known cleanup patterns and Selection Size Guard behavior. It does not replace mouse selection, Explain, History, or `Command + A` app testing.
+
 ## Dashboard Check
 
 Open the project dashboard:

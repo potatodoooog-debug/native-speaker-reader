@@ -146,6 +146,14 @@ PDF selections also run a narrow local cleanup for known text-layer artifacts wh
 
 The PDF selection context is located with the raw PDF text-layer selection first, then the selected text and surrounding context are cleaned together. This prevents a cleaned selection such as `"I said"` from failing to match the original text layer artifact `"T said"` and falling back to the beginning of the document.
 
+Run the optional local real-PDF regression probe when the current machine has a representative imported PDF in Application Support:
+
+```sh
+swift run NativeSpeakerPDFRegression
+```
+
+This probe checks the local PDF text layer for known artifact patterns, verifies conservative cleanup and context alignment, and confirms a full-document selection would trigger the size guard. It prints counts and pass/fail status, not book text. It is not part of the default round harness because it depends on local user-imported PDF samples.
+
 ## Screenshot Text Cleanup
 
 Image and screenshot imports run local Vision OCR, then apply a conservative cleanup pass before saving the document. The cleanup is designed for social and video-platform screenshots such as X/Twitter posts and YouTube comments: it removes obvious navigation labels, action buttons, standalone interaction counts, view counts, short timestamps, repeated lines, username metadata, and short OCR interaction noise while preserving the post body, comment text, video title, readable description text, hashtags, and links for reading.
@@ -247,6 +255,14 @@ swift run NativeSpeakerSmokeTests
 All smoke data is written to a temporary directory and removed after the run.
 
 Use `Scripts/verify-round.sh` when preparing a round commit, because it also checks Explain quality, Dashboard JavaScript, and whitespace errors.
+
+For local real-PDF regression on machines that have a representative imported PDF:
+
+```sh
+swift run NativeSpeakerPDFRegression
+```
+
+The probe reads `~/Library/Application Support/NativeSpeakerReader/Imports` by default, or accepts a PDF path argument. It intentionally stays outside `Scripts/verify-round.sh` because the fixture is local user data rather than a repository fixture.
 
 ## Project Dashboard
 
