@@ -920,7 +920,7 @@
       <strong>MurMur Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R44 Harness Baseline</div>
+    <div class="status">当前轮次：R45 Explain Quality Evaluation</div>
   </header>
 
   <main>
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R44 Harness Baseline</span>
-          <h1 id="pageTitle">一条命令收尾一轮</h1>
-          <p class="lead">R44 把 build、CoreChecks、SmokeTests、AIValidation、Dashboard parse 和 whitespace check 收进一个轻量脚本，减少每轮漏跑验证。</p>
+          <span class="eyebrow">R45 Explain Quality Evaluation</span>
+          <h1 id="pageTitle">解释质量有基线</h1>
+          <p class="lead">R45 用固定英文样本检查 Explain 输出结构和教学信号，让 prompt、Preview 或 parser 改动不再悄悄削弱学习体验。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && Scripts/verify-round.sh --package</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>默认验证覆盖构建、核心检查、Smoke、AIValidation 和 Dashboard。</span></li>
-            <li><strong>2</strong><span>`--package` 额外生成 `dist/MurMur Reader.app` 并刷新 Desktop launcher。</span></li>
-            <li><strong>3</strong><span>`--no-ai-validation` 支持更快的本地-only 检查。</span></li>
+            <li><strong>1</strong><span>新增 `NativeSpeakerExplainQualityChecks`，默认使用 PreviewAIClient。</span></li>
+            <li><strong>2</strong><span>固定样本覆盖 idiom、语气、上下文连接、phrasal verb、复杂句和学习者误区。</span></li>
+            <li><strong>3</strong><span>检查结构和教学信号，不做脆弱的全文 snapshot 比对。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R44 不改变产品功能，而是让每轮收尾更稳：少复制命令，少漏掉关键检查。</p>
+          <p>R45 给 MurMur Reader 的核心价值建立本地护栏：解释必须像阅读教练，而不是泛泛翻译器。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>标准验证入口</h3>
-          <p>`Scripts/verify-round.sh` 统一执行 build、CoreChecks、SmokeTests、AIValidation、Dashboard parse 和 diff check。</p>
+          <h3>固定阅读样本</h3>
+          <p>六条样本覆盖真实阅读里最容易误解的表达、语气和句法场景。</p>
         </article>
         <article class="panel">
-          <h3>可选打包检查</h3>
-          <p>`--package` 跑完整本机包验证，确保 `.app` 和桌面启动器仍可用。</p>
+          <h3>结构和信号检查</h3>
+          <p>检查五个解释字段、多个 usage scenarios、2-5 个 key phrases、上下文/语气/语法/误区信号。</p>
         </article>
         <article class="panel">
-          <h3>无外部依赖</h3>
-          <p>继续使用 Bash、SwiftPM、Node 和现有脚本，不引入新的 harness 框架。</p>
+          <h3>接入标准 harness</h3>
+          <p>`Scripts/verify-round.sh` 默认跑质量基线，回归会在每轮收尾时暴露。</p>
         </article>
       </div>
     </section>
@@ -988,7 +988,7 @@
       <div class="section-head">
         <div>
           <h2 id="screenshotsTitle">截图时间线</h2>
-          <p>后续每轮保留一张关键界面截图。R44 是工程 harness 轮，当前继续复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
+          <p>后续每轮保留一张关键界面截图。R45 是解释质量 harness 轮，当前继续复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
         </div>
       </div>
       <div class="screenshot-grid" id="screenshotGrid"></div>
@@ -1031,7 +1031,7 @@
         <article class="panel">
           <h3>跑自动检查</h3>
           <div class="command">Scripts/verify-round.sh</div>
-          <p>验证 build、CoreChecks、SmokeTests、AIValidation、Dashboard parse 和 whitespace。</p>
+          <p>验证 build、CoreChecks、Explain quality、SmokeTests、AIValidation、Dashboard parse 和 whitespace。</p>
         </article>
         <article class="panel">
           <h3>真实 API 检查</h3>
@@ -1062,14 +1062,10 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>R44 已把验证入口收束好；下一步可以回到产品质量，开始解释质量评估。</p>
+          <p>R45 已建立解释质量基线；下一步可以小范围打磨 Reader / Explain 的交互反馈。</p>
         </div>
       </div>
       <div class="panel-grid">
-        <article class="panel">
-          <h3>Explain 质量评估</h3>
-          <p>用固定阅读样本比较 Preview / Live 输出，观察解释是否稳定覆盖语气、语法和可复用表达。</p>
-        </article>
         <article class="panel">
           <h3>Reader / Explain polish</h3>
           <p>小范围增强选中文字后的状态反馈，尤其是 PDF 选区和 Explain 面板之间的可发现性。</p>
@@ -1077,6 +1073,10 @@
         <article class="panel">
           <h3>PDF 阅读 polish</h3>
           <p>继续观察页级恢复是否足够，再决定是否需要精确滚动 offset。</p>
+        </article>
+        <article class="panel">
+          <h3>Live 质量抽查</h3>
+          <p>在有 provider key 时，用少量样本人工比较 live 输出和 Preview 基线，不把结果写入日志。</p>
         </article>
       </div>
     </section>
@@ -1105,6 +1105,7 @@
           <p><strong>Preset Memory</strong>：每个 provider preset 保存自己的非敏感连接编辑。切换 provider 不会清空 Custom 或其他已改过的模型配置。</p>
           <p><strong>History Pagination</strong>：Explain 面板中的历史记录按页展示，并支持确认删除和页码跳转。</p>
           <p><strong>Explanation Quality Template</strong>：核心解释 prompt 的产品契约，要求输出稳定覆盖真实含义、语气、语法、场景、可复用表达和常见误区。</p>
+          <p><strong>Explain Quality Checks</strong>：R45 新增的本地质量基线，用固定样本检查 Explain 输出结构和教学信号，不调用 live provider。</p>
           <p><strong>Provider Diagnostics</strong>：把 live provider 失败归类为用户能处理的问题，例如 API Key、账号权限、模型名、Base URL、API type、网络或 provider 临时不可用。</p>
           <p><strong>Screenshot Text Cleanup</strong>：图片 OCR 后的本地清理层，针对社交截图去掉明显 UI 噪音，同时保守保留普通图片正文。</p>
           <p><strong>Import Feedback</strong>：导入后的底部非阻塞反馈，显示导入结果、清理摘要和字数信息。</p>
@@ -1707,18 +1708,29 @@
       {
         id: "R44",
         title: "Harness Baseline",
-        date: "当前轮次",
+        date: "2026-06-14",
         status: "已落地",
         modules: ["Harness", "Scripts", "Verification", "Docs", "Dashboard"],
         purpose: "把每轮固定验证命令收成一个轻量脚本，减少漏跑和手工复制。",
         features: ["Scripts/verify-round.sh", "默认标准验证", "--package 打包验证", "--no-ai-validation 快速本地验证", "Dashboard parse", "git diff --check"],
         files: ["Scripts/verify-round.sh", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "Docs/dashboard.html"],
         checks: ["verify-round --no-ai-validation", "verify-round --package"]
+      },
+      {
+        id: "R45",
+        title: "Explain Quality Evaluation",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["AI", "Explain", "Harness", "Quality", "Docs", "Verification"],
+        purpose: "用固定英文样本建立 Explain 输出质量基线，保护阅读教练式解释体验。",
+        features: ["NativeSpeakerExplainQualityChecks", "6 个固定阅读样本", "PreviewAIClient quality baseline", "结构字段检查", "上下文/语气/语法/误区信号检查", "接入 verify-round"],
+        files: ["Package.swift", "NativeSpeakerExplainQualityChecks/main.swift", "Scripts/verify-round.sh", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "Docs/dashboard.html"],
+        checks: ["swift run NativeSpeakerExplainQualityChecks", "verify-round --package"]
       }
     ];
 
     const state = {
-      selectedRound: "R44",
+      selectedRound: "R45",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",

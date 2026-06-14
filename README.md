@@ -34,7 +34,9 @@ Open this folder in Xcode to launch the macOS app, or use Swift Package Manager 
 Scripts/verify-round.sh
 ```
 
-This runs the standard round harness: build, core checks, smoke tests, AI validation, Dashboard script parsing, and `git diff --check`.
+This runs the standard round harness: build, core checks, Explain quality checks, smoke tests, AI validation, Dashboard script parsing, and `git diff --check`.
+
+The harness also runs `NativeSpeakerExplainQualityChecks`, a local Preview-based quality baseline for the Explain flow.
 
 For a full local packaging pass:
 
@@ -127,6 +129,14 @@ Explain uses a stable reading-coach template so live and preview explanations fo
 - `自然表达提示`: register, naturalness, alternatives, and common learner misunderstandings to avoid.
 
 The template is intentionally strict about using only the selected text and provided context, so explanations stay useful without inventing unavailable background.
+
+Run the local Explain quality baseline with:
+
+```sh
+swift run NativeSpeakerExplainQualityChecks
+```
+
+It uses fixed English reading samples and checks that Preview explanations keep the expected structure, mention the selected expression, include multiple usage scenarios and review chunks, and preserve context, tone, grammar, and learner-risk signals. It is a lightweight regression harness, not a full automatic quality score.
 
 ## Screenshot Text Cleanup
 
@@ -228,7 +238,7 @@ swift run NativeSpeakerSmokeTests
 
 All smoke data is written to a temporary directory and removed after the run.
 
-Use `Scripts/verify-round.sh` when preparing a round commit, because it also checks Dashboard JavaScript and whitespace errors.
+Use `Scripts/verify-round.sh` when preparing a round commit, because it also checks Explain quality, Dashboard JavaScript, and whitespace errors.
 
 ## Project Dashboard
 

@@ -10,6 +10,8 @@ Run from the package root:
 Scripts/verify-round.sh
 ```
 
+This includes the local Explain quality baseline, so prompt or Preview-output regressions are caught before manual app testing.
+
 For a full round-closing pass that also rebuilds the local app bundle and Desktop launcher:
 
 ```sh

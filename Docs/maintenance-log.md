@@ -6,6 +6,39 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R45 - Explain Quality Evaluation
+
+Date: 2026-06-14
+
+Tag: `r45-explain-quality-evaluation`
+
+Purpose: create a lightweight quality baseline for the Explain flow so prompt, parser, or Preview changes do not silently weaken the learning experience.
+
+Implemented:
+
+- Added `NativeSpeakerExplainQualityChecks` as a SwiftPM executable.
+- Added six fixed reading samples covering idiom/context, hedged tone, discourse links, phrasal verbs, complex sentence structure, and common learner misunderstanding.
+- The baseline uses `PreviewAIClient`, so it does not require an API key or call a live provider.
+- Checks structure and teaching signals instead of comparing full prose snapshots.
+- Verifies non-empty explanation fields, multiple usage scenarios, 2-5 key phrases, selected-expression coverage, context/tone signals, grammar signals, and learner-risk/register guidance.
+- Added the quality baseline to `Scripts/verify-round.sh`.
+- Updated README, manual smoke test, Dashboard, and maintenance log.
+
+User value:
+
+- Explain quality becomes easier to protect as the app evolves.
+- Future prompt or provider work has a small, repeatable baseline before manual review.
+- Users should see more consistent coaching structure instead of explanations drifting toward generic translation.
+
+Verification:
+
+- `swift run NativeSpeakerExplainQualityChecks`
+- `Scripts/verify-round.sh --package`
+
+Reusable lesson:
+
+- AI quality checks should start as stable structure and signal checks. Full semantic scoring can wait until we have real failure examples.
+
 ## R44 - Harness Baseline
 
 Date: 2026-06-14

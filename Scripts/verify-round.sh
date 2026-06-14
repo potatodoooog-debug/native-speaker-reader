@@ -12,6 +12,7 @@ Usage: Scripts/verify-round.sh [options]
 Runs the standard round verification harness:
   swift build
   swift run NativeSpeakerCoreChecks
+  swift run NativeSpeakerExplainQualityChecks
   swift run NativeSpeakerSmokeTests
   swift run NativeSpeakerAIValidation
   Dashboard inline script parse
@@ -64,6 +65,9 @@ run swift build
 
 step "Core checks"
 run swift run NativeSpeakerCoreChecks
+
+step "Explain quality checks"
+run swift run NativeSpeakerExplainQualityChecks
 
 step "Smoke tests"
 run swift run NativeSpeakerSmokeTests
