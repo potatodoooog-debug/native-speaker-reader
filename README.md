@@ -140,6 +140,8 @@ It uses fixed English reading samples and checks that Preview explanations keep 
 
 When text is selected, the Reader header and Explain panel both show a lightweight ready state. PDFs use `PDF Selection Ready` so it is clear that text selected inside the PDF page is available for explanation.
 
+PDF selections also run a narrow local cleanup for known text-layer artifacts where an initial `I` after an opening quote can be returned as `Tt`, `T'm`, or `IT`. This keeps Selected text, History, and Explain prompts cleaner without adding broad spelling correction.
+
 ## Screenshot Text Cleanup
 
 Image and screenshot imports run local Vision OCR, then apply a conservative cleanup pass before saving the document. The cleanup is designed for social and video-platform screenshots such as X/Twitter posts and YouTube comments: it removes obvious navigation labels, action buttons, standalone interaction counts, view counts, short timestamps, repeated lines, username metadata, and short OCR interaction noise while preserving the post body, comment text, video title, readable description text, hashtags, and links for reading.

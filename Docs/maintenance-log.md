@@ -6,6 +6,40 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R47 - PDF Selection Text Cleanup
+
+Date: 2026-06-14
+
+Tag: `r47-pdf-selection-text-cleanup`
+
+Purpose: clean high-confidence PDF text-layer selection artifacts where an initial `I` after an opening quote is returned as `Tt`, `T'm`, or `IT`.
+
+Implemented:
+
+- Added `PDFSelectionTextCleaner` in core.
+- The cleaner only runs on the PDF selection path.
+- Repairs quoted or line-leading `Tt` to `It`.
+- Repairs quoted or line-leading `T'm` to `I'm`.
+- Repairs quoted or line-leading `IT` to `I` only before high-confidence first-person verbs such as `mean`, `guess`, `think`, or `should`.
+- Cleans both selected text and the context lookup path so Explain prompts, Selected text, and History store the corrected wording.
+- Added CoreChecks for the three real observed patterns and for acronym safeguards such as `IT support`.
+
+User value:
+
+- Selected text and History no longer preserve obvious PDF text-layer artifacts in these common quoted `I` cases.
+- The model receives cleaner prompts and can focus on explaining the English instead of correcting PDF artifacts.
+- The fix stays conservative and avoids broad OCR/spelling correction that could rewrite the author's words.
+
+Verification:
+
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `Scripts/verify-round.sh --package`
+
+Reusable lesson:
+
+- Only promote sample-driven PDF cleanup when the pattern repeats and has a safe boundary. Keep correction local to the source that produced the artifact.
+
 ## R46 - Reader Explain Interaction Polish
 
 Date: 2026-06-14

@@ -21,6 +21,8 @@ struct NativeSpeakerCoreChecks {
         try screenshotTextCleanerKeepsVideoDescriptionText()
         try screenshotTextCleanerKeepsPlainOCRText()
         try screenshotTextCleanerKeepsOrdinaryAppScreenshotText()
+        try pdfSelectionTextCleanerRepairsLeadingITextLayerArtifacts()
+        try pdfSelectionTextCleanerDoesNotRewriteOrdinaryAcronyms()
         try providerConfigurationBuildsEndpoints()
         try providerPresetsProvideSafeConnectionDefaults()
         try providerDisplayIdentityUsesPresetName()
@@ -300,6 +302,40 @@ struct NativeSpeakerCoreChecks {
         try check(result.text.contains("Never invent APIs"), "Cleaner removed app screenshot body.")
         try check(result.text.contains("Save"), "Ordinary app screenshot should remain close to raw OCR.")
         try check(result.removedLineCount == 0, "Ordinary app screenshot should not remove lines.")
+    }
+
+    private static func pdfSelectionTextCleanerRepairsLeadingITextLayerArtifacts() throws {
+        let cleaner = PDFSelectionTextCleaner()
+
+        try check(
+            cleaner.clean(#""Tt wasn't his fault.""#) == #""It wasn't his fault.""#,
+            "PDF selection cleaner should repair quoted Tt to It."
+        )
+        try check(
+            cleaner.clean(#""T'm a longshoreman.""#) == #""I'm a longshoreman.""#,
+            "PDF selection cleaner should repair quoted T'm to I'm."
+        )
+        try check(
+            cleaner.clean(#""IT mean really too.""#) == #""I mean really too.""#,
+            "PDF selection cleaner should repair quoted IT before lowercase words to I."
+        )
+        try check(
+            cleaner.clean("No, Tt wasn't his fault.") == "No, Tt wasn't his fault.",
+            "PDF selection cleaner should not rewrite mid-sentence Tt."
+        )
+    }
+
+    private static func pdfSelectionTextCleanerDoesNotRewriteOrdinaryAcronyms() throws {
+        let cleaner = PDFSelectionTextCleaner()
+
+        try check(
+            cleaner.clean("IT support was busy.") == "IT support was busy.",
+            "PDF selection cleaner should not rewrite unquoted IT acronyms."
+        )
+        try check(
+            cleaner.clean(#""IT Support was busy.""#) == #""IT Support was busy.""#,
+            "PDF selection cleaner should not rewrite IT before uppercase words."
+        )
     }
 
     private static func providerConfigurationBuildsEndpoints() throws {

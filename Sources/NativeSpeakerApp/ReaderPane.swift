@@ -36,9 +36,10 @@ struct ReaderPane: View {
                     viewModel.updatePDFPageIndex(pageIndex, for: document)
                 },
                 onSelectionChange: { selectedText in
+                    let cleanedSelection = PDFSelectionTextCleaner().clean(selectedText)
                     viewModel.updateSelection(
-                        text: selectedText,
-                        context: selectedText.isEmpty ? document.textContent.prefixString(1200) : document.textContent.contextSnippet(around: selectedText)
+                        text: cleanedSelection,
+                        context: cleanedSelection.isEmpty ? document.textContent.prefixString(1200) : document.textContent.contextSnippet(around: cleanedSelection)
                     )
                 }
             )

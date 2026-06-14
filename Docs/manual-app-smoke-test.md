@@ -206,9 +206,10 @@ Pass criteria: OCR produces readable text, screenshot cleanup does not remove th
 7. Select text and explain it.
 8. Confirm the result saves to History.
 9. Confirm the Reader header shows `PDF selection ready` and the Explain selection card shows `PDF Selection Ready`.
-10. Scroll to a later PDF page, quit the app, reopen it, and confirm the same PDF and page are restored.
+10. If selecting quoted text that starts with `I`, confirm obvious PDF text-layer artifacts such as `Tt wasn't`, `T'm`, or `IT mean` are cleaned in Selected text and History.
+11. Scroll to a later PDF page, quit the app, reopen it, and confirm the same PDF and page are restored.
 
-Pass criteria: PDF import, extraction-path feedback, text extraction, selection-ready feedback, explanation, history persistence, and page-level reading memory work.
+Pass criteria: PDF import, extraction-path feedback, text extraction, selection-ready feedback, conservative PDF selection cleanup, explanation, history persistence, and page-level reading memory work.
 
 ## Dashboard Check
 
