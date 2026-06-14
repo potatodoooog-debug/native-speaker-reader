@@ -254,6 +254,15 @@ Recent UI review screenshots live in `Docs/assets/`. The Dashboard should favor 
 
 Longer maintenance notes live in `Docs/maintenance-log.md`. Use it for round-level lessons, recurring bug patterns, packaging notes, and future skill ideas that are too operational for the product Dashboard.
 
+## Development Loop
+
+This repo keeps the current development process in two lightweight Markdown files:
+
+- `LOOP.md`: the reusable round loop for checking state, choosing a small target, implementing, verifying, documenting, committing, tagging, and pushing.
+- `STATE.md`: the current project handoff snapshot with latest round, launch commands, next candidate tasks, and deferred tooling decisions.
+
+These files are local project memory first and should be committed with the repo so GitHub has the same handoff state. They are intentionally not an external automation framework.
+
 ## Manual App Smoke Test
 
 Use `Docs/manual-app-smoke-test.md` to verify the real app experience across demo mode, normal mode, text import, image OCR import, PDF import, explanation, history save feedback, and favorites.

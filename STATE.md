@@ -1,0 +1,102 @@
+# MurMur Reader State
+
+Last updated: 2026-06-14
+
+## Current Snapshot
+
+- Latest round: R50 Loop Documentation Baseline.
+- Latest process tag target: `r50-loop-documentation-baseline`.
+- Latest product feature round: R49 PDF Selection Cleanup v2.
+- Latest product feature tag: `r49-pdf-selection-cleanup-v2`.
+- App display name: `MurMur Reader`.
+- Internal package/product, bundle id, Keychain service, UserDefaults keys, and Application Support directory still use `NativeSpeakerReader`.
+- Current double-click app path: `/Users/elriclee/Documents/native-speaker-reader/dist/MurMur Reader.app`.
+- Current Desktop launcher: `~/Desktop/MurMur Reader`.
+
+## Standard Commands
+
+Run the fast local checks:
+
+```sh
+swift build
+swift run NativeSpeakerCoreChecks
+swift run NativeSpeakerSmokeTests
+```
+
+Run the standard round harness:
+
+```sh
+Scripts/verify-round.sh
+```
+
+Run the local-only round harness:
+
+```sh
+Scripts/verify-round.sh --no-ai-validation
+```
+
+Run the packaging round harness:
+
+```sh
+Scripts/verify-round.sh --package
+```
+
+Build the local app bundle and Desktop launcher:
+
+```sh
+NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh
+```
+
+Launch the app during development:
+
+```sh
+swift run NativeSpeakerApp
+```
+
+Launch demo mode:
+
+```sh
+NSR_DEMO=1 swift run NativeSpeakerApp
+```
+
+## Current Product Notes
+
+- PDF selection cleanup is intentionally narrow and sample-driven.
+- The cleanup only runs on the PDF selection path.
+- Oversized selections are blocked before they enter Selection, Explain prompts, or History.
+- Demo/sample content can use Preview explanations without an API key.
+- User-imported text, screenshots, and PDFs require a live provider before Explain.
+- API keys must stay in Keychain or local environment variables. Do not write them into code, docs, screenshots, or logs.
+
+## Next Candidate Tasks
+
+1. Real PDF regression pass.
+
+Use the same real PDF sample in the app and verify:
+
+- `"T said yes."` becomes `"I said yes."`
+- `"T'm a longshoreman."` becomes `"I'm a longshoreman."`
+- `IT mean` first-person artifact still cleans only in the high-confidence PDF selection boundary.
+- A normal sentence like `No, T said yes.` is not rewritten.
+- A normal leading `a` line is not removed.
+- Accidental `Command + A` or very large selection shows `Selection Too Large`.
+
+2. Reader / Explain polish.
+
+If PDF behavior stays stable, inspect the actual selection-to-explanation loop for hierarchy, feedback, button state, and History flow.
+
+3. Settings information hierarchy polish.
+
+Keep Settings preset-first and user-facing. Avoid turning it into a technical provider form.
+
+## Deferred
+
+- Do not install or require external loop engineering tools yet.
+- Do not add `awizemann/harness` until real macOS UX friction testing needs an external dependency.
+- Do not add SnapshotTesting or ViewInspector until formal XCTest or Swift Testing targets exist.
+- Do not add SwiftLint or SwiftFormat until a style gate is worth the formatting churn.
+- Do not introduce TCA unless app state outgrows the current view-model/repository architecture.
+
+## Loop Memory
+
+`LOOP.md` is the reusable round process. `STATE.md` is the current handoff snapshot. Keep both local and GitHub-synced so future development starts with the same facts.

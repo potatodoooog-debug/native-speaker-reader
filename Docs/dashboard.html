@@ -920,7 +920,7 @@
       <strong>MurMur Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R49 PDF Selection Cleanup v2</div>
+    <div class="status">当前轮次：R50 Loop Documentation Baseline</div>
   </header>
 
   <main>
@@ -929,7 +929,7 @@
       <div class="metric"><span>Demo</span><strong>可体验</strong></div>
       <div class="metric"><span>Build</span><strong>通过</strong></div>
       <div class="metric"><span>Checks</span><strong>通过</strong></div>
-      <div class="metric"><span>Dashboard</span><strong>已重设计</strong></div>
+      <div class="metric"><span>Loop</span><strong>已文档化</strong></div>
       <div class="metric"><span>GitHub</span><strong>已推送</strong></div>
     </section>
 
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R49 PDF Selection Cleanup v2</span>
-          <h1 id="pageTitle">PDF 选区继续按样本变干净</h1>
-          <p class="lead">R49 只针对真实 PDF text-layer 样本补两条极窄规则：`"T said"` 修为 `"I said"`，以及移除一行孤立 `a` 后接第一人称 artifact 的情况。</p>
-          <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && Scripts/verify-round.sh --package</div>
+          <span class="eyebrow">R50 Loop Documentation Baseline</span>
+          <h1 id="pageTitle">把开发循环沉淀成项目记忆</h1>
+          <p class="lead">R50 把这几轮已经跑顺的节奏整理成 `LOOP.md` 和 `STATE.md`：先本地可用，再随 GitHub 同步，暂不引入外部 loop 工具。</p>
+          <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && Scripts/verify-round.sh --no-ai-validation</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>`"T said yes"` 会清理为 `"I said yes"`。</span></li>
-            <li><strong>2</strong><span>`a` + 下一行 `"T'm...` 只在高置信边界下移除孤立 `a`。</span></li>
-            <li><strong>3</strong><span>继续保留负例保护，不做通用拼写纠错。</span></li>
+            <li><strong>1</strong><span>`LOOP.md` 记录每轮从状态检查到 commit/tag/push 的固定流程。</span></li>
+            <li><strong>2</strong><span>`STATE.md` 保存当前 app 状态、命令、下一步候选和暂缓工具。</span></li>
+            <li><strong>3</strong><span>先作为仓库文档同步 GitHub，后续再打磨成可复用模板。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R49 回到 PDF 真实阅读样本，把两个重复出现且边界清楚的 text-layer artifact 收窄修掉。</p>
+          <p>R50 不加新功能，先把项目自己的开发 loop 文档化，让后续回合有清晰入口和交接状态。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>修 `T said`</h3>
-          <p>只在引号或行首附近，把 `T said` 修成 `I said`，不碰句中的普通文本。</p>
+          <h3>固定循环</h3>
+          <p>把检查状态、读上下文、选小目标、实现、验证、更新文档、commit/tag/push 写成可执行流程。</p>
         </article>
         <article class="panel">
-          <h3>修孤立 `a`</h3>
-          <p>只有当孤立 `a` 后面紧跟已知第一人称 artifact 时才移除，普通开头 `a` 保留。</p>
+          <h3>保存状态</h3>
+          <p>把当前轮次、启动路径、标准命令、下一步候选和暂缓事项放进 `STATE.md`。</p>
         </article>
         <article class="panel">
-          <h3>继续保守</h3>
-          <p>规则仍只接入 PDF selection path，Selected、History 和 prompt 会同步使用清理后文本。</p>
+          <h3>暂不自动化</h3>
+          <p>loop 先作为 Markdown 项目记忆存在，随 GitHub 同步，不引入外部无人值守工具。</p>
         </article>
       </div>
     </section>
@@ -988,7 +988,7 @@
       <div class="section-head">
         <div>
           <h2 id="screenshotsTitle">截图时间线</h2>
-          <p>后续每轮保留一张关键界面截图。R49 是 PDF 选区清理 v2，当前继续复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
+          <p>后续每轮保留一张关键界面截图。R50 是流程文档基线，当前继续复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
         </div>
       </div>
       <div class="screenshot-grid" id="screenshotGrid"></div>
@@ -1029,14 +1029,14 @@
           <p>生成 `dist/MurMur Reader.app`，可双击启动。</p>
         </article>
         <article class="panel">
-          <h3>跑自动检查</h3>
-          <div class="command">Scripts/verify-round.sh</div>
-          <p>验证 build、CoreChecks、Explain quality、SmokeTests、AIValidation、Dashboard parse 和 whitespace。</p>
+          <h3>跑本轮检查</h3>
+          <div class="command">Scripts/verify-round.sh --no-ai-validation</div>
+          <p>文档/流程轮次优先跑本地验证、Dashboard parse 和 whitespace，不强制 live provider。</p>
         </article>
         <article class="panel">
-          <h3>真实 API 检查</h3>
-          <div class="command">swift run NativeSpeakerAIValidation</div>
-          <p>有 Key 时做 live check；无 Key 时安全跳过并跑本地验证。</p>
+          <h3>查看开发循环</h3>
+          <div class="command">open LOOP.md STATE.md</div>
+          <p>这两个文件是当前 round loop 和 handoff 状态的入口，会随 GitHub 同步。</p>
         </article>
       </div>
     </section>
@@ -1062,7 +1062,7 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>R49 已补上这批真实 PDF 选区样本中的两个高置信 artifact；下一步建议回到真实使用验证和上下文交接整理。</p>
+          <p>R50 已把开发 loop 小范围文档化；下一步建议回到真实 PDF 回归，再决定是否做 Reader/Explain polish。</p>
         </div>
       </div>
       <div class="panel-grid">
@@ -1071,8 +1071,8 @@
           <p>用同一份 PDF 再测 `T said`、`T'm`、`IT mean`、孤立 `a` 和超大选区保护。</p>
         </article>
         <article class="panel">
-          <h3>Live 质量抽查</h3>
-          <p>在有 provider key 时，用少量样本人工比较 live 输出和 Preview 基线，不把结果写入日志。</p>
+          <h3>打磨 loop 模板</h3>
+          <p>让 `LOOP.md` 跑过两三轮真实开发后，再抽成给其他项目复用的中性模板。</p>
         </article>
         <article class="panel">
           <h3>Settings polish</h3>
@@ -1121,6 +1121,8 @@
           <p><strong>Maintenance Log</strong>：记录每轮关键问题、修复和经验的维护文档，和 Git tag / Dashboard 互补。</p>
           <p><strong>Shared Provider Config</strong>：非敏感 provider 配置保存到 Application Support JSON，让 App 和命令行验证 harness 读取同一份设置。</p>
           <p><strong>Harness Baseline</strong>：R44 新增的 `Scripts/verify-round.sh`，把每轮收尾验证收成一个本地、无外部依赖的入口。</p>
+          <p><strong>Development Loop</strong>：`LOOP.md` 记录本项目每轮从状态检查到 commit/tag/push 的固定开发循环。</p>
+          <p><strong>State Snapshot</strong>：`STATE.md` 保存当前 handoff 状态、可运行命令、下一步候选任务和暂缓工具决策。</p>
           <p><strong>当前限制</strong>：自定义比例和窗口状态已可保存，但还没有支持多个命名 Custom 模板。Focus Mode 已提供接近全屏的 App 内体验，macOS 原生全屏仍可一起使用。</p>
         </div>
       </details>
@@ -1766,18 +1768,29 @@
       {
         id: "R49",
         title: "PDF Selection Cleanup v2",
-        date: "当前轮次",
+        date: "2026-06-14",
         status: "已落地",
         modules: ["Reader", "PDF", "Text Cleanup", "Explain", "History", "Docs", "Verification"],
         purpose: "针对真实 PDF 样本中新增的 `T said` 和孤立 leading `a` artifact 做极窄清理。",
         features: ["T said -> I said", "stray leading a cleanup", "first-person artifact boundary", "mid-sentence safeguard", "ordinary leading a safeguard", "PDF selection only"],
         files: ["PDFSelectionTextCleaner.swift", "NativeSpeakerCoreChecks/main.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "Docs/dashboard.html"],
         checks: ["swift build", "CoreChecks", "verify-round --package"]
+      },
+      {
+        id: "R50",
+        title: "Loop Documentation Baseline",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["Workflow", "Docs", "State", "Verification"],
+        purpose: "把当前开发循环沉淀成本地优先、GitHub 同步的轻量项目文档。",
+        features: ["LOOP.md round process", "STATE.md handoff snapshot", "README entry", "Dashboard current state", "no external loop tooling", "future reusable template path"],
+        files: ["LOOP.md", "STATE.md", "README.md", "Docs/maintenance-log.md", "Docs/dashboard.html"],
+        checks: ["verify-round --no-ai-validation"]
       }
     ];
 
     const state = {
-      selectedRound: "R49",
+      selectedRound: "R50",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -1966,7 +1979,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R40" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R50" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>

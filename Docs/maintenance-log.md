@@ -6,6 +6,35 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R50 - Loop Documentation Baseline
+
+Date: 2026-06-14
+
+Tag: `r50-loop-documentation-baseline`
+
+Purpose: capture the working development loop as lightweight repo documentation before considering any external loop or harness tooling.
+
+Implemented:
+
+- Added `LOOP.md` as the reusable round process: check state, read context, pick one small target, implement, verify, update docs, commit, tag, and push.
+- Added `STATE.md` as the current project handoff snapshot with latest round, launch commands, next candidate tasks, and deferred tooling decisions.
+- Updated README and Dashboard so future work can discover the loop files from normal project entry points.
+- Kept the loop local and GitHub-synced through normal commits instead of adding automation or external dependencies.
+
+User value:
+
+- Future rounds can start from a clear handoff instead of reconstructing context from memory.
+- The development process becomes reusable without making the project heavier.
+- Commit/tag rollback points remain the source of truth for each finished round.
+
+Verification:
+
+- `Scripts/verify-round.sh --no-ai-validation`
+
+Reusable lesson:
+
+- Document the loop before automating it. A clear Markdown process is easier to review, adapt, and share than a premature toolchain.
+
 ## R49 - PDF Selection Cleanup v2
 
 Date: 2026-06-14
