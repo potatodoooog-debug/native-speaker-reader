@@ -27,6 +27,8 @@ final class ReaderViewModel: ObservableObject {
     @Published var providerConfigurationDraft: AIProviderConfiguration
     @Published var selectedProviderPresetID: String
     @Published var isImporting = false
+    @Published private(set) var historyDetailItemID: UUID?
+    @Published private(set) var historyDetailPrefersFavoritesFilter = false
     @Published private(set) var latestSavedLookup: LookupHistoryItem?
     @Published private(set) var aiServiceStatus: AIServiceStatus
     @Published private(set) var aiConnectionCheckStatus: AIConnectionCheckStatus = .idle
@@ -208,6 +210,7 @@ final class ReaderViewModel: ObservableObject {
         explanationFailure = nil
         if didChangeSelection {
             explanation = nil
+            historyDetailItemID = nil
             latestSavedLookup = nil
         }
     }
@@ -248,11 +251,47 @@ final class ReaderViewModel: ObservableObject {
         }
     }
 
+    func openHistoryItem(_ item: LookupHistoryItem, preferFavoritesFilter: Bool = false) {
+        if let document = sourceDocument(for: item) {
+            selectedDocument = document
+        } else if item.documentID != nil {
+            showStatus("Source document missing. Showing saved explanation.", systemImage: "exclamationmark.triangle")
+        }
+        historyDetailPrefersFavoritesFilter = preferFavoritesFilter && item.isFavorite
+        historyDetailItemID = item.id
+    }
+
+    func showCurrentExplanation() {
+        historyDetailPrefersFavoritesFilter = false
+        historyDetailItemID = nil
+    }
+
+    func sourceDocument(for item: LookupHistoryItem) -> ReadingDocument? {
+        guard let documentID = item.documentID else {
+            return nil
+        }
+        return repository.documents.first { $0.id == documentID }
+    }
+
+    func sourceSummary(for item: LookupHistoryItem) -> String {
+        guard item.documentID != nil else {
+            return "\(item.documentKind.displayName) · no source document"
+        }
+        guard let document = sourceDocument(for: item) else {
+            return "\(item.documentKind.displayName) · source missing"
+        }
+        return "\(document.kind.displayName) · \(document.title)"
+    }
+
     func deleteHistoryItem(_ item: LookupHistoryItem) {
         do {
             try repository.deleteHistoryItem(item)
             if latestSavedLookup?.id == item.id {
                 latestSavedLookup = nil
+            }
+            if historyDetailItemID == item.id {
+                historyDetailPrefersFavoritesFilter = false
+                historyDetailItemID = nil
             }
             showStatus("History item deleted.", systemImage: "trash")
             objectWillChange.send()
@@ -357,6 +396,8 @@ final class ReaderViewModel: ObservableObject {
             let result = try await explanationClient().explain(request, apiKey: apiKey)
             explanation = result
             let savedLookup = try repository.recordLookup(document: selectedDocument, request: request, result: result)
+            historyDetailPrefersFavoritesFilter = false
+            historyDetailItemID = nil
             latestSavedLookup = savedLookup
             showStatus("Explanation saved to History.", systemImage: "checkmark.circle.fill")
         } catch {
@@ -408,6 +449,8 @@ final class ReaderViewModel: ObservableObject {
         surroundingContext = ""
         explanation = nil
         explanationFailure = nil
+        historyDetailPrefersFavoritesFilter = false
+        historyDetailItemID = nil
         latestSavedLookup = nil
     }
 

@@ -6,6 +6,39 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R60 - Favorites Navigation Polish
+
+Date: 2026-06-14
+
+Tag: `r60-favorites-navigation-polish`
+
+Purpose: turn the left sidebar Favorites section from a passive summary into a useful review navigation entry.
+
+Implemented:
+
+- Added shared history-detail state to the reader view model so Library Favorites and Explain History can open the same saved explanation.
+- Made sidebar favorite rows clickable.
+- Clicking a favorite switches to its source document when the source still exists.
+- The right Explain panel opens the matching `History Detail` and moves the History list to the relevant page/filter.
+- Sidebar favorite rows now show the source summary, current viewing state, and a missing-source hint when needed.
+- History Detail now shows the saved explanation source summary.
+
+User value:
+
+- Favorites can be used as a real review list instead of a static preview.
+- Users can quickly reopen a saved explanation from the left sidebar, even when it came from another PDF, text import, or screenshot.
+- The app avoids implying exact PDF jump/highlight support before the history model stores page or coordinate data.
+
+Verification:
+
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `Scripts/verify-round.sh --package --no-ai-validation`
+
+Loop note:
+
+- No new loop rule was added. This round applied the Product Design Gate to a discoverability gap found in real use.
+
 ## R59 - History Scan Polish
 
 Date: 2026-06-14

@@ -6,8 +6,6 @@ struct ExplanationPanel: View {
     var onOpenSettings: () -> Void = {}
     @State private var historyFilter: HistoryFilter = .all
     @State private var showCurrentDocumentOnly = false
-    @State private var selectedHistoryItemID: UUID?
-    @State private var detailMode: DetailMode = .current
     @State private var historyPage = 1
     @State private var pendingHistoryDeletion: LookupHistoryItem?
 
@@ -16,17 +14,24 @@ struct ExplanationPanel: View {
     var body: some View {
         panelContent
             .onChange(of: viewModel.latestSavedLookup?.id) { _, newValue in
-                selectedHistoryItemID = newValue
-                detailMode = .current
+                if newValue != nil {
+                    viewModel.showCurrentExplanation()
+                }
             }
-            .onChange(of: viewModel.selectedText) { _, _ in
-                detailMode = .current
+            .onChange(of: viewModel.historyDetailItemID) { _, newValue in
+                guard let newValue else {
+                    return
+                }
+                if viewModel.historyDetailPrefersFavoritesFilter {
+                    historyFilter = .favorites
+                }
+                revealHistoryItem(newValue)
             }
             .onChange(of: historyFilter) { _, _ in
-                resetHistoryPage()
+                revealActiveHistoryItemOrResetPage()
             }
             .onChange(of: showCurrentDocumentOnly) { _, _ in
-                resetHistoryPage()
+                revealActiveHistoryItemOrResetPage()
             }
             .onChange(of: filteredHistory.count) { _, _ in
                 clampHistoryPage()
@@ -334,27 +339,22 @@ struct ExplanationPanel: View {
 
     @ViewBuilder
     private var detailView: some View {
-        switch detailMode {
-        case .current:
-            if let explanation = viewModel.explanation {
-                savedLookupNotice
-                ExplanationResultView(result: explanation)
-            } else if !hasSelection {
-                waitingState
-            }
-        case .history:
-            if let selectedHistoryItem {
-                HistoryDetailView(item: selectedHistoryItem, onBack: {
-                    detailMode = .current
-                }) {
-                    viewModel.toggleFavorite(selectedHistoryItem)
+        if let selectedHistoryItem {
+            HistoryDetailView(
+                item: selectedHistoryItem,
+                sourceSummary: viewModel.sourceSummary(for: selectedHistoryItem),
+                isSourceMissing: selectedHistoryItem.documentID != nil && viewModel.sourceDocument(for: selectedHistoryItem) == nil,
+                onBack: {
+                    viewModel.showCurrentExplanation()
                 }
-            } else if let explanation = viewModel.explanation {
-                savedLookupNotice
-                ExplanationResultView(result: explanation)
-            } else if !hasSelection {
-                waitingState
+            ) {
+                viewModel.toggleFavorite(selectedHistoryItem)
             }
+        } else if let explanation = viewModel.explanation {
+            savedLookupNotice
+            ExplanationResultView(result: explanation)
+        } else if !hasSelection {
+            waitingState
         }
     }
 
@@ -373,10 +373,9 @@ struct ExplanationPanel: View {
                 ForEach(pagedHistory) { item in
                     HistoryRow(
                         item: item,
-                        isSelected: selectedHistoryItemID == item.id,
+                        isSelected: activeHistoryItemID == item.id,
                         onSelect: {
-                            selectedHistoryItemID = item.id
-                            detailMode = .history
+                            viewModel.openHistoryItem(item)
                         },
                         onFavorite: {
                             viewModel.toggleFavorite(item)
@@ -537,10 +536,14 @@ struct ExplanationPanel: View {
     }
 
     private var selectedHistoryItem: LookupHistoryItem? {
-        guard let selectedHistoryItemID else {
+        guard let historyDetailItemID = viewModel.historyDetailItemID else {
             return nil
         }
-        return filteredHistory.first { $0.id == selectedHistoryItemID }
+        return viewModel.repository.history.first { $0.id == historyDetailItemID }
+    }
+
+    private var activeHistoryItemID: UUID? {
+        viewModel.historyDetailItemID ?? viewModel.latestSavedLookup?.id
     }
 
     private var hasSelection: Bool {
@@ -580,12 +583,24 @@ struct ExplanationPanel: View {
         historyPage = min(max(1, historyPage), historyPageCount)
     }
 
+    private func revealActiveHistoryItemOrResetPage() {
+        if let activeHistoryItemID,
+           filteredHistory.contains(where: { $0.id == activeHistoryItemID }) {
+            revealHistoryItem(activeHistoryItemID)
+        } else {
+            resetHistoryPage()
+        }
+    }
+
+    private func revealHistoryItem(_ itemID: UUID) {
+        guard let index = filteredHistory.firstIndex(where: { $0.id == itemID }) else {
+            return
+        }
+        historyPage = (index / historyPageSize) + 1
+    }
+
     private func deleteHistoryItem(_ item: LookupHistoryItem) {
         viewModel.deleteHistoryItem(item)
-        if selectedHistoryItemID == item.id {
-            selectedHistoryItemID = nil
-            detailMode = .current
-        }
         clampHistoryPage()
     }
 }
@@ -600,11 +615,6 @@ private extension String {
         let endIndex = index(startIndex, offsetBy: maxLength)
         return "\(self[..<endIndex])..."
     }
-}
-
-private enum DetailMode {
-    case current
-    case history
 }
 
 private enum HistoryFilter: String, CaseIterable, Identifiable {
@@ -656,6 +666,8 @@ private struct ExplanationSection: View {
 
 private struct HistoryDetailView: View {
     let item: LookupHistoryItem
+    let sourceSummary: String
+    let isSourceMissing: Bool
     let onBack: () -> Void
     let onFavorite: () -> Void
 
@@ -668,6 +680,10 @@ private struct HistoryDetailView: View {
                     Text(item.createdAt.formatted(date: .abbreviated, time: .shortened))
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    Label(sourceSummary, systemImage: isSourceMissing ? "exclamationmark.triangle" : "doc.text")
+                        .font(.caption)
+                        .foregroundStyle(isSourceMissing ? .orange : .secondary)
+                        .lineLimit(1)
                 }
                 Spacer()
                 Button(action: onBack) {

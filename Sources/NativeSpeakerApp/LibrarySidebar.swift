@@ -42,15 +42,14 @@ struct LibrarySidebar: View {
                     )
                 } else {
                     ForEach(favorites) { item in
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(item.selectedText)
-                                .font(.callout)
-                                .lineLimit(2)
-                            Text(item.createdAt, style: .date)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                        FavoriteSidebarRow(
+                            item: item,
+                            sourceSummary: viewModel.sourceSummary(for: item),
+                            isSelected: viewModel.historyDetailItemID == item.id,
+                            isSourceMissing: item.documentID != nil && viewModel.sourceDocument(for: item) == nil
+                        ) {
+                            viewModel.openHistoryItem(item, preferFavoritesFilter: true)
                         }
-                        .padding(.vertical, 4)
                     }
                 }
             }
@@ -78,6 +77,53 @@ private struct EmptySidebarRow: View {
             }
         }
         .padding(.vertical, 3)
+    }
+}
+
+private struct FavoriteSidebarRow: View {
+    let item: LookupHistoryItem
+    let sourceSummary: String
+    let isSelected: Bool
+    let isSourceMissing: Bool
+    let onOpen: () -> Void
+
+    var body: some View {
+        Button(action: onOpen) {
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    Image(systemName: isSelected ? "eye.fill" : "star.fill")
+                        .font(.caption)
+                        .foregroundStyle(isSelected ? Color.accentColor : .yellow)
+                        .frame(width: 14)
+                    Text(item.selectedText)
+                        .font(.callout)
+                        .fontWeight(isSelected ? .semibold : .regular)
+                        .lineLimit(2)
+                }
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(item.createdAt.formatted(date: .abbreviated, time: .omitted))
+                    Text(isSelected ? "Viewing in Explain" : sourceSummary)
+                        .lineLimit(1)
+                        .foregroundStyle(isSourceMissing ? .orange : .secondary)
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+            .padding(.vertical, 5)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .listRowBackground(isSelected ? Color.accentColor.opacity(0.12) : Color.clear)
+        .help(helpText)
+    }
+
+    private var helpText: String {
+        if isSourceMissing {
+            return "Open saved explanation. The source document is no longer in the Library."
+        }
+        return "Open this favorite in Explain."
     }
 }
 

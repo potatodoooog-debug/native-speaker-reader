@@ -4,10 +4,10 @@ Last updated: 2026-06-14
 
 ## Current Snapshot
 
-- Latest round: R59 History Scan Polish.
-- Latest tag target: `r59-history-scan-polish`.
-- Previous process round: R58 Agent Entry Rules and Product Design Gate.
-- Previous process tag: `r58-agent-entry-design-gate`.
+- Latest round: R60 Favorites Navigation Polish.
+- Latest tag target: `r60-favorites-navigation-polish`.
+- Previous UI round: R59 History Scan Polish.
+- Previous UI tag: `r59-history-scan-polish`.
 - App display name: `MurMur Reader`.
 - Internal package/product, bundle id, Keychain service, UserDefaults keys, and Application Support directory still use `NativeSpeakerReader`.
 - Current double-click app path: `/Users/elriclee/Documents/native-speaker-reader/dist/MurMur Reader.app`.
@@ -77,6 +77,8 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 - User-imported text, screenshots, and PDFs require a live provider before Explain.
 - In live-ready mode, the Explain panel uses the compact top pill for provider status and keeps the main panel focused on selection, action, explanation, and History.
 - History rows show clearer scan metadata: selected rows get a `Viewing` marker, favorited rows show `Favorite`, and `History Detail` returns with `Back to Current`.
+- Sidebar Favorites are clickable review entries. Clicking one opens the saved explanation in the right Explain panel, switches to the source document when available, and shows a missing-source hint when the original document is gone.
+- Favorite navigation intentionally does not jump to an exact PDF page, text range, or screenshot coordinate yet. That would need source-location data in history records.
 - API keys must stay in Keychain or local environment variables. Do not write them into code, docs, screenshots, or logs.
 - The project loop is the default development rhythm, not a rigid rule. Use the Exception Protocol when evidence falls outside the expected checklist.
 - `AGENTS.md` is the repo entry rulebook for future agents; `LOOP.md` is the round workflow; `STATE.md` is the current handoff snapshot.
@@ -87,14 +89,15 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 
 ## Next Candidate Tasks
 
-1. History scan polish pass in the app.
+1. Favorites navigation pass in the app.
 
 Create or reuse at least two saved explanations and verify:
 
-- Clicking a History row opens `History Detail`.
-- The selected History row shows `Viewing`.
+- Favoriting a History row adds it to the left sidebar Favorites section.
+- Clicking a left sidebar favorite opens `History Detail` in the right Explain panel.
+- The left favorite row shows `Viewing in Explain`.
+- If the favorite belongs to another document, the Library selection switches to that source document.
 - `Back to Current` returns to the current explanation.
-- Favorited rows show `Favorite` in row metadata.
 - Delete confirmation still names the selected text.
 
 2. Explain panel focus pass in the app.
@@ -122,7 +125,7 @@ Use the same real PDF sample in the app and verify:
 
 4. Reader / Explain polish.
 
-Continue with button feedback and compact review flow if the R59 History scan change feels better.
+Continue with button feedback, compact review flow, or future source-location planning if the R60 Favorites navigation feels better.
 
 5. Settings information hierarchy polish.
 
