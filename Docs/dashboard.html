@@ -920,7 +920,7 @@
       <strong>MurMur Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R45 Explain Quality Evaluation</div>
+    <div class="status">当前轮次：R46 Reader Explain Interaction Polish</div>
   </header>
 
   <main>
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R45 Explain Quality Evaluation</span>
-          <h1 id="pageTitle">解释质量有基线</h1>
-          <p class="lead">R45 用固定英文样本检查 Explain 输出结构和教学信号，让 prompt、Preview 或 parser 改动不再悄悄削弱学习体验。</p>
+          <span class="eyebrow">R46 Reader Explain Interaction Polish</span>
+          <h1 id="pageTitle">选区已就绪，看得见</h1>
+          <p class="lead">R46 让 Reader 和 Explain 同时确认选中文字已准备好，PDF 选区会明确显示 `PDF Selection Ready`。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && Scripts/verify-round.sh --package</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>新增 `NativeSpeakerExplainQualityChecks`，默认使用 PreviewAIClient。</span></li>
-            <li><strong>2</strong><span>固定样本覆盖 idiom、语气、上下文连接、phrasal verb、复杂句和学习者误区。</span></li>
-            <li><strong>3</strong><span>检查结构和教学信号，不做脆弱的全文 snapshot 比对。</span></li>
+            <li><strong>1</strong><span>Explain 选区卡显示 `Selection Ready` 或 `PDF Selection Ready`。</span></li>
+            <li><strong>2</strong><span>Reader header 同步显示 `Selection ready` 或 `PDF selection ready`。</span></li>
+            <li><strong>3</strong><span>无选区时 PDF 会提示在页面里拖选英文。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R45 给 MurMur Reader 的核心价值建立本地护栏：解释必须像阅读教练，而不是泛泛翻译器。</p>
+          <p>R46 解决的是操作反馈：用户选中文字之后，立刻知道 Explain 已经拿到这段内容。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>固定阅读样本</h3>
-          <p>六条样本覆盖真实阅读里最容易误解的表达、语气和句法场景。</p>
+          <h3>Explain 状态更明确</h3>
+          <p>选中后卡片从普通 `Selected` 升级为 ready 状态，并保留选中文本、来源和 context 摘要。</p>
         </article>
         <article class="panel">
-          <h3>结构和信号检查</h3>
-          <p>检查五个解释字段、多个 usage scenarios、2-5 个 key phrases、上下文/语气/语法/误区信号。</p>
+          <h3>PDF 选择不含糊</h3>
+          <p>PDF 场景使用专门文案，用户能确认页面里的选中文字已经进入 Explain。</p>
         </article>
         <article class="panel">
-          <h3>接入标准 harness</h3>
-          <p>`Scripts/verify-round.sh` 默认跑质量基线，回归会在每轮收尾时暴露。</p>
+          <h3>Reader 侧也反馈</h3>
+          <p>Reader header 用轻量状态提示当前选区已准备好，不打断阅读。</p>
         </article>
       </div>
     </section>
@@ -988,7 +988,7 @@
       <div class="section-head">
         <div>
           <h2 id="screenshotsTitle">截图时间线</h2>
-          <p>后续每轮保留一张关键界面截图。R45 是解释质量 harness 轮，当前继续复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
+          <p>后续每轮保留一张关键界面截图。R46 是交互 polish 轮，当前继续复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
         </div>
       </div>
       <div class="screenshot-grid" id="screenshotGrid"></div>
@@ -1062,14 +1062,10 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>R45 已建立解释质量基线；下一步可以小范围打磨 Reader / Explain 的交互反馈。</p>
+          <p>R46 已补上选区反馈；下一步可以继续观察真实阅读路径，再决定是否做更细的 PDF polish。</p>
         </div>
       </div>
       <div class="panel-grid">
-        <article class="panel">
-          <h3>Reader / Explain polish</h3>
-          <p>小范围增强选中文字后的状态反馈，尤其是 PDF 选区和 Explain 面板之间的可发现性。</p>
-        </article>
         <article class="panel">
           <h3>PDF 阅读 polish</h3>
           <p>继续观察页级恢复是否足够，再决定是否需要精确滚动 offset。</p>
@@ -1077,6 +1073,10 @@
         <article class="panel">
           <h3>Live 质量抽查</h3>
           <p>在有 provider key 时，用少量样本人工比较 live 输出和 Preview 基线，不把结果写入日志。</p>
+        </article>
+        <article class="panel">
+          <h3>Settings polish</h3>
+          <p>如果 provider 配置继续增加，可再做一轮信息层级整理，避免 Settings 变成技术表单。</p>
         </article>
       </div>
     </section>
@@ -1106,6 +1106,7 @@
           <p><strong>History Pagination</strong>：Explain 面板中的历史记录按页展示，并支持确认删除和页码跳转。</p>
           <p><strong>Explanation Quality Template</strong>：核心解释 prompt 的产品契约，要求输出稳定覆盖真实含义、语气、语法、场景、可复用表达和常见误区。</p>
           <p><strong>Explain Quality Checks</strong>：R45 新增的本地质量基线，用固定样本检查 Explain 输出结构和教学信号，不调用 live provider。</p>
+          <p><strong>Selection Ready</strong>：R46 新增的选区状态反馈。Reader 和 Explain 都会显示当前选中文字已准备好；PDF 使用专门文案。</p>
           <p><strong>Provider Diagnostics</strong>：把 live provider 失败归类为用户能处理的问题，例如 API Key、账号权限、模型名、Base URL、API type、网络或 provider 临时不可用。</p>
           <p><strong>Screenshot Text Cleanup</strong>：图片 OCR 后的本地清理层，针对社交截图去掉明显 UI 噪音，同时保守保留普通图片正文。</p>
           <p><strong>Import Feedback</strong>：导入后的底部非阻塞反馈，显示导入结果、清理摘要和字数信息。</p>
@@ -1719,18 +1720,29 @@
       {
         id: "R45",
         title: "Explain Quality Evaluation",
-        date: "当前轮次",
+        date: "2026-06-14",
         status: "已落地",
         modules: ["AI", "Explain", "Harness", "Quality", "Docs", "Verification"],
         purpose: "用固定英文样本建立 Explain 输出质量基线，保护阅读教练式解释体验。",
         features: ["NativeSpeakerExplainQualityChecks", "6 个固定阅读样本", "PreviewAIClient quality baseline", "结构字段检查", "上下文/语气/语法/误区信号检查", "接入 verify-round"],
         files: ["Package.swift", "NativeSpeakerExplainQualityChecks/main.swift", "Scripts/verify-round.sh", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "Docs/dashboard.html"],
         checks: ["swift run NativeSpeakerExplainQualityChecks", "verify-round --package"]
+      },
+      {
+        id: "R46",
+        title: "Reader Explain Interaction Polish",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["Reader", "Explain", "PDF", "UX", "SwiftUI", "Docs", "Verification"],
+        purpose: "让用户选中文字后立即知道 Reader 和 Explain 已捕捉到当前选区。",
+        features: ["Selection Ready", "PDF Selection Ready", "Reader header selection status", "PDF empty-selection guidance", "context-ready summary preserved", "no PDF architecture change"],
+        files: ["ExplanationPanel.swift", "ReaderPane.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "Docs/dashboard.html"],
+        checks: ["swift build", "verify-round --package"]
       }
     ];
 
     const state = {
-      selectedRound: "R45",
+      selectedRound: "R46",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",

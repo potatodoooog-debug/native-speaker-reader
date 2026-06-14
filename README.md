@@ -138,6 +138,8 @@ swift run NativeSpeakerExplainQualityChecks
 
 It uses fixed English reading samples and checks that Preview explanations keep the expected structure, mention the selected expression, include multiple usage scenarios and review chunks, and preserve context, tone, grammar, and learner-risk signals. It is a lightweight regression harness, not a full automatic quality score.
 
+When text is selected, the Reader header and Explain panel both show a lightweight ready state. PDFs use `PDF Selection Ready` so it is clear that text selected inside the PDF page is available for explanation.
+
 ## Screenshot Text Cleanup
 
 Image and screenshot imports run local Vision OCR, then apply a conservative cleanup pass before saving the document. The cleanup is designed for social and video-platform screenshots such as X/Twitter posts and YouTube comments: it removes obvious navigation labels, action buttons, standalone interaction counts, view counts, short timestamps, repeated lines, username metadata, and short OCR interaction noise while preserving the post body, comment text, video title, readable description text, hashtags, and links for reading.

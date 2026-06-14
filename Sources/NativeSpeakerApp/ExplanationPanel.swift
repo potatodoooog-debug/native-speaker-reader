@@ -157,9 +157,16 @@ struct ExplanationPanel: View {
     private var selectionCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             if hasSelection {
-                Text("Selected")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                HStack(spacing: 8) {
+                    Label(selectionReadyTitle, systemImage: "checkmark.circle.fill")
+                        .font(.caption)
+                        .fontWeight(.medium)
+                        .foregroundStyle(.green)
+                    Text(selectionSourceSummary)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                }
                 Text(viewModel.selectedText)
                     .font(.body)
                     .textSelection(.enabled)
@@ -172,7 +179,7 @@ struct ExplanationPanel: View {
             } else {
                 Label("No Selection", systemImage: "cursorarrow.click")
                     .font(.headline)
-                Text("Select text in the reader to prepare an explanation.")
+                Text(emptySelectionGuidance)
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
@@ -220,6 +227,27 @@ struct ExplanationPanel: View {
             return "Open Settings to Explain"
         }
         return "Explain Selection"
+    }
+
+    private var selectionReadyTitle: String {
+        if viewModel.selectedDocument?.kind == .pdf {
+            return "PDF Selection Ready"
+        }
+        return "Selection Ready"
+    }
+
+    private var selectionSourceSummary: String {
+        guard let document = viewModel.selectedDocument else {
+            return "Ready to explain"
+        }
+        return "\(document.kind.displayName) · ready to explain"
+    }
+
+    private var emptySelectionGuidance: String {
+        if viewModel.selectedDocument?.kind == .pdf {
+            return "Drag across English text in the PDF page, then explain the selection."
+        }
+        return "Select text in the reader to prepare an explanation."
     }
 
     @ViewBuilder

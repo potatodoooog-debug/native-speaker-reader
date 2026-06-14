@@ -103,6 +103,13 @@ private struct ReaderHeader: View {
 
             Spacer()
 
+            if !viewModel.selectedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                Label(selectionStatusTitle, systemImage: "checkmark.circle.fill")
+                    .font(.caption)
+                    .foregroundStyle(.green)
+                    .help("The selected text is ready in the Explain panel.")
+            }
+
             if viewModel.isImporting {
                 ProgressView()
                     .controlSize(.small)
@@ -115,6 +122,13 @@ private struct ReaderHeader: View {
             }
         }
         .padding()
+    }
+
+    private var selectionStatusTitle: String {
+        if document.kind == .pdf {
+            return "PDF selection ready"
+        }
+        return "Selection ready"
     }
 }
 

@@ -63,18 +63,19 @@ Expected purpose: verify the learning loop without any OpenAI API key.
 6. Confirm a structured explanation appears.
 7. Confirm the result includes `中文精讲`, `语法解析`, `场景与语气`, `可复用表达`, and `自然表达提示`.
 8. Confirm the explanation is focused on the selected text and does not summarize the whole article.
-9. Confirm `Saved to History` appears above the result.
-10. Confirm the newest History row is selected without duplicating the full explanation detail below the current result.
-11. Click the History row to open `History Detail`, then click `Current` to return to the current explanation.
-12. Click the star button and confirm the item can be favorited.
-13. Open the toolbar `Layout` menu and switch between `Reading Focus`, `Balanced`, `Review Mode`, and `Split Screen`.
-14. Confirm the Reader and Explain columns resize in a useful way, then restart the app and confirm the selected layout is remembered.
-15. In `Reading Focus`, confirm the Reader clearly feels dominant.
-16. In `Review Mode`, confirm the Explain panel has enough room for explanation and History Detail review.
-17. From `Split Screen`, switch directly back to `Reading Focus` and confirm the workspace visibly refreshes.
-18. Open the toolbar `Focus` menu, choose `Reader Focus`, and confirm Explain is hidden while Library and Reader remain.
-19. Choose `Explain Focus` and confirm the Explain panel becomes the main workspace.
-20. Choose `Standard` or any `Layout` preset and confirm the normal workspace returns.
+9. Confirm the Reader header shows `Selection ready` and the Explain selection card shows `Selection Ready`.
+10. Confirm `Saved to History` appears above the result.
+11. Confirm the newest History row is selected without duplicating the full explanation detail below the current result.
+12. Click the History row to open `History Detail`, then click `Current` to return to the current explanation.
+13. Click the star button and confirm the item can be favorited.
+14. Open the toolbar `Layout` menu and switch between `Reading Focus`, `Balanced`, `Review Mode`, and `Split Screen`.
+15. Confirm the Reader and Explain columns resize in a useful way, then restart the app and confirm the selected layout is remembered.
+16. In `Reading Focus`, confirm the Reader clearly feels dominant.
+17. In `Review Mode`, confirm the Explain panel has enough room for explanation and History Detail review.
+18. From `Split Screen`, switch directly back to `Reading Focus` and confirm the workspace visibly refreshes.
+19. Open the toolbar `Focus` menu, choose `Reader Focus`, and confirm Explain is hidden while Library and Reader remain.
+20. Choose `Explain Focus` and confirm the Explain panel becomes the main workspace.
+21. Choose `Standard` or any `Layout` preset and confirm the normal workspace returns.
 
 Pass criteria: demo explanation, history save feedback, history selection, favorite toggle, layout preset persistence, layout refresh, and Focus mode all work.
 
@@ -204,9 +205,10 @@ Pass criteria: OCR produces readable text, screenshot cleanup does not remove th
 6. Confirm the Reader can display or extract readable text.
 7. Select text and explain it.
 8. Confirm the result saves to History.
-9. Scroll to a later PDF page, quit the app, reopen it, and confirm the same PDF and page are restored.
+9. Confirm the Reader header shows `PDF selection ready` and the Explain selection card shows `PDF Selection Ready`.
+10. Scroll to a later PDF page, quit the app, reopen it, and confirm the same PDF and page are restored.
 
-Pass criteria: PDF import, extraction-path feedback, text extraction, selection, explanation, history persistence, and page-level reading memory work.
+Pass criteria: PDF import, extraction-path feedback, text extraction, selection-ready feedback, explanation, history persistence, and page-level reading memory work.
 
 ## Dashboard Check
 

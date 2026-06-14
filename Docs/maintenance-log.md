@@ -6,6 +6,38 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R46 - Reader Explain Interaction Polish
+
+Date: 2026-06-14
+
+Tag: `r46-reader-explain-interaction-polish`
+
+Purpose: make selected-text state clearer between the Reader and Explain panels, especially for PDF selection.
+
+Implemented:
+
+- Explain selection card now shows `Selection Ready` when text is selected.
+- PDF selections show `PDF Selection Ready` so users know PDF page text has reached Explain.
+- The selection card keeps the selected text, document source, and context summary visible in one place.
+- Empty PDF selections now tell users to drag across English text in the PDF page.
+- Reader header shows a compact `Selection ready` or `PDF selection ready` status after selection.
+- Kept the change lightweight: no modal, no new PDF architecture, no page-aware context migration.
+
+User value:
+
+- Users get immediate confirmation that their selection was captured.
+- PDF selection feels less ambiguous because both Reader and Explain acknowledge it.
+- The Explain action is easier to understand without adding a tutorial layer.
+
+Verification:
+
+- `swift build`
+- `Scripts/verify-round.sh --package`
+
+Reusable lesson:
+
+- Interaction polish should clarify the next action at the point of work. For this app, a small status near selection beats a heavier onboarding surface.
+
 ## R45 - Explain Quality Evaluation
 
 Date: 2026-06-14
