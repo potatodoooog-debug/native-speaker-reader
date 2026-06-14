@@ -920,7 +920,7 @@
       <strong>MurMur Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R58 Agent Entry Rules and Product Design Gate</div>
+    <div class="status">当前轮次：R59 History Scan Polish</div>
   </header>
 
   <main>
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R58 Agent Entry Rules and Product Design Gate</span>
-          <h1 id="pageTitle">把产品判断写进项目入口</h1>
-          <p class="lead">R58 新增 `AGENTS.md`，并把设计美观、交互逻辑、状态反馈和截图里程碑策略写入 loop，让后续开发不只会跑流程，也会守住产品体验。</p>
+          <span class="eyebrow">R59 History Scan Polish</span>
+          <h1 id="pageTitle">让 History 更容易扫读</h1>
+          <p class="lead">R59 优化 History row 的当前项、收藏状态和返回当前解释路径，让右栏复习体验更清楚、更安静。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && Scripts/verify-round.sh --no-ai-validation</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>`AGENTS.md` 成为新 agent 的 repo 入口规则。</span></li>
-            <li><strong>2</strong><span>`LOOP.md` 增加 Product Design Gate。</span></li>
-            <li><strong>3</strong><span>截图时间线改为 Visual Milestones，而不是每轮硬性截图。</span></li>
+            <li><strong>1</strong><span>选中的 History row 显示 `Viewing`。</span></li>
+            <li><strong>2</strong><span>收藏 row 的 metadata 显示 `Favorite`。</span></li>
+            <li><strong>3</strong><span>`History Detail` 返回按钮改成 `Back to Current`。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R58 是流程资产补强：把已经验证有效的产品设计判断沉淀为每轮可执行的 gate。</p>
+          <p>R59 是小范围 History UI polish：不改变数据模型，只改善扫读、选中态和返回路径。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>入口规则</h3>
-          <p>`AGENTS.md` 说明新会话先读什么、如何保护 secrets、如何验证和收尾。</p>
+          <h3>当前项更清楚</h3>
+          <p>打开的 History row 会显示 `Viewing`，并用更明确的选中态区分。</p>
         </article>
         <article class="panel">
-          <h3>设计门槛</h3>
-          <p>UI/UX 轮次必须检查视觉层级、状态反馈、误操作防护和可发现性。</p>
+          <h3>收藏可扫读</h3>
+          <p>收藏项不只靠星标按钮，也在 metadata 中显示 `Favorite`。</p>
         </article>
         <article class="panel">
-          <h3>截图策略</h3>
-          <p>Dashboard 截图只记录关键视觉里程碑，不再要求每轮都新增截图。</p>
+          <h3>返回更直接</h3>
+          <p>`Back to Current` 比 `Current` 更清楚地说明会回到当前解释。</p>
         </article>
       </div>
     </section>
@@ -1062,13 +1062,13 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>R58 已补上 agent 入口规则和产品设计 gate；下一步建议继续做 History 扫描体验 polish。</p>
+          <p>R59 已改善 History 扫描体验；下一步建议手测 History Detail、Favorite、Delete 和分页，再决定是否补一张视觉里程碑截图。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>History 扫描体验</h3>
-          <p>优化 History 当前项、卡片密度、长文本截断和返回当前解释的可发现性。</p>
+          <h3>History 手测</h3>
+          <p>点击 History row，确认 `Viewing`、`Favorite` 和 `Back to Current` 都按预期出现。</p>
         </article>
         <article class="panel">
           <h3>Reader/Explain polish</h3>
@@ -1113,6 +1113,7 @@
           <p><strong>Multiline PDF Leading Glyph Cleanup</strong>：R56 删除多行 PDF 选区内部的 standalone `a` artifact，同时保留周围对话行。</p>
           <p><strong>Explain Panel Focus Polish</strong>：R57 在 live-ready 模式隐藏重复 provider 大卡片，让右栏优先呈现选区和解释任务。</p>
           <p><strong>Agent Entry Rules and Product Design Gate</strong>：R58 新增 `AGENTS.md`，并把产品设计 gate 和截图里程碑策略写入 loop。</p>
+          <p><strong>History Scan Polish</strong>：R59 增强 History row 选中态、收藏 metadata 和返回当前解释的可发现性。</p>
           <p><strong>PDF Selection Context Alignment</strong>：R51 先用原始 PDFKit 选区定位上下文，再清理选区和上下文，避免 Explain 使用错误段落。</p>
           <p><strong>NativeSpeakerPDFRegression</strong>：R53 新增的可选本地真实 PDF 探针，检查 artifact 计数、上下文对齐、负例和 size guard，不打印 PDF 正文。</p>
           <p><strong>Selection Size Guard</strong>：R48 新增的选区大小保护。误触全选或超大选择会被拦截，不进入 Explain prompt、Selection 卡片或 History。</p>
@@ -1876,18 +1877,29 @@
       {
         id: "R58",
         title: "Agent Entry Rules and Product Design Gate",
-        date: "当前轮次",
+        date: "2026-06-14",
         status: "已落地",
         modules: ["Workflow", "Docs", "Design", "State", "Dashboard"],
         purpose: "把 repo 入口规则、产品设计优先级和截图里程碑策略沉淀进项目 loop。",
         features: ["AGENTS.md", "Product Design Gate", "Visual Milestones", "dashboard screenshot policy", "STATE handoff update", "README project memory update"],
         files: ["AGENTS.md", "LOOP.md", "README.md", "STATE.md", "Docs/maintenance-log.md", "Docs/dashboard.html"],
         checks: ["dashboard inline script parse", "git diff --check", "verify-round --no-ai-validation"]
+      },
+      {
+        id: "R59",
+        title: "History Scan Polish",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["Explain", "History", "UI", "Docs", "Verification"],
+        purpose: "让 History row 更容易扫读，并让 History Detail 返回当前解释更可发现。",
+        features: ["Viewing marker", "Favorite metadata", "Back to Current", "selected row emphasis", "quieter idle border", "HistoryRow subviews"],
+        files: ["ExplanationPanel.swift", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
+        checks: ["swift build", "CoreChecks", "verify-round --package --no-ai-validation"]
       }
     ];
 
     const state = {
-      selectedRound: "R58",
+      selectedRound: "R59",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -2076,7 +2088,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R58" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R59" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>

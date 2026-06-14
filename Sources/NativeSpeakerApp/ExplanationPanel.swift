@@ -671,7 +671,7 @@ private struct HistoryDetailView: View {
                 }
                 Spacer()
                 Button(action: onBack) {
-                    Label("Current", systemImage: "arrow.uturn.backward")
+                    Label("Back to Current", systemImage: "arrow.uturn.backward")
                 }
                 .buttonStyle(.bordered)
                 Button(action: onFavorite) {
@@ -707,29 +707,7 @@ private struct HistoryRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(item.selectedText)
-                        .font(.callout)
-                        .lineLimit(3)
-                    Text(item.createdAt.formatted(date: .abbreviated, time: .shortened))
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                Button(action: onFavorite) {
-                    Image(systemName: item.isFavorite ? "star.fill" : "star")
-                }
-                .buttonStyle(.plain)
-                .help(item.isFavorite ? "Remove favorite" : "Mark as favorite")
-
-                Button(role: .destructive, action: onDelete) {
-                    Image(systemName: "trash")
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-                .help("Delete history item")
-            }
+            rowHeader
             Text(item.explanationSummary)
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -737,13 +715,62 @@ private struct HistoryRow: View {
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(isSelected ? Color.accentColor.opacity(0.08) : Color.clear)
+        .background(isSelected ? Color.accentColor.opacity(0.09) : Color.clear)
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .overlay {
             RoundedRectangle(cornerRadius: 8)
-                .stroke(isSelected ? Color.accentColor.opacity(0.55) : Color.secondary.opacity(0.18))
+                .stroke(isSelected ? Color.accentColor.opacity(0.6) : Color.secondary.opacity(0.12))
         }
         .contentShape(Rectangle())
         .onTapGesture(perform: onSelect)
+    }
+
+    private var rowHeader: some View {
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(item.selectedText)
+                    .font(.callout)
+                    .fontWeight(isSelected ? .semibold : .regular)
+                    .lineLimit(3)
+                metadataLine
+            }
+            Spacer()
+            rowActions
+        }
+    }
+
+    private var metadataLine: some View {
+        HStack(spacing: 6) {
+            Text(item.createdAt.formatted(date: .abbreviated, time: .shortened))
+            if item.isFavorite {
+                Label("Favorite", systemImage: "star.fill")
+                    .labelStyle(.titleAndIcon)
+                    .foregroundStyle(.yellow)
+            }
+            if isSelected {
+                Label("Viewing", systemImage: "eye")
+                    .labelStyle(.titleAndIcon)
+                    .foregroundStyle(Color.accentColor)
+            }
+        }
+        .font(.caption2)
+        .foregroundStyle(.secondary)
+    }
+
+    private var rowActions: some View {
+        HStack(spacing: 8) {
+            Button(action: onFavorite) {
+                Image(systemName: item.isFavorite ? "star.fill" : "star")
+            }
+            .buttonStyle(.plain)
+            .help(item.isFavorite ? "Remove favorite" : "Mark as favorite")
+
+            Button(role: .destructive, action: onDelete) {
+                Image(systemName: "trash")
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+            .help("Delete history item")
+        }
     }
 }

@@ -118,18 +118,21 @@ Expected purpose: verify History stays manageable as saved explanations grow.
 
 1. Create at least two saved explanations.
 2. Click a History row and confirm it opens `History Detail`.
-3. Click the trash button on a row.
-4. Confirm the delete dialog names the selected history text.
-5. Click `Cancel` and confirm the row remains.
-6. Click the trash button again, confirm deletion, and verify the row disappears.
-7. If more than ten history items exist, confirm only one page is shown at a time.
-8. Use the left/right page buttons and the Page menu to jump between pages.
-9. Confirm the document scope switch is labeled `Only This Document`.
-10. Confirm the switch shows a count like `1 here · 2 total`.
-11. Turn it on and confirm History only shows saved explanations from the current document.
-12. Turn it off and confirm History returns to the broader list.
+3. Confirm the selected row shows a `Viewing` marker and a stronger selected state.
+4. Click `Back to Current` and confirm the current explanation returns.
+5. Favorite a row and confirm its row metadata shows `Favorite`.
+6. Click the trash button on a row.
+7. Confirm the delete dialog names the selected history text.
+8. Click `Cancel` and confirm the row remains.
+9. Click the trash button again, confirm deletion, and verify the row disappears.
+10. If more than ten history items exist, confirm only one page is shown at a time.
+11. Use the left/right page buttons and the Page menu to jump between pages.
+12. Confirm the document scope switch is labeled `Only This Document`.
+13. Confirm the switch shows a count like `1 here · 2 total`.
+14. Turn it on and confirm History only shows saved explanations from the current document.
+15. Turn it off and confirm History returns to the broader list.
 
-Pass criteria: users can delete unwanted history with confirmation, and long history lists remain navigable without crowding the Explain panel.
+Pass criteria: users can see which history item is open, return to the current explanation, mark useful items, delete unwanted history with confirmation, and navigate long history lists without crowding the Explain panel.
 
 ## OpenAI-Compatible Provider Check
 

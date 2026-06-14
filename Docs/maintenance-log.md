@@ -6,6 +6,40 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R59 - History Scan Polish
+
+Date: 2026-06-14
+
+Tag: `r59-history-scan-polish`
+
+Purpose: make History easier to scan and make the transition between current explanation and history detail more discoverable.
+
+Implemented:
+
+- Renamed the history detail return action from `Current` to `Back to Current`.
+- Added a `Viewing` marker to the selected history row.
+- Added a `Favorite` metadata marker for favorited rows.
+- Slightly strengthened selected-row typography and accent stroke while reducing idle row border noise.
+- Split `HistoryRow` into smaller subviews to keep SwiftUI type-checking reliable.
+- Updated manual smoke test, Dashboard, maintenance log, and state handoff.
+
+User value:
+
+- Users can tell which History row is currently open without comparing text manually.
+- Returning from `History Detail` to the current explanation is more obvious.
+- Favorite state is visible while scanning, not only through the star button.
+- The History list stays compact but gives clearer orientation.
+
+Verification:
+
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `Scripts/verify-round.sh --package --no-ai-validation`
+
+Loop note:
+
+- No new loop rule was added. This round applied the R58 Product Design Gate to a small UI polish.
+
 ## R58 - Agent Entry Rules and Product Design Gate
 
 Date: 2026-06-14

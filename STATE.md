@@ -4,10 +4,10 @@ Last updated: 2026-06-14
 
 ## Current Snapshot
 
-- Latest round: R58 Agent Entry Rules and Product Design Gate.
-- Latest tag target: `r58-agent-entry-design-gate`.
-- Previous UI round: R57 Explain Panel Focus Polish.
-- Previous UI tag: `r57-explain-panel-focus-polish`.
+- Latest round: R59 History Scan Polish.
+- Latest tag target: `r59-history-scan-polish`.
+- Previous process round: R58 Agent Entry Rules and Product Design Gate.
+- Previous process tag: `r58-agent-entry-design-gate`.
 - App display name: `MurMur Reader`.
 - Internal package/product, bundle id, Keychain service, UserDefaults keys, and Application Support directory still use `NativeSpeakerReader`.
 - Current double-click app path: `/Users/elriclee/Documents/native-speaker-reader/dist/MurMur Reader.app`.
@@ -76,6 +76,7 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 - Demo/sample content can use Preview explanations without an API key.
 - User-imported text, screenshots, and PDFs require a live provider before Explain.
 - In live-ready mode, the Explain panel uses the compact top pill for provider status and keeps the main panel focused on selection, action, explanation, and History.
+- History rows show clearer scan metadata: selected rows get a `Viewing` marker, favorited rows show `Favorite`, and `History Detail` returns with `Back to Current`.
 - API keys must stay in Keychain or local environment variables. Do not write them into code, docs, screenshots, or logs.
 - The project loop is the default development rhythm, not a rigid rule. Use the Exception Protocol when evidence falls outside the expected checklist.
 - `AGENTS.md` is the repo entry rulebook for future agents; `LOOP.md` is the round workflow; `STATE.md` is the current handoff snapshot.
@@ -86,16 +87,25 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 
 ## Next Candidate Tasks
 
-1. Explain panel focus pass in the app.
+1. History scan polish pass in the app.
+
+Create or reuse at least two saved explanations and verify:
+
+- Clicking a History row opens `History Detail`.
+- The selected History row shows `Viewing`.
+- `Back to Current` returns to the current explanation.
+- Favorited rows show `Favorite` in row metadata.
+- Delete confirmation still names the selected text.
+
+2. Explain panel focus pass in the app.
 
 Use the same real PDF sample or any imported text and verify:
 
 - With a live provider saved, the right panel starts with the selection card rather than a large `API Key Saved` card.
 - The compact top pill still shows the live provider path.
 - After explaining a selection, the saved notice says the current explanation is shown below and saved in History.
-- History still shows the new item and can open details, favorite, and delete.
 
-2. Real PDF regression spot-check.
+3. Real PDF regression spot-check.
 
 Use the same real PDF sample in the app and verify:
 
@@ -110,11 +120,11 @@ Use the same real PDF sample in the app and verify:
 - The explanation context stays near the selected paragraph, not the start of the PDF.
 - Accidental `Command + A` or very large selection shows `Selection Too Large`.
 
-3. Reader / Explain polish.
+4. Reader / Explain polish.
 
-Continue with History scanning, current item state, and button feedback if the R57 focus change feels better.
+Continue with button feedback and compact review flow if the R59 History scan change feels better.
 
-4. Settings information hierarchy polish.
+5. Settings information hierarchy polish.
 
 Keep Settings preset-first and user-facing. Avoid turning it into a technical provider form.
 
