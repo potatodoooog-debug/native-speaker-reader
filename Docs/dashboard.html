@@ -920,7 +920,7 @@
       <strong>MurMur Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R51 PDF Selection Context Alignment</div>
+    <div class="status">当前轮次：R52 Loop Exception Protocol</div>
   </header>
 
   <main>
@@ -929,7 +929,7 @@
       <div class="metric"><span>Demo</span><strong>可体验</strong></div>
       <div class="metric"><span>Build</span><strong>通过</strong></div>
       <div class="metric"><span>Checks</span><strong>通过</strong></div>
-      <div class="metric"><span>PDF Context</span><strong>已对齐</strong></div>
+      <div class="metric"><span>Loop</span><strong>有逃生口</strong></div>
       <div class="metric"><span>GitHub</span><strong>已推送</strong></div>
     </section>
 
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R51 PDF Selection Context Alignment</span>
-          <h1 id="pageTitle">PDF 选区清理后仍对准原文上下文</h1>
-          <p class="lead">R51 修复 PDF artifact 清理后的上下文定位：先用原始 PDFKit 选区找附近段落，再把选区和上下文一起清理给 Explain 使用。</p>
+          <span class="eyebrow">R52 Loop Exception Protocol</span>
+          <h1 id="pageTitle">让开发循环保留判断力</h1>
+          <p class="lead">R52 把 loop 的边界记录清楚：它是默认节奏，不是铁律。遇到 checklist 外的现象，先暂停扩张、命名异常、做最小实验，再决定修代码、补测试、补文档或暂缓。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && Scripts/verify-round.sh --no-ai-validation</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>Selected 和 History 继续显示清理后的 `I said` / `I mean`。</span></li>
-            <li><strong>2</strong><span>上下文定位使用清理前的 raw PDF text-layer artifact。</span></li>
-            <li><strong>3</strong><span>不新增 PDF 纠错规则，只修正 prompt 上下文来源。</span></li>
+            <li><strong>1</strong><span>`Exception Protocol` 定义 loop 外情况的处理方式。</span></li>
+            <li><strong>2</strong><span>Harness 是验证层，skills 是按轮次启用的专家工具。</span></li>
+            <li><strong>3</strong><span>外部 loop/harness 工具继续暂缓，先强化项目自己的节奏。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R51 修掉 PDF 选区清理后的上下文错位风险，让 Explain 仍围绕用户真实选中的段落回答。</p>
+          <p>R52 记录一个关键判断：继续按 loop 开发，但它只做护栏和记忆，不替代对异常现象的判断。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>原文定位</h3>
-          <p>先用 PDFKit 返回的原始选区在 PDF 文本层里找上下文，避免清理后文本匹配不到。</p>
+          <h3>异常协议</h3>
+          <p>遇到 loop 外现象时先命名、复现、归类，再选最小行动，不硬推 checklist。</p>
         </article>
         <article class="panel">
-          <h3>统一清理</h3>
-          <p>定位完成后，选区和附近上下文一起走同一个 PDF artifact cleaner。</p>
+          <h3>分层使用</h3>
+          <p>核心 loop 管节奏，harness 管验证，skills 按问题类型临时启用。</p>
         </article>
         <article class="panel">
-          <h3>规则不扩张</h3>
-          <p>这轮不加新 OCR/拼写规则，只让已有保守规则在真实 Explain 流里更可靠。</p>
+          <h3>暂缓外部工具</h3>
+          <p>没有重复摩擦前，不把外部 loop 或 UX harness 变成硬依赖。</p>
         </article>
       </div>
     </section>
@@ -988,7 +988,7 @@
       <div class="section-head">
         <div>
           <h2 id="screenshotsTitle">截图时间线</h2>
-          <p>后续每轮保留一张关键界面截图。R51 是 PDF 选区上下文修复，当前继续复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
+          <p>后续每轮保留一张关键界面截图。R52 是流程判断记录，当前继续复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
         </div>
       </div>
       <div class="screenshot-grid" id="screenshotGrid"></div>
@@ -1036,7 +1036,7 @@
         <article class="panel">
           <h3>查看当前状态</h3>
           <div class="command">open STATE.md Docs/maintenance-log.md</div>
-          <p>R51 的上下文修复和下一步真实 PDF 回归记录在项目状态和维护日志里。</p>
+          <p>R52 的 loop 判断、Exception Protocol 和下一步真实 PDF 回归记录在项目状态和维护日志里。</p>
         </article>
       </div>
     </section>
@@ -1062,7 +1062,7 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>R51 已修掉 PDF 清理后的上下文错位风险；下一步建议在 App 里做真实 PDF 手测，再决定是否暂停 PDF cleanup 扩张。</p>
+          <p>R52 已把 loop 的逃生口和工具分层记录下来；下一步建议回到真实 PDF 手测，再决定是否暂停 PDF cleanup 扩张。</p>
         </div>
       </div>
       <div class="panel-grid">
@@ -1123,6 +1123,8 @@
           <p><strong>Shared Provider Config</strong>：非敏感 provider 配置保存到 Application Support JSON，让 App 和命令行验证 harness 读取同一份设置。</p>
           <p><strong>Harness Baseline</strong>：R44 新增的 `Scripts/verify-round.sh`，把每轮收尾验证收成一个本地、无外部依赖的入口。</p>
           <p><strong>Development Loop</strong>：`LOOP.md` 记录本项目每轮从状态检查到 commit/tag/push 的固定开发循环。</p>
+          <p><strong>Exception Protocol</strong>：R52 新增的 loop 逃生口。遇到 checklist 外现象时暂停扩张，命名异常，做最小实验，归类后再行动。</p>
+          <p><strong>Loop Layers</strong>：核心 loop 管节奏，harness 管验证，skills 是按轮次启用的专家工具，外部 loop 工具继续暂缓。</p>
           <p><strong>State Snapshot</strong>：`STATE.md` 保存当前 handoff 状态、可运行命令、下一步候选任务和暂缓工具决策。</p>
           <p><strong>当前限制</strong>：自定义比例和窗口状态已可保存，但还没有支持多个命名 Custom 模板。Focus Mode 已提供接近全屏的 App 内体验，macOS 原生全屏仍可一起使用。</p>
         </div>
@@ -1791,18 +1793,29 @@
       {
         id: "R51",
         title: "PDF Selection Context Alignment",
-        date: "当前轮次",
+        date: "2026-06-14",
         status: "已落地",
         modules: ["Reader", "PDF", "Text Cleanup", "Explain", "Context", "Docs", "Verification"],
         purpose: "让 PDF artifact 清理后的 Explain 上下文仍对准用户实际选中的段落。",
         features: ["PDFSelectionPayloadBuilder", "raw selection context lookup", "cleaned selected text", "cleaned nearby context", "no new cleanup rules", "context fallback regression check"],
         files: ["PDFSelectionPayloadBuilder.swift", "ReaderPane.swift", "NativeSpeakerCoreChecks/main.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
         checks: ["swift build", "CoreChecks", "verify-round --no-ai-validation"]
+      },
+      {
+        id: "R52",
+        title: "Loop Exception Protocol",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["Workflow", "Docs", "Harness", "Skills", "State"],
+        purpose: "明确项目 loop 是默认节奏而不是铁律，并记录 loop 外异常的处理方式。",
+        features: ["Exception Protocol", "Loop Layers", "harness as verification layer", "skills as optional expert layer", "external tooling deferred", "STATE handoff update"],
+        files: ["LOOP.md", "STATE.md", "Docs/maintenance-log.md", "Docs/dashboard.html"],
+        checks: ["verify-round --no-ai-validation"]
       }
     ];
 
     const state = {
-      selectedRound: "R51",
+      selectedRound: "R52",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -1991,7 +2004,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R51" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R52" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>

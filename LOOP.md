@@ -94,6 +94,38 @@ Each round summary should include:
 - Files changed
 - Next recommended step
 
+## Exception Protocol
+
+The loop is a default rhythm, not a rule that overrides judgment. If something feels outside the loop, stop expanding the change and make the anomaly explicit.
+
+1. Name the anomaly in one sentence.
+2. Reproduce or inspect it with the smallest practical experiment.
+3. Classify it as one of:
+
+- Product bug
+- Test or harness gap
+- Documentation or handoff gap
+- Local environment issue
+- Not actionable yet
+
+4. Decide the smallest next action:
+
+- Fix code when the behavior is wrong and reproducible.
+- Add a check when the behavior could regress.
+- Update docs or `STATE.md` when the issue is a handoff gap.
+- Record and defer when the issue depends on local environment or needs more real samples.
+
+5. Update the loop only when the pattern is likely to recur.
+
+Do not keep pushing through the checklist when the evidence does not match the expected shape. The right move is to pause, name the exception, and then continue deliberately.
+
+## Loop Layers
+
+- Core loop: `LOOP.md`, `STATE.md`, maintenance log, small target, reviewable diff, verification, commit/tag/push.
+- Harness layer: `Scripts/verify-round.sh`, `swift build`, CoreChecks, Explain quality checks, SmokeTests, AI validation, and packaging checks as needed.
+- Skill layer: optional expert help for the current round, such as PDF, SwiftUI/design, accessibility, documents, or browser verification. Skills are not mandatory every round.
+- Future tooling: external loop or UX harness tools stay deferred until repeated manual friction proves they are worth the dependency.
+
 ## Reuse By Other Projects
 
 This loop can be reused as a template after it has been tested across more MurMur Reader rounds. For another project, replace the app-specific commands, state file, manual smoke checklist, and verification gates. Keep the same principles: small target, local context, sample-driven changes, fast checks, documented handoff, commit/tag rollback point.

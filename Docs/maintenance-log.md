@@ -6,6 +6,35 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R52 - Loop Exception Protocol
+
+Date: 2026-06-14
+
+Tag: `r52-loop-exception-protocol`
+
+Purpose: record the operating principle that the project loop is a default rhythm, not a rigid rule, and define what to do when evidence falls outside the checklist.
+
+Implemented:
+
+- Added `Exception Protocol` to `LOOP.md`.
+- Added `Loop Layers` to separate core loop, harness verification, optional skills, and deferred external tooling.
+- Updated `STATE.md` to record the loop stance for future handoffs.
+- Updated Dashboard and maintenance log so this decision is backed up in project history.
+
+User value:
+
+- Future rounds keep the benefits of a repeatable process without becoming mechanical.
+- Unexpected PDF, UI, Keychain, macOS, provider, or environment behavior has a clear response path: pause, name, inspect, classify, and choose the smallest next action.
+- Harness and skills stay useful without becoming mandatory ceremony or premature dependencies.
+
+Verification:
+
+- `Scripts/verify-round.sh --no-ai-validation`
+
+Reusable lesson:
+
+- A useful loop should preserve judgment. Treat harnesses as verification, skills as optional expert help, and exceptions as first-class project knowledge.
+
 ## R51 - PDF Selection Context Alignment
 
 Date: 2026-06-14
