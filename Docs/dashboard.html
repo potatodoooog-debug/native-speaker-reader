@@ -920,7 +920,7 @@
       <strong>MurMur Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R43 PDF Import Feedback</div>
+    <div class="status">当前轮次：R44 Harness Baseline</div>
   </header>
 
   <main>
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R43 PDF Import Feedback</span>
-          <h1 id="pageTitle">PDF 导入路径看得见</h1>
-          <p class="lead">R43 在导入反馈里显示 PDF 使用文本层还是 OCR 兜底，让用户知道这次提取为什么很快、很准，或为什么需要扫图识别。</p>
-          <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && swift build && swift run NativeSpeakerCoreChecks</div>
+          <span class="eyebrow">R44 Harness Baseline</span>
+          <h1 id="pageTitle">一条命令收尾一轮</h1>
+          <p class="lead">R44 把 build、CoreChecks、SmokeTests、AIValidation、Dashboard parse 和 whitespace check 收进一个轻量脚本，减少每轮漏跑验证。</p>
+          <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && Scripts/verify-round.sh --package</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>文本型 PDF 显示 `PDF text layer imported`。</span></li>
-            <li><strong>2</strong><span>扫描件或图片型 PDF 显示 `PDF OCR fallback imported`。</span></li>
-            <li><strong>3</strong><span>继续使用底部轻量 toast，不打断导入和阅读。</span></li>
+            <li><strong>1</strong><span>默认验证覆盖构建、核心检查、Smoke、AIValidation 和 Dashboard。</span></li>
+            <li><strong>2</strong><span>`--package` 额外生成 `dist/MurMur Reader.app` 并刷新 Desktop launcher。</span></li>
+            <li><strong>3</strong><span>`--no-ai-validation` 支持更快的本地-only 检查。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R43 让 PDF 导入结果更可信：用户不需要懂技术，也能知道文字来自 PDF 原生文本还是本地 OCR。</p>
+          <p>R44 不改变产品功能，而是让每轮收尾更稳：少复制命令，少漏掉关键检查。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>文本层识别</h3>
-          <p>可复制文字的 PDF 会直接走 embedded text layer，导入反馈显示快速、准确的来源。</p>
+          <h3>标准验证入口</h3>
+          <p>`Scripts/verify-round.sh` 统一执行 build、CoreChecks、SmokeTests、AIValidation、Dashboard parse 和 diff check。</p>
         </article>
         <article class="panel">
-          <h3>OCR 兜底识别</h3>
-          <p>图片型 PDF 会渲染页面并使用本地 OCR，反馈文案明确标出 fallback 路径。</p>
+          <h3>可选打包检查</h3>
+          <p>`--package` 跑完整本机包验证，确保 `.app` 和桌面启动器仍可用。</p>
         </article>
         <article class="panel">
-          <h3>轻量信任反馈</h3>
-          <p>不新增弹窗或设置项，只在导入完成的 toast 中补充来源和字数摘要。</p>
+          <h3>无外部依赖</h3>
+          <p>继续使用 Bash、SwiftPM、Node 和现有脚本，不引入新的 harness 框架。</p>
         </article>
       </div>
     </section>
@@ -988,7 +988,7 @@
       <div class="section-head">
         <div>
           <h2 id="screenshotsTitle">截图时间线</h2>
-          <p>后续每轮保留一张关键界面截图。R43 是导入反馈逻辑轮，当前继续复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
+          <p>后续每轮保留一张关键界面截图。R44 是工程 harness 轮，当前继续复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
         </div>
       </div>
       <div class="screenshot-grid" id="screenshotGrid"></div>
@@ -1030,8 +1030,8 @@
         </article>
         <article class="panel">
           <h3>跑自动检查</h3>
-          <div class="command">swift build && swift run NativeSpeakerSmokeTests</div>
-          <p>验证导入、OCR、PDF 文本层反馈、Preview AI、History persistence 和删除基础链路。</p>
+          <div class="command">Scripts/verify-round.sh</div>
+          <p>验证 build、CoreChecks、SmokeTests、AIValidation、Dashboard parse 和 whitespace。</p>
         </article>
         <article class="panel">
           <h3>真实 API 检查</h3>
@@ -1062,17 +1062,17 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>R43 已补上 PDF 导入路径反馈；下一步优先继续稳住主流程，再考虑更细的阅读 polish。</p>
+          <p>R44 已把验证入口收束好；下一步可以回到产品质量，开始解释质量评估。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>Harness Baseline</h3>
-          <p>把 build、CoreChecks、SmokeTests、AIValidation 收成一个轻量验证入口，减少每轮人工漏跑。</p>
+          <h3>Explain 质量评估</h3>
+          <p>用固定阅读样本比较 Preview / Live 输出，观察解释是否稳定覆盖语气、语法和可复用表达。</p>
         </article>
         <article class="panel">
-          <h3>Explain 质量评估</h3>
-          <p>用固定阅读样本比较 live/preview 输出，观察解释是否稳定覆盖语气、语法和可复用表达。</p>
+          <h3>Reader / Explain polish</h3>
+          <p>小范围增强选中文字后的状态反馈，尤其是 PDF 选区和 Explain 面板之间的可发现性。</p>
         </article>
         <article class="panel">
           <h3>PDF 阅读 polish</h3>
@@ -1116,6 +1116,7 @@
           <p><strong>Ad-hoc Signing</strong>：本机临时签名，方便当前 Mac 打开 app；给别人分发时仍需要 Developer ID 签名和 notarization。</p>
           <p><strong>Maintenance Log</strong>：记录每轮关键问题、修复和经验的维护文档，和 Git tag / Dashboard 互补。</p>
           <p><strong>Shared Provider Config</strong>：非敏感 provider 配置保存到 Application Support JSON，让 App 和命令行验证 harness 读取同一份设置。</p>
+          <p><strong>Harness Baseline</strong>：R44 新增的 `Scripts/verify-round.sh`，把每轮收尾验证收成一个本地、无外部依赖的入口。</p>
           <p><strong>当前限制</strong>：自定义比例和窗口状态已可保存，但还没有支持多个命名 Custom 模板。Focus Mode 已提供接近全屏的 App 内体验，macOS 原生全屏仍可一起使用。</p>
         </div>
       </details>
@@ -1695,18 +1696,29 @@
       {
         id: "R43",
         title: "PDF Import Feedback",
-        date: "当前轮次",
+        date: "2026-06-14",
         status: "已落地",
         modules: ["Import", "PDF", "OCR", "UX", "Docs", "Verification"],
         purpose: "PDF 导入后显示文字来自 embedded text layer 还是 OCR fallback。",
         features: ["PDFTextExtractionResult", "text layer method", "OCR fallback method", "ImportFeedback PDF path summary", "文本层和 OCR 兜底 CoreChecks", "Smoke PDF fixture method check"],
         files: ["PDFTextExtractor.swift", "ImportFeedback.swift", "ReaderViewModel.swift", "NativeSpeakerCoreChecks/main.swift", "NativeSpeakerSmokeTests/main.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "Docs/dashboard.html"],
         checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation", "Dashboard parse", "package script"]
+      },
+      {
+        id: "R44",
+        title: "Harness Baseline",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["Harness", "Scripts", "Verification", "Docs", "Dashboard"],
+        purpose: "把每轮固定验证命令收成一个轻量脚本，减少漏跑和手工复制。",
+        features: ["Scripts/verify-round.sh", "默认标准验证", "--package 打包验证", "--no-ai-validation 快速本地验证", "Dashboard parse", "git diff --check"],
+        files: ["Scripts/verify-round.sh", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "Docs/dashboard.html"],
+        checks: ["verify-round --no-ai-validation", "verify-round --package"]
       }
     ];
 
     const state = {
-      selectedRound: "R43",
+      selectedRound: "R44",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",

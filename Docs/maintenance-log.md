@@ -6,6 +6,38 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R44 - Harness Baseline
+
+Date: 2026-06-14
+
+Tag: `r44-harness-baseline`
+
+Purpose: reduce round-closing mistakes by collecting the standard verification commands into one lightweight project script.
+
+Implemented:
+
+- Added `Scripts/verify-round.sh` as the standard round verification entry point.
+- Default run covers `swift build`, `NativeSpeakerCoreChecks`, `NativeSpeakerSmokeTests`, `NativeSpeakerAIValidation`, Dashboard inline script parsing, and `git diff --check`.
+- Added `--package` to include the local macOS app bundle build and Desktop launcher refresh.
+- Added `--no-ai-validation` for a faster local-only pass when provider validation is intentionally skipped.
+- Updated README and manual smoke test preflight to use the script.
+- Updated Dashboard to make the current verification entry point discoverable.
+
+User value:
+
+- Every round can be closed with one command instead of a hand-copied command list.
+- The app is less likely to ship with a missed smoke test, broken Dashboard script, or packaging regression.
+- The harness stays local and dependency-free, so it does not add external tool risk.
+
+Verification:
+
+- `Scripts/verify-round.sh --no-ai-validation`
+- `Scripts/verify-round.sh --package`
+
+Reusable lesson:
+
+- Keep the harness boring. A single reliable script is more valuable right now than a new external framework.
+
 ## R43 - PDF Import Feedback
 
 Date: 2026-06-14

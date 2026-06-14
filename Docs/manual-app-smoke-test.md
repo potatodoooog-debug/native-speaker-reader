@@ -7,9 +7,13 @@ Use this checklist when you want to verify the real macOS app experience, not ju
 Run from the package root:
 
 ```sh
-swift build
-swift run NativeSpeakerCoreChecks
-swift run NativeSpeakerSmokeTests
+Scripts/verify-round.sh
+```
+
+For a full round-closing pass that also rebuilds the local app bundle and Desktop launcher:
+
+```sh
+Scripts/verify-round.sh --package
 ```
 
 Start the app:

@@ -31,9 +31,21 @@ Sources/
 Open this folder in Xcode to launch the macOS app, or use Swift Package Manager for command-line verification:
 
 ```sh
-swift build
-swift run NativeSpeakerCoreChecks
-swift run NativeSpeakerSmokeTests
+Scripts/verify-round.sh
+```
+
+This runs the standard round harness: build, core checks, smoke tests, AI validation, Dashboard script parsing, and `git diff --check`.
+
+For a full local packaging pass:
+
+```sh
+Scripts/verify-round.sh --package
+```
+
+For a faster local-only pass that skips provider validation:
+
+```sh
+Scripts/verify-round.sh --no-ai-validation
 ```
 
 Launch the macOS app from the package root:
@@ -215,6 +227,8 @@ swift run NativeSpeakerSmokeTests
 ```
 
 All smoke data is written to a temporary directory and removed after the run.
+
+Use `Scripts/verify-round.sh` when preparing a round commit, because it also checks Dashboard JavaScript and whitespace errors.
 
 ## Project Dashboard
 
