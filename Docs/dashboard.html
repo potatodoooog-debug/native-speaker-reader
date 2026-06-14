@@ -920,7 +920,7 @@
       <strong>MurMur Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R48 Selection Size Guard Hotfix</div>
+    <div class="status">当前轮次：R49 PDF Selection Cleanup v2</div>
   </header>
 
   <main>
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R48 Selection Size Guard Hotfix</span>
-          <h1 id="pageTitle">误触全选不再拖垮阅读流</h1>
-          <p class="lead">R48 在 Reader 输入边界和 ViewModel 加入选区大小保护，超大选区会显示 `Selection Too Large`，不会进入 Selection 卡片、Explain prompt 或 History。</p>
+          <span class="eyebrow">R49 PDF Selection Cleanup v2</span>
+          <h1 id="pageTitle">PDF 选区继续按样本变干净</h1>
+          <p class="lead">R49 只针对真实 PDF text-layer 样本补两条极窄规则：`"T said"` 修为 `"I said"`，以及移除一行孤立 `a` 后接第一人称 artifact 的情况。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && Scripts/verify-round.sh --package</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>长文或 PDF 误触 `Command + A` 会被拦截。</span></li>
-            <li><strong>2</strong><span>右侧 Selection 卡片不会渲染整本文档。</span></li>
-            <li><strong>3</strong><span>Explain 和 History 不会保存超大误选文本。</span></li>
+            <li><strong>1</strong><span>`"T said yes"` 会清理为 `"I said yes"`。</span></li>
+            <li><strong>2</strong><span>`a` + 下一行 `"T'm...` 只在高置信边界下移除孤立 `a`。</span></li>
+            <li><strong>3</strong><span>继续保留负例保护，不做通用拼写纠错。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R48 先修用户实测中的稳定性风险：误触全选时，App 应该温柔挡住，而不是尝试处理整本书。</p>
+          <p>R49 回到 PDF 真实阅读样本，把两个重复出现且边界清楚的 text-layer artifact 收窄修掉。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>输入边界先挡</h3>
-          <p>文本 Reader 在构造 context 前检查选区大小，PDF 选区在清理和 context lookup 前先检查。</p>
+          <h3>修 `T said`</h3>
+          <p>只在引号或行首附近，把 `T said` 修成 `I said`，不碰句中的普通文本。</p>
         </article>
         <article class="panel">
-          <h3>ViewModel 兜底</h3>
-          <p>所有选区最后仍会经过 `ReaderViewModel`，避免超大文本进入 Explain、prompt 或 History。</p>
+          <h3>修孤立 `a`</h3>
+          <p>只有当孤立 `a` 后面紧跟已知第一人称 artifact 时才移除，普通开头 `a` 保留。</p>
         </article>
         <article class="panel">
-          <h3>轻量反馈</h3>
-          <p>不弹复杂确认框；直接显示 `Selection Too Large`，提示用户重新选短段落。</p>
+          <h3>继续保守</h3>
+          <p>规则仍只接入 PDF selection path，Selected、History 和 prompt 会同步使用清理后文本。</p>
         </article>
       </div>
     </section>
@@ -988,7 +988,7 @@
       <div class="section-head">
         <div>
           <h2 id="screenshotsTitle">截图时间线</h2>
-          <p>后续每轮保留一张关键界面截图。R48 是选区保护 hotfix，当前继续复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
+          <p>后续每轮保留一张关键界面截图。R49 是 PDF 选区清理 v2，当前继续复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
         </div>
       </div>
       <div class="screenshot-grid" id="screenshotGrid"></div>
@@ -1062,13 +1062,13 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>R48 已先把误触全选崩溃风险压住；下一步再回到 PDF text-layer 样本驱动清理，不急着扩大规则。</p>
+          <p>R49 已补上这批真实 PDF 选区样本中的两个高置信 artifact；下一步建议回到真实使用验证和上下文交接整理。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>PDF Selection Cleanup v2</h3>
-          <p>继续用真实样本判断 `T said` 和 stray leading glyph 是否值得纳入极窄清理。</p>
+          <h3>真实 PDF 回归</h3>
+          <p>用同一份 PDF 再测 `T said`、`T'm`、`IT mean`、孤立 `a` 和超大选区保护。</p>
         </article>
         <article class="panel">
           <h3>Live 质量抽查</h3>
@@ -1107,7 +1107,7 @@
           <p><strong>Explanation Quality Template</strong>：核心解释 prompt 的产品契约，要求输出稳定覆盖真实含义、语气、语法、场景、可复用表达和常见误区。</p>
           <p><strong>Explain Quality Checks</strong>：R45 新增的本地质量基线，用固定样本检查 Explain 输出结构和教学信号，不调用 live provider。</p>
           <p><strong>Selection Ready</strong>：R46 新增的选区状态反馈。Reader 和 Explain 都会显示当前选中文字已准备好；PDF 使用专门文案。</p>
-          <p><strong>PDF Selection Text Cleanup</strong>：R47 新增的 PDF 选区清理层，只修复高置信 text-layer artifact，不做通用拼写纠错。</p>
+          <p><strong>PDF Selection Text Cleanup</strong>：R47/R49 的 PDF 选区清理层，只修复高置信 text-layer artifact，不做通用拼写纠错。</p>
           <p><strong>Selection Size Guard</strong>：R48 新增的选区大小保护。误触全选或超大选择会被拦截，不进入 Explain prompt、Selection 卡片或 History。</p>
           <p><strong>Provider Diagnostics</strong>：把 live provider 失败归类为用户能处理的问题，例如 API Key、账号权限、模型名、Base URL、API type、网络或 provider 临时不可用。</p>
           <p><strong>Screenshot Text Cleanup</strong>：图片 OCR 后的本地清理层，针对社交截图去掉明显 UI 噪音，同时保守保留普通图片正文。</p>
@@ -1755,18 +1755,29 @@
       {
         id: "R48",
         title: "Selection Size Guard Hotfix",
-        date: "当前轮次",
+        date: "2026-06-14",
         status: "已落地",
         modules: ["Reader", "PDF", "Selection", "Explain", "UX", "Safety", "Docs", "Verification"],
         purpose: "防止误触全选或超大选区导致 Reader / Explain 处理整本文档并崩溃。",
         features: ["SelectionSizeGuard", "文本 Reader preflight", "PDF 多页选择兜底", "ViewModel 最终保护", "Selection Too Large inline warning", "不写入 prompt 或 History"],
         files: ["SelectionSizeGuard.swift", "SelectableReadingTextView.swift", "PDFKitReadingView.swift", "ReaderPane.swift", "ReaderViewModel.swift", "ExplanationPanel.swift", "NativeSpeakerCoreChecks/main.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "Docs/dashboard.html"],
         checks: ["swift build", "CoreChecks", "verify-round --package"]
+      },
+      {
+        id: "R49",
+        title: "PDF Selection Cleanup v2",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["Reader", "PDF", "Text Cleanup", "Explain", "History", "Docs", "Verification"],
+        purpose: "针对真实 PDF 样本中新增的 `T said` 和孤立 leading `a` artifact 做极窄清理。",
+        features: ["T said -> I said", "stray leading a cleanup", "first-person artifact boundary", "mid-sentence safeguard", "ordinary leading a safeguard", "PDF selection only"],
+        files: ["PDFSelectionTextCleaner.swift", "NativeSpeakerCoreChecks/main.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "Docs/dashboard.html"],
+        checks: ["swift build", "CoreChecks", "verify-round --package"]
       }
     ];
 
     const state = {
-      selectedRound: "R48",
+      selectedRound: "R49",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",

@@ -6,6 +6,38 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R49 - PDF Selection Cleanup v2
+
+Date: 2026-06-14
+
+Tag: `r49-pdf-selection-cleanup-v2`
+
+Purpose: extend PDF selection cleanup only for two newly observed real text-layer artifacts: quoted `T said` and a stray leading `a` before a quoted first-person line.
+
+Implemented:
+
+- Added a narrow PDF selection rule for quoted or line-leading `T said` -> `I said`.
+- Added a narrow removal rule for a leading standalone `a` only when the next line starts with a quoted first-person artifact such as `"T'm`, `"Tt`, or `"T said`.
+- Added CoreChecks for both observed samples.
+- Added negative checks so mid-sentence `T said`, ordinary acronym use, and normal leading `a` lines are preserved.
+- Updated README, manual smoke test, Dashboard, and maintenance log.
+
+User value:
+
+- Selected text and History look cleaner for the exact PDF artifacts seen during real reading.
+- The model no longer has to mentally repair these two extra artifacts before explaining the passage.
+- The cleanup remains bounded to PDF selection text and avoids broad spelling or OCR correction.
+
+Verification:
+
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `Scripts/verify-round.sh --package`
+
+Reusable lesson:
+
+- Keep PDF text-layer cleanup sample-driven. Add a rule only when the trigger has a clear source boundary and a conservative negative case.
+
 ## R48 - Selection Size Guard Hotfix
 
 Date: 2026-06-14

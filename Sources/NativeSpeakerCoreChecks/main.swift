@@ -322,8 +322,23 @@ struct NativeSpeakerCoreChecks {
             "PDF selection cleaner should repair quoted IT before lowercase words to I."
         )
         try check(
+            cleaner.clean(#""T said yes.""#) == #""I said yes.""#,
+            "PDF selection cleaner should repair quoted T said to I said."
+        )
+        try check(
+            cleaner.clean("""
+            a
+            "T'm a longshoreman."
+            """) == #""I'm a longshoreman.""#,
+            "PDF selection cleaner should remove stray leading glyph before a quoted first-person artifact."
+        )
+        try check(
             cleaner.clean("No, Tt wasn't his fault.") == "No, Tt wasn't his fault.",
             "PDF selection cleaner should not rewrite mid-sentence Tt."
+        )
+        try check(
+            cleaner.clean("No, T said yes.") == "No, T said yes.",
+            "PDF selection cleaner should not rewrite mid-sentence T said."
         )
     }
 
@@ -337,6 +352,16 @@ struct NativeSpeakerCoreChecks {
         try check(
             cleaner.clean(#""IT Support was busy.""#) == #""IT Support was busy.""#,
             "PDF selection cleaner should not rewrite IT before uppercase words."
+        )
+        try check(
+            cleaner.clean("""
+            a
+            regular sentence starts here.
+            """) == """
+            a
+            regular sentence starts here.
+            """,
+            "PDF selection cleaner should not remove ordinary leading a lines."
         )
     }
 
