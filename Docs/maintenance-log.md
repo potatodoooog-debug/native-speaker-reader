@@ -6,20 +6,39 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
-## R41 Planning - Screenshot Cleanup v2 Evaluation
+## R41 - Screenshot Cleanup v2 Evaluation
 
 Date: 2026-06-14
 
-Status: planned, not implemented yet.
+Tag: `r41-screenshot-cleanup-v2-evaluation`
 
-Purpose: evaluate real screenshot samples before expanding the OCR cleanup rules.
+Purpose: evaluate real screenshot samples before expanding the OCR cleanup rules, then add only high-confidence YouTube/comment cleanup behavior.
 
-Decision:
+Implemented:
 
-- R41 should start with 3-5 real screenshot samples and compare raw OCR output against the current v1 cleanup result.
-- Do not add v2 rules until the sample review shows which UI noise actually hurts reading or explanation quality.
-- Check whether the OCR text is already readable enough, whether cleanup should stay lightweight and automatic, and whether a before/after preview or one-click restore is justified.
-- Avoid rule growth that makes `ScreenshotTextCleaner` hard to reason about or risks deleting real reading content.
+- Reviewed four real samples: YouTube video description, YouTube comments, and two ordinary app text-area screenshots.
+- Confirmed v1 did not clean these YouTube samples because they did not match the existing X/Twitter-style social signals.
+- Added a video-platform cleanup profile that triggers only when OCR contains high-confidence video/comment signals such as handle metadata, multiple hashtag tokens, episode metadata, watch links, subscribe text, or affiliate-link disclosure.
+- Removes high-confidence YouTube/comment noise: username metadata, standalone like/reply counts, avatar initials, and short OCR interaction-noise lines.
+- Keeps ordinary app screenshots conservative, including settings text and `Save` UI text.
+- Keeps readable YouTube material such as video title, description body, episode line, hashtags, links, and comment bodies.
+- Did not add cleanup preview or restore UI yet; import feedback remains lightweight.
+
+User value:
+
+- YouTube comment screenshots become more useful as reading material because comment text is less interrupted by UI counts and OCR button noise.
+- Video description screenshots keep the parts learners may want to read while removing obvious short UI noise.
+- Ordinary screenshots remain close to raw OCR, reducing the chance of silent content loss.
+
+Verification:
+
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `swift run NativeSpeakerSmokeTests`
+
+Reusable lesson:
+
+- Sample-driven OCR cleanup works better than expanding a global rule list. Detect the screenshot family first, then apply narrow rules to that family only.
 
 Tooling candidates to remember:
 

@@ -920,7 +920,7 @@
       <strong>MurMur Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R40 Display Brand Rename</div>
+    <div class="status">当前轮次：R41 Screenshot Cleanup v2</div>
   </header>
 
   <main>
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R40 Display Brand Rename</span>
-          <h1 id="pageTitle">MurMur Reader 成为可见产品名</h1>
-          <p class="lead">R40 先完成显示层改名：窗口标题、`.app` 展示名和文档入口切到 MurMur Reader，内部数据路径和 Keychain 标识保持稳定。</p>
+          <span class="eyebrow">R41 Screenshot Cleanup v2</span>
+          <h1 id="pageTitle">截图导入更像阅读材料</h1>
+          <p class="lead">R41 用真实 YouTube 和 app 截图样本收窄 cleanup v2：只清理高置信评论 UI 噪音，普通截图继续保守。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && swift build && swift run NativeSpeakerCoreChecks</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>用户看到的窗口标题和本机 `.app` 名称改为 `MurMur Reader`。</span></li>
-            <li><strong>2</strong><span>保留 `NativeSpeakerReader` 内部标识，避免 Keychain、历史和 provider 配置迁移风险。</span></li>
-            <li><strong>3</strong><span>README、Smoke Test、Dashboard 和 Maintenance Log 同步记录本轮决策。</span></li>
+            <li><strong>1</strong><span>先评估真实截图 raw OCR，再决定是否扩展规则。</span></li>
+            <li><strong>2</strong><span>YouTube/comment 截图会移除用户名元数据、互动数字和短乱码 UI 行。</span></li>
+            <li><strong>3</strong><span>普通 app 截图不触发 v2，避免误删设置、笔记或文章正文。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R40 把产品名称推进到用户可见层，同时保护已有本地数据和设置。</p>
+          <p>R41 让视频评论截图导入后更适合阅读，同时保持 OCR 清理规则可控。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>品牌更像产品</h3>
-          <p>窗口和 `.app` 显示 MurMur Reader，日常启动时不再像工程临时名。</p>
+          <h3>样本驱动</h3>
+          <p>基于四张真实样本确认 v1 漏掉 YouTube/comment 噪音，再做小范围 v2。</p>
         </article>
         <article class="panel">
-          <h3>数据不被惊动</h3>
-          <p>Keychain、Application Support、bundle id 和 Swift package 名称暂时不迁移。</p>
+          <h3>正文优先</h3>
+          <p>保留视频标题、描述、hashtags、链接和评论正文，只删高置信 UI 噪音。</p>
         </article>
         <article class="panel">
-          <h3>记录可追溯</h3>
-          <p>Dashboard 和 maintenance log 写清楚本轮只是显示层改名，后续完整迁移另做。</p>
+          <h3>不加重交互</h3>
+          <p>暂不加入预览和恢复弹窗，继续用 import feedback 说明清理结果。</p>
         </article>
       </div>
     </section>
@@ -988,7 +988,7 @@
       <div class="section-head">
         <div>
           <h2 id="screenshotsTitle">截图时间线</h2>
-          <p>后续每轮保留一张关键界面截图。R40 当前先复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
+          <p>后续每轮保留一张关键界面截图。R41 是清理逻辑轮，当前继续复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
         </div>
       </div>
       <div class="screenshot-grid" id="screenshotGrid"></div>
@@ -1062,21 +1062,21 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>下一轮优先做 R41 Screenshot Cleanup v2 Evaluation：先看真实样本，再决定是否扩展清理规则。</p>
+          <p>R41 已把 Screenshot Cleanup v2 限定在真实样本证明有价值的 YouTube/comment 噪音清理；下一步继续观察导入质量和解释质量。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>截图样本评估</h3>
-          <p>用 3-5 张真实截图对比 raw OCR 和 v1 cleanup，确认哪些噪音真的影响阅读。</p>
+          <h3>解释质量检查</h3>
+          <p>为真实输出增加轻量自检，帮助发现解释缺少语气、场景或可复用表达的问题。</p>
         </article>
         <article class="panel">
-          <h3>规则克制</h3>
-          <p>只在样本证明有价值时加入 v2 规则，避免清理层膨胀或误删正文。</p>
+          <h3>导入质量观察</h3>
+          <p>继续用真实截图观察 OCR 和 cleanup 是否误删正文，再决定是否需要预览或恢复。</p>
         </article>
         <article class="panel">
-          <h3>Harness 记录</h3>
-          <p>先强化本项目轻量验证；外部 macOS UX harness 等主流程稳定后再评估。</p>
+          <h3>Harness Baseline</h3>
+          <p>可以把 build、CoreChecks、SmokeTests、AIValidation 收成轻量验证入口。</p>
         </article>
       </div>
     </section>
@@ -1660,18 +1660,29 @@
       {
         id: "R40",
         title: "Display Brand Rename",
-        date: "当前轮次",
+        date: "2026-06-13",
         status: "已落地",
         modules: ["Brand", "Packaging", "macOS", "Docs", "Dashboard", "Verification"],
         purpose: "把用户可见产品名改为 MurMur Reader，同时保留内部技术标识以保护已有数据。",
         features: ["窗口标题 MurMur Reader", "本机 app bundle 显示 MurMur Reader.app", "旧桌面启动器自动清理", "README 和 smoke test 入口更新", "Maintenance log 记录兼容性边界", "内部标识暂不迁移"],
         files: ["ContentView.swift", "Scripts/package-macos-app.sh", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "Docs/dashboard.html"],
         checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation", "package script", "Desktop launcher open check"]
+      },
+      {
+        id: "R41",
+        title: "Screenshot Cleanup v2 Evaluation",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["Import", "OCR", "UX", "Testing", "Docs", "Verification"],
+        purpose: "用真实截图样本评估 v1 cleanup 缺口，并只为 YouTube/comment 截图加入高置信噪音清理。",
+        features: ["YouTube/comment profile", "用户名元数据清理", "互动数字和短 OCR 噪音清理", "普通 app 截图保守保留", "无预览弹窗", "样本驱动 checks"],
+        files: ["ScreenshotTextCleaner.swift", "NativeSpeakerCoreChecks/main.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "Docs/dashboard.html"],
+        checks: ["swift build", "CoreChecks", "SmokeTests", "Dashboard parse"]
       }
     ];
 
     const state = {
-      selectedRound: "R40",
+      selectedRound: "R41",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",

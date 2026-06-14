@@ -108,9 +108,11 @@ The template is intentionally strict about using only the selected text and prov
 
 ## Screenshot Text Cleanup
 
-Image and screenshot imports run local Vision OCR, then apply a conservative cleanup pass before saving the document. The cleanup is designed for social screenshots such as X/Twitter posts: it removes obvious navigation labels, action buttons, standalone interaction counts, view counts, short timestamps, repeated lines, and extra whitespace while preserving the post body and reply text for reading.
+Image and screenshot imports run local Vision OCR, then apply a conservative cleanup pass before saving the document. The cleanup is designed for social and video-platform screenshots such as X/Twitter posts and YouTube comments: it removes obvious navigation labels, action buttons, standalone interaction counts, view counts, short timestamps, repeated lines, username metadata, and short OCR interaction noise while preserving the post body, comment text, video title, readable description text, hashtags, and links for reading.
 
 The cleanup only becomes more aggressive when the OCR text looks like a social screenshot. Plain image OCR stays close to the recognized text so normal screenshots, notes, and article images are not over-cleaned.
+
+The v2 cleanup pass was intentionally scoped from real YouTube and app screenshot samples. It does not add a before/after preview or restore flow yet; the import feedback toast remains the lightweight trust signal.
 
 After import, the bottom feedback toast shows whether cleanup happened and how many obvious UI noise lines were removed. This keeps the workflow light while making automatic cleanup visible and trustworthy.
 

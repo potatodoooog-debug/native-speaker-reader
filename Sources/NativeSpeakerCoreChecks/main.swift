@@ -15,7 +15,10 @@ struct NativeSpeakerCoreChecks {
         try generatedTextParserFallsBackToProse()
         try explanationPromptTemplateUsesCoachingContract()
         try screenshotTextCleanerRemovesSocialNoise()
+        try screenshotTextCleanerRemovesVideoCommentNoise()
+        try screenshotTextCleanerKeepsVideoDescriptionText()
         try screenshotTextCleanerKeepsPlainOCRText()
+        try screenshotTextCleanerKeepsOrdinaryAppScreenshotText()
         try providerConfigurationBuildsEndpoints()
         try providerPresetsProvideSafeConnectionDefaults()
         try providerDisplayIdentityUsesPresetName()
@@ -186,6 +189,75 @@ struct NativeSpeakerCoreChecks {
         try check(!result.text.localizedCaseInsensitiveContains("3.2K Views"), "Cleaner kept interaction metrics.")
     }
 
+    private static func screenshotTextCleanerRemovesVideoCommentNoise() throws {
+        let rawText = """
+        M
+        N
+        @fmonproductions 9 months ago
+        To be fair, Walt is dressed up looking like some undercover cop who would go and ask "I'd like to buy some drugs"
+        3801
+        22 ¾0€
+        @markomaric2056 11 months ago
+        Walter looks like an average tournament poker player.
+        3810
+        10 ·0E
+        "My real name is McGill". Should be a back story about that ..
+        4801
+        44 ÷05
+        @notknalp6121 7 months ago
+        The first 30 seconds feels like your custom character appearing in a cutscene with a story character
+        1038
+        з÷0ą
+        """
+        let result = ScreenshotTextCleaner().clean(rawText)
+
+        try check(result.detectedSocialScreenshot, "Video comment screenshot should be detected.")
+        try check(result.didClean, "Video comment cleaner should remove UI noise.")
+        try check(result.text.contains("To be fair, Walt is dressed up"), "Cleaner removed first comment body.")
+        try check(result.text.contains("average tournament poker player"), "Cleaner removed second comment body.")
+        try check(result.text.contains("My real name is McGill"), "Cleaner removed short quoted comment body.")
+        try check(result.text.contains("custom character appearing in a cutscene"), "Cleaner removed fourth comment body.")
+        try check(!result.text.contains("@fmonproductions"), "Cleaner kept username metadata.")
+        try check(!result.text.contains("3801"), "Cleaner kept standalone like count.")
+        try check(!result.text.contains("22 ¾0€"), "Cleaner kept OCR interaction noise.")
+        try check(!result.text.contains("з÷0ą"), "Cleaner kept reply-count OCR noise.")
+    }
+
+    private static func screenshotTextCleanerKeepsVideoDescriptionText() throws {
+        let rawText = """
+        Walt Meets Saul Goodman For The First Time | Breaking Bad (Bob Odenkirk)
+        CITY
+        Action City •
+        12.951ŻiT*
+        3 1.25
+        →$·
+        1R17
+        *Fat
+        1,850,917 7J€ 2025#7F8B #BreakingBad #BobOdenkirk #ActionCity
+        Walt (Bryan Cranston), disguised and desperate, visits flashy criminal lawyer Saul Goodman (Bob Odenkirk) for help with Badger's arrest - kicking off one of TV's most iconic partnerships.
+        Season 2, Episode 8: "Better Call Saul"
+        *Watch Breaking Bad Now: http://AAN.SonyPictures.com/BreakingBad
+        Some of the links above are affiliate links; we may earn a small commission if you click through and make a purchase.
+        3 Breaking Bad chronicles the transformation of Walter White from a high school chemistry teacher to a feared drug kingpin.
+        i) Catch Every Epic Moment & Subscribe HERE: D/ @action-city
+        1 @action-city
+        #ActionCity #BreakingBad #BobOdenkirk
+        Under the guise of an elderly relative, a client seeks to keep their associate quiet by bribing Action City's Saul Goodman to stop assisting the DEA.
+        TOTATO
+        """
+        let result = ScreenshotTextCleaner().clean(rawText)
+
+        try check(result.detectedSocialScreenshot, "Video description screenshot should be detected.")
+        try check(result.didClean, "Video description cleaner should remove obvious UI noise.")
+        try check(result.text.contains("Walt Meets Saul Goodman"), "Cleaner removed video title.")
+        try check(result.text.contains("visits flashy criminal lawyer Saul Goodman"), "Cleaner removed video description.")
+        try check(result.text.contains("Season 2, Episode 8"), "Cleaner removed episode metadata.")
+        try check(result.text.contains("affiliate links"), "Cleaner removed readable disclosure text.")
+        try check(result.text.contains("#ActionCity #BreakingBad #BobOdenkirk"), "Cleaner removed hashtags.")
+        try check(!result.text.contains("3 1.25"), "Cleaner kept button OCR noise.")
+        try check(!result.text.contains("→$·"), "Cleaner kept short OCR symbol noise.")
+    }
+
     private static func screenshotTextCleanerKeepsPlainOCRText() throws {
         let rawText = """
         Native speakers use context
@@ -199,6 +271,29 @@ struct NativeSpeakerCoreChecks {
         try check(result.text.contains("Native speakers use context"), "Plain OCR headline was removed.")
         try check(result.text.contains("makes the next sentence easier."), "Plain OCR body was removed.")
         try check(result.removedLineCount == 0, "Plain OCR text should not remove content lines.")
+    }
+
+    private static func screenshotTextCleanerKeepsOrdinaryAppScreenshotText() throws {
+        let rawText = """
+        Custom instructions
+        Give Codex extra instructions and context for all tasks on this host. Learn more
+        # Global rules for codex
+        ## Operating principles- Prefer small, reviewable diffs. Avoid sweeping refactors
+        unless explicitly requested. - Before editing, identify the file(s) to change and
+        state the plan in 3-6 bullets. - Never invent APIs, configs, or file paths.
+        ## Safety and secrets- Never paste secrets, tokens, private keys,. env values, or
+        credentials into code or logs.- If a task requires secrets, ask me to provide them
+        via environment variables. - Do not add analytics, telemetry, or network calls
+        unless I ask.
+        Save
+        """
+        let result = ScreenshotTextCleaner().clean(rawText)
+
+        try check(!result.detectedSocialScreenshot, "Ordinary app screenshot should not be detected as social/video.")
+        try check(result.text.contains("Custom instructions"), "Cleaner removed app screenshot heading.")
+        try check(result.text.contains("Never invent APIs"), "Cleaner removed app screenshot body.")
+        try check(result.text.contains("Save"), "Ordinary app screenshot should remain close to raw OCR.")
+        try check(result.removedLineCount == 0, "Ordinary app screenshot should not remove lines.")
     }
 
     private static func providerConfigurationBuildsEndpoints() throws {

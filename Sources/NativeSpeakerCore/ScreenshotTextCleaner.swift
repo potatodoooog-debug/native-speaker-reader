@@ -46,7 +46,9 @@ public struct ScreenshotTextCleaner: Sendable {
         let normalizedLines = rawLines.map(Self.normalizedLine)
         let nonEmptyLines = normalizedLines.filter { !$0.isEmpty }
         let socialSignalCount = nonEmptyLines.filter(Self.isSocialSignalLine).count
-        let detectedSocialScreenshot = socialSignalCount >= 2
+        let videoPlatformSignalCount = nonEmptyLines.filter(Self.isVideoPlatformSignalLine).count
+        let detectedVideoPlatformScreenshot = videoPlatformSignalCount >= 2
+        let detectedSocialScreenshot = socialSignalCount >= 2 || detectedVideoPlatformScreenshot
 
         var keptLines: [String] = []
         var removedLineCount = 0
@@ -56,7 +58,9 @@ public struct ScreenshotTextCleaner: Sendable {
             guard !line.isEmpty else {
                 continue
             }
-            if detectedSocialScreenshot, Self.isSocialNoiseLine(line) {
+            if detectedSocialScreenshot,
+               Self.isSocialNoiseLine(line)
+                || (detectedVideoPlatformScreenshot && Self.isVideoPlatformNoiseLine(line)) {
                 removedLineCount += 1
                 continue
             }
@@ -69,7 +73,9 @@ public struct ScreenshotTextCleaner: Sendable {
             previousKeptLine = line
         }
 
-        let cleanedText = detectedSocialScreenshot
+        let cleanedText = detectedVideoPlatformScreenshot
+            ? keptLines.joined(separator: "\n")
+            : detectedSocialScreenshot
             ? Self.rebuildSocialText(from: keptLines)
             : keptLines.joined(separator: "\n")
         let fallbackText = nonEmptyLines.joined(separator: "\n")
@@ -104,6 +110,26 @@ public struct ScreenshotTextCleaner: Sendable {
         return false
     }
 
+    private static func isVideoPlatformSignalLine(_ line: String) -> Bool {
+        let lowercased = line.lowercased()
+        if looksLikeHandleMetadataLine(line) {
+            return true
+        }
+        if hashtagCount(line) >= 2 {
+            return true
+        }
+        if lowercased.contains("subscribe here") || lowercased.contains("affiliate links") {
+            return true
+        }
+        if lowercased.contains("watch ") && lowercased.contains("http") {
+            return true
+        }
+        if lowercased.contains("season") && lowercased.contains("episode") {
+            return true
+        }
+        return false
+    }
+
     private static func isSocialNoiseLine(_ line: String) -> Bool {
         let lowercased = line.lowercased()
         if socialLabels.contains(lowercased) || socialPrefixLabels.contains(where: { lowercased.hasPrefix($0) }) {
@@ -128,6 +154,19 @@ public struct ScreenshotTextCleaner: Sendable {
             return true
         }
         if line.count <= 24, line.allSatisfy({ !$0.isLetter }) {
+            return true
+        }
+        return false
+    }
+
+    private static func isVideoPlatformNoiseLine(_ line: String) -> Bool {
+        if looksLikeHandleMetadataLine(line) {
+            return true
+        }
+        if looksLikeAvatarInitialLine(line) {
+            return true
+        }
+        if looksLikeShortOCRNoiseLine(line) {
             return true
         }
         return false
@@ -175,11 +214,64 @@ public struct ScreenshotTextCleaner: Sendable {
         return line.rangeOfCharacter(from: .letters) != nil
     }
 
+    private static func looksLikeHandleMetadataLine(_ line: String) -> Bool {
+        if matches(line, #"^\d+\s+@[A-Za-z0-9_-]{1,50}$"#) {
+            return true
+        }
+        return matches(line, #"^@[A-Za-z0-9_-]{1,50}(\s+\S{1,12}){1,4}$"#)
+    }
+
+    private static func looksLikeAvatarInitialLine(_ line: String) -> Bool {
+        guard line.count == 1, line.rangeOfCharacter(from: .letters) != nil else {
+            return false
+        }
+        return line == line.uppercased() && line != "A" && line != "I"
+    }
+
+    private static func looksLikeShortOCRNoiseLine(_ line: String) -> Bool {
+        guard line.count <= 16, wordCount(line) <= 4 else {
+            return false
+        }
+        guard !line.contains("#"), !line.contains("@"), !line.contains("/"), !line.contains(":") else {
+            return false
+        }
+
+        let characters = Array(line)
+        let letterCount = characters.filter(\.isLetter).count
+        let digitCount = characters.filter(\.isNumber).count
+        let whitespaceCount = characters.filter(\.isWhitespace).count
+        let symbolCount = characters.count - letterCount - digitCount - whitespaceCount
+        let hasNonASCII = line.unicodeScalars.contains { $0.value > 127 }
+
+        if hasNonASCII && digitCount + symbolCount >= max(2, letterCount) {
+            return true
+        }
+        if symbolCount >= 2 && letterCount <= 4 {
+            return true
+        }
+        if digitCount >= 2 && letterCount <= 2 && line.count <= 8 {
+            return true
+        }
+        return false
+    }
+
     private static func looksLikeDateMetadata(_ lowercasedLine: String) -> Bool {
         guard lowercasedLine.contains("·") || lowercasedLine.contains("*") else {
             return false
         }
         return monthFragments.contains { lowercasedLine.contains($0) }
+    }
+
+    private static func hashtagCount(_ line: String) -> Int {
+        line
+            .split(whereSeparator: { $0.isWhitespace })
+            .filter { token in
+                guard token.hasPrefix("#"), let firstCharacter = token.dropFirst().first else {
+                    return false
+                }
+                return firstCharacter.isLetter || firstCharacter.isNumber
+            }
+            .count
     }
 
     private static func wordCount(_ line: String) -> Int {

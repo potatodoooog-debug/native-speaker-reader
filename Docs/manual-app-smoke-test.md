@@ -182,7 +182,7 @@ Pass criteria: text import, selection, explanation, and history persistence work
 2. Click `Import`.
 3. Select the image.
 4. Confirm OCR creates a readable document.
-5. If the image is a social screenshot, confirm obvious UI noise such as navigation labels, action buttons, and standalone interaction counts is reduced while the post body remains readable.
+5. If the image is a social or video-platform screenshot, confirm obvious UI noise such as navigation labels, action buttons, username metadata, standalone interaction counts, and short OCR interaction noise is reduced while the post body, video description, or comment text remains readable.
 6. Select recognized text in Reader.
 7. Explain the selection and confirm it saves to History.
 
