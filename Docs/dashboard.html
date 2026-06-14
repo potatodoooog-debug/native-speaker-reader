@@ -920,7 +920,7 @@
       <strong>MurMur Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R41 Screenshot Cleanup v2</div>
+    <div class="status">当前轮次：R42 Reading State Memory</div>
   </header>
 
   <main>
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R41 Screenshot Cleanup v2</span>
-          <h1 id="pageTitle">截图导入更像阅读材料</h1>
-          <p class="lead">R41 用真实 YouTube 和 app 截图样本收窄 cleanup v2：只清理高置信评论 UI 噪音，普通截图继续保守。</p>
+          <span class="eyebrow">R42 Reading State Memory</span>
+          <h1 id="pageTitle">重新打开仍在原处</h1>
+          <p class="lead">R42 记住最后打开的文档和每份 PDF 的页码，让长 PDF 阅读不再每次从第一页重新开始。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && swift build && swift run NativeSpeakerCoreChecks</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>先评估真实截图 raw OCR，再决定是否扩展规则。</span></li>
-            <li><strong>2</strong><span>YouTube/comment 截图会移除用户名元数据、互动数字和短乱码 UI 行。</span></li>
-            <li><strong>3</strong><span>普通 app 截图不触发 v2，避免误删设置、笔记或文章正文。</span></li>
+            <li><strong>1</strong><span>启动时恢复上次选中的 Library 文档。</span></li>
+            <li><strong>2</strong><span>PDF 按文档记住最后页码，重开后跳回同一页。</span></li>
+            <li><strong>3</strong><span>不恢复旧选区，避免误导用户以为旧解释选择仍然有效。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R41 让视频评论截图导入后更适合阅读，同时保持 OCR 清理规则可控。</p>
+          <p>R42 让 MurMur Reader 更像真正的阅读器：关闭再打开，也能回到上次阅读上下文。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>样本驱动</h3>
-          <p>基于四张真实样本确认 v1 漏掉 YouTube/comment 噪音，再做小范围 v2。</p>
+          <h3>文档恢复</h3>
+          <p>最后选中的文档保存到本机偏好设置，启动时优先恢复。</p>
         </article>
         <article class="panel">
-          <h3>正文优先</h3>
-          <p>保留视频标题、描述、hashtags、链接和评论正文，只删高置信 UI 噪音。</p>
+          <h3>PDF 页恢复</h3>
+          <p>PDFView 页码变化会按文档记录，回到同一 PDF 时跳回保存页。</p>
         </article>
         <article class="panel">
-          <h3>不加重交互</h3>
-          <p>暂不加入预览和恢复弹窗，继续用 import feedback 说明清理结果。</p>
+          <h3>选择保持干净</h3>
+          <p>重开后不自动恢复选区，Explain 仍基于用户本次选择。</p>
         </article>
       </div>
     </section>
@@ -988,7 +988,7 @@
       <div class="section-head">
         <div>
           <h2 id="screenshotsTitle">截图时间线</h2>
-          <p>后续每轮保留一张关键界面截图。R41 是清理逻辑轮，当前继续复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
+          <p>后续每轮保留一张关键界面截图。R42 是阅读状态逻辑轮，当前继续复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
         </div>
       </div>
       <div class="screenshot-grid" id="screenshotGrid"></div>
@@ -1062,17 +1062,17 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>R41 已把 Screenshot Cleanup v2 限定在真实样本证明有价值的 YouTube/comment 噪音清理；下一步继续观察导入质量和解释质量。</p>
+          <p>R42 已补上文档和 PDF 页级阅读记忆；下一步可以继续打磨 PDF 导入反馈和阅读体验。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>解释质量检查</h3>
-          <p>为真实输出增加轻量自检，帮助发现解释缺少语气、场景或可复用表达的问题。</p>
+          <h3>PDF 导入反馈</h3>
+          <p>显示 PDF 使用 embedded text 还是 OCR fallback，让用户理解为什么提取准确或较慢。</p>
         </article>
         <article class="panel">
-          <h3>导入质量观察</h3>
-          <p>继续用真实截图观察 OCR 和 cleanup 是否误删正文，再决定是否需要预览或恢复。</p>
+          <h3>PDF 阅读 polish</h3>
+          <p>继续观察长 PDF 的页级恢复是否足够，再决定是否需要更细滚动位置。</p>
         </article>
         <article class="panel">
           <h3>Harness Baseline</h3>
@@ -1678,11 +1678,22 @@
         features: ["YouTube/comment profile", "用户名元数据清理", "互动数字和短 OCR 噪音清理", "普通 app 截图保守保留", "无预览弹窗", "样本驱动 checks"],
         files: ["ScreenshotTextCleaner.swift", "NativeSpeakerCoreChecks/main.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "Docs/dashboard.html"],
         checks: ["swift build", "CoreChecks", "SmokeTests", "Dashboard parse"]
+      },
+      {
+        id: "R42",
+        title: "Reading State Memory",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["Reader", "PDF", "State", "UX", "Docs", "Verification"],
+        purpose: "关闭重开后恢复最后选中的文档，并让 PDF 回到上次阅读页。",
+        features: ["ReadingStateStore", "最后文档恢复", "PDF page index memory", "删除文档后安全兜底", "不恢复旧选区", "CoreChecks 覆盖"],
+        files: ["ReadingStateStore.swift", "ReaderViewModel.swift", "PDFKitReadingView.swift", "ReaderPane.swift", "NativeSpeakerCoreChecks/main.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "Docs/dashboard.html"],
+        checks: ["swift build", "CoreChecks", "SmokeTests"]
       }
     ];
 
     const state = {
-      selectedRound: "R41",
+      selectedRound: "R42",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",

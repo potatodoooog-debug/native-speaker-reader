@@ -29,12 +29,19 @@ struct ReaderPane: View {
     @ViewBuilder
     private func documentBody(_ document: ReadingDocument) -> some View {
         if document.kind == .pdf, let url = viewModel.fileURL(for: document) {
-            PDFKitReadingView(url: url) { selectedText in
-                viewModel.updateSelection(
-                    text: selectedText,
-                    context: selectedText.isEmpty ? document.textContent.prefixString(1200) : document.textContent.contextSnippet(around: selectedText)
-                )
-            }
+            PDFKitReadingView(
+                url: url,
+                initialPageIndex: viewModel.pdfPageIndex(for: document),
+                onPageChange: { pageIndex in
+                    viewModel.updatePDFPageIndex(pageIndex, for: document)
+                },
+                onSelectionChange: { selectedText in
+                    viewModel.updateSelection(
+                        text: selectedText,
+                        context: selectedText.isEmpty ? document.textContent.prefixString(1200) : document.textContent.contextSnippet(around: selectedText)
+                    )
+                }
+            )
         } else {
             SelectableReadingTextView(text: document.textContent) { selectedText, context in
                 viewModel.updateSelection(text: selectedText, context: context)

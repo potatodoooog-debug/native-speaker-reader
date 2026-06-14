@@ -197,8 +197,9 @@ Pass criteria: OCR produces readable text, screenshot cleanup does not remove th
 5. Confirm the Reader can display or extract readable text.
 6. Select text and explain it.
 7. Confirm the result saves to History.
+8. Scroll to a later PDF page, quit the app, reopen it, and confirm the same PDF and page are restored.
 
-Pass criteria: PDF import, text extraction, selection, explanation, and history persistence work.
+Pass criteria: PDF import, text extraction, selection, explanation, history persistence, and page-level reading memory work.
 
 ## Dashboard Check
 

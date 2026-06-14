@@ -31,6 +31,8 @@ struct NativeSpeakerCoreChecks {
         try providerSettingsStoreReadsLegacyConfigurationFile()
         try providerSettingsStoreMigratesDefaultsToSharedFile()
         try providerSettingsStoreMigratesLegacyAppDefaultsToSharedFile()
+        try readingStateStorePersistsLastSelectedDocument()
+        try readingStateStorePersistsPDFPageIndex()
         try await openAIClientRedactsAPIKeysInErrorMessages()
         try await chatCompletionsClientParsesStructuredJSON()
         try await previewClientReturnsStructuredExplanation()
@@ -643,6 +645,43 @@ struct NativeSpeakerCoreChecks {
 
         try check(store.load() == configuration, "Provider settings did not migrate from legacy app defaults.")
         try check(FileManager.default.fileExists(atPath: fileURL.path), "Legacy app provider settings were not written to the shared file.")
+    }
+
+    private static func readingStateStorePersistsLastSelectedDocument() throws {
+        let defaultsSuiteName = "NativeSpeakerCoreChecks-ReadingState-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: defaultsSuiteName)!
+        defer {
+            defaults.removePersistentDomain(forName: defaultsSuiteName)
+        }
+
+        let store = ReadingStateStore(defaults: defaults)
+        let documentID = UUID()
+
+        store.saveLastSelectedDocumentID(documentID)
+        try check(store.loadLastSelectedDocumentID() == documentID, "Last selected document ID did not persist.")
+
+        store.saveLastSelectedDocumentID(nil)
+        try check(store.loadLastSelectedDocumentID() == nil, "Last selected document ID was not cleared.")
+    }
+
+    private static func readingStateStorePersistsPDFPageIndex() throws {
+        let defaultsSuiteName = "NativeSpeakerCoreChecks-ReadingState-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: defaultsSuiteName)!
+        defer {
+            defaults.removePersistentDomain(forName: defaultsSuiteName)
+        }
+
+        let store = ReadingStateStore(defaults: defaults)
+        let firstDocumentID = UUID()
+        let secondDocumentID = UUID()
+
+        store.savePDFPageIndex(12, for: firstDocumentID)
+        store.savePDFPageIndex(4, for: secondDocumentID)
+        store.savePDFPageIndex(-1, for: firstDocumentID)
+
+        try check(store.loadPDFPageIndex(for: firstDocumentID) == 12, "Negative PDF page index should not overwrite saved progress.")
+        try check(store.loadPDFPageIndex(for: secondDocumentID) == 4, "PDF page index did not persist separately per document.")
+        try check(store.loadPDFPageIndex(for: UUID()) == nil, "Unknown document should not have a PDF page index.")
     }
 
     private static func openAIClientRedactsAPIKeysInErrorMessages() async throws {

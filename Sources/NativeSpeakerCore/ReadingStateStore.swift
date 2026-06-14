@@ -1,0 +1,56 @@
+import Foundation
+
+public struct ReadingStateStore {
+    private let defaults: UserDefaults
+
+    public init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+    }
+
+    public func loadLastSelectedDocumentID() -> UUID? {
+        guard let value = defaults.string(forKey: Self.lastSelectedDocumentIDKey) else {
+            return nil
+        }
+        return UUID(uuidString: value)
+    }
+
+    public func saveLastSelectedDocumentID(_ documentID: UUID?) {
+        guard let documentID else {
+            defaults.removeObject(forKey: Self.lastSelectedDocumentIDKey)
+            return
+        }
+        defaults.set(documentID.uuidString, forKey: Self.lastSelectedDocumentIDKey)
+    }
+
+    public func loadPDFPageIndex(for documentID: UUID) -> Int? {
+        pdfPageIndexes()[documentID.uuidString]
+    }
+
+    public func savePDFPageIndex(_ pageIndex: Int, for documentID: UUID) {
+        guard pageIndex >= 0 else {
+            return
+        }
+
+        var pageIndexes = pdfPageIndexes()
+        pageIndexes[documentID.uuidString] = pageIndex
+        savePDFPageIndexes(pageIndexes)
+    }
+
+    private func pdfPageIndexes() -> [String: Int] {
+        guard let data = defaults.data(forKey: Self.pdfPageIndexesKey),
+              let pageIndexes = try? JSONDecoder().decode([String: Int].self, from: data) else {
+            return [:]
+        }
+        return pageIndexes
+    }
+
+    private func savePDFPageIndexes(_ pageIndexes: [String: Int]) {
+        guard let data = try? JSONEncoder().encode(pageIndexes) else {
+            return
+        }
+        defaults.set(data, forKey: Self.pdfPageIndexesKey)
+    }
+
+    private static let lastSelectedDocumentIDKey = "NativeSpeakerReader.lastSelectedDocumentID"
+    private static let pdfPageIndexesKey = "NativeSpeakerReader.pdfPageIndexesByDocumentID"
+}

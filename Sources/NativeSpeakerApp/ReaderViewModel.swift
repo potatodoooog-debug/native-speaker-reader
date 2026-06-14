@@ -10,6 +10,7 @@ final class ReaderViewModel: ObservableObject {
                 return
             }
             clearSelection()
+            readingStateStore.saveLastSelectedDocumentID(selectedDocument?.id)
             if shouldRefreshAIStatusForDocumentChanges {
                 refreshAIServiceStatus()
             }
@@ -35,6 +36,7 @@ final class ReaderViewModel: ObservableObject {
     private let previewAIClient = PreviewAIClient()
     let keychain: KeychainStore
     private let providerSettingsStore: AIProviderSettingsStore
+    private let readingStateStore: ReadingStateStore
     private let fileStore: FileStore
     private let ocrService: any OCRService
     private let pdfExtractor: PDFTextExtractor
@@ -46,6 +48,7 @@ final class ReaderViewModel: ObservableObject {
         repository: LocalReadingRepository,
         keychain: KeychainStore = KeychainStore(),
         providerSettingsStore: AIProviderSettingsStore = AIProviderSettingsStore(),
+        readingStateStore: ReadingStateStore = ReadingStateStore(),
         fileStore: FileStore = .applicationSupportStore(),
         ocrService: any OCRService = VisionOCRService(),
         isDemoMode: Bool = false
@@ -53,6 +56,7 @@ final class ReaderViewModel: ObservableObject {
         self.repository = repository
         self.keychain = keychain
         self.providerSettingsStore = providerSettingsStore
+        self.readingStateStore = readingStateStore
         self.fileStore = fileStore
         self.ocrService = ocrService
         self.pdfExtractor = PDFTextExtractor(ocrService: ocrService)
@@ -63,7 +67,7 @@ final class ReaderViewModel: ObservableObject {
         let initialPreset = AIProviderPreset.preset(id: initialPresetID)
             ?? AIProviderPreset.matchingPreset(for: providerConfiguration)
         presetMemory.remember(providerConfiguration, for: initialPreset.id)
-        let initialDocument = repository.documents.first
+        let initialDocument = Self.initialDocument(in: repository, readingStateStore: readingStateStore)
         self.apiKeyDraft = ""
         self.providerConfigurationDraft = providerConfiguration
         self.selectedProviderPresetID = initialPreset.id
@@ -75,6 +79,7 @@ final class ReaderViewModel: ObservableObject {
             apiKey: ""
         )
         self.selectedDocument = initialDocument
+        readingStateStore.saveLastSelectedDocumentID(initialDocument?.id)
         self.shouldRefreshAIStatusForDocumentChanges = true
 
         Task {
@@ -85,9 +90,7 @@ final class ReaderViewModel: ObservableObject {
     func refresh() {
         do {
             try repository.refresh()
-            if selectedDocument == nil {
-                selectedDocument = repository.documents.first
-            }
+            restoreSelectedDocumentIfNeeded()
             refreshAIServiceStatus()
         } catch {
             errorMessage = error.localizedDescription
@@ -184,6 +187,14 @@ final class ReaderViewModel: ObservableObject {
         return try? fileStore.importedFileURL(named: fileName)
     }
 
+    func pdfPageIndex(for document: ReadingDocument) -> Int {
+        readingStateStore.loadPDFPageIndex(for: document.id) ?? 0
+    }
+
+    func updatePDFPageIndex(_ pageIndex: Int, for document: ReadingDocument) {
+        readingStateStore.savePDFPageIndex(pageIndex, for: document.id)
+    }
+
     func updateSelection(text: String, context: String) {
         let didChangeSelection = selectedText != text || surroundingContext != context
         selectedText = text
@@ -240,6 +251,7 @@ final class ReaderViewModel: ObservableObject {
         do {
             try repository.deleteDocument(selectedDocument)
             self.selectedDocument = repository.documents.first
+            readingStateStore.saveLastSelectedDocumentID(self.selectedDocument?.id)
             clearSelection()
         } catch {
             errorMessage = error.localizedDescription
@@ -375,6 +387,25 @@ final class ReaderViewModel: ObservableObject {
 
     private func showStatus(_ message: String, systemImage: String) {
         importFeedback = .general(message, systemImage: systemImage)
+    }
+
+    private static func initialDocument(
+        in repository: LocalReadingRepository,
+        readingStateStore: ReadingStateStore
+    ) -> ReadingDocument? {
+        guard let lastSelectedDocumentID = readingStateStore.loadLastSelectedDocumentID() else {
+            return repository.documents.first
+        }
+        return repository.documents.first(where: { $0.id == lastSelectedDocumentID }) ?? repository.documents.first
+    }
+
+    private func restoreSelectedDocumentIfNeeded() {
+        if let selectedDocument,
+           repository.documents.contains(where: { $0.id == selectedDocument.id }) {
+            return
+        }
+
+        selectedDocument = Self.initialDocument(in: repository, readingStateStore: readingStateStore)
     }
 
     private func explanationClient() -> any AIClient {

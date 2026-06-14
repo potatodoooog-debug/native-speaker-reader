@@ -6,6 +6,40 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R42 - Reading State Memory
+
+Date: 2026-06-14
+
+Tag: `r42-reading-state-memory`
+
+Purpose: return readers to the document and PDF page they were using before closing the app.
+
+Implemented:
+
+- Added `ReadingStateStore` for non-sensitive reading state in `UserDefaults`.
+- Restores the last selected document on launch when it still exists, otherwise falls back to the newest library document.
+- Saves the selected document whenever the user changes Library selection, imports content, loads the demo, or deletes the current document.
+- Saves a PDF page index per document from `PDFViewPageChanged`.
+- Restores PDFs to the saved page when reopening the same document.
+- Keeps restore page-level only; exact scroll offset and previous selection are not restored.
+- Added core checks for selected-document and per-PDF page index persistence.
+
+User value:
+
+- A long PDF no longer restarts from page one after closing and reopening the app.
+- The app feels more like a real reader because it preserves reading continuity.
+- Avoiding selection restore keeps Explain honest: users still choose the text they want explained in the current session.
+
+Verification:
+
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `swift run NativeSpeakerSmokeTests`
+
+Reusable lesson:
+
+- Reading memory should start with the durable state users notice most: document and page. Exact scroll offsets can come later if they prove necessary.
+
 ## R41 - Screenshot Cleanup v2 Evaluation
 
 Date: 2026-06-14

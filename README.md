@@ -74,6 +74,12 @@ kill $(cat /tmp/native-speaker-reader-app.pid)
 
 The current machine has Command Line Tools but not a full selected Xcode installation, so iOS/macOS app launch verification should be done in Xcode. Formal XCTest targets can be added once a full Xcode toolchain is selected.
 
+## Reading State Memory
+
+MurMur Reader remembers the last selected document when the app closes and reopens. For PDFs, it also remembers the last visible page and returns to that page when the same document is opened again.
+
+This is intentionally page-level memory for now. It does not restore the exact scroll offset or previous text selection, so the app avoids implying that an old selection is still active.
+
 ## Demo Mode
 
 Run the app with seeded reading content and a separate local data directory:
