@@ -2,6 +2,10 @@ import PDFKit
 import SwiftUI
 
 #if os(macOS)
+import AppKit
+#endif
+
+#if os(macOS)
 struct PDFKitReadingView: NSViewRepresentable {
     let url: URL
     let initialPageIndex: Int
@@ -72,11 +76,16 @@ struct PDFKitReadingView: UIViewRepresentable {
 #endif
 
 extension PDFKitReadingView {
+    @MainActor
     final class Coordinator: NSObject {
         private let initialPageIndex: Int
         private let onPageChange: (Int) -> Void
         private let onSelectionChange: (String) -> Void
         private weak var observedView: PDFView?
+        #if os(macOS)
+        private weak var observedScrollView: NSScrollView?
+        private var scrollViewLookupRetryCount = 0
+        #endif
 
         init(
             initialPageIndex: Int,
@@ -93,11 +102,24 @@ extension PDFKitReadingView {
         }
 
         func observe(_ pdfView: PDFView) {
+            #if os(macOS)
+            if observedView === pdfView, observedScrollView != nil {
+                return
+            }
+            #else
             if observedView === pdfView {
                 return
             }
+            #endif
             NotificationCenter.default.removeObserver(self, name: .PDFViewSelectionChanged, object: observedView)
             NotificationCenter.default.removeObserver(self, name: .PDFViewPageChanged, object: observedView)
+            #if os(macOS)
+            if let observedScrollView {
+                NotificationCenter.default.removeObserver(self, name: NSView.boundsDidChangeNotification, object: observedScrollView.contentView)
+            }
+            observedScrollView = nil
+            scrollViewLookupRetryCount = 0
+            #endif
             observedView = pdfView
             NotificationCenter.default.addObserver(
                 self,
@@ -111,6 +133,9 @@ extension PDFKitReadingView {
                 name: .PDFViewPageChanged,
                 object: pdfView
             )
+            #if os(macOS)
+            observeScrollView(in: pdfView)
+            #endif
         }
 
         @MainActor
@@ -120,6 +145,7 @@ extension PDFKitReadingView {
                 return
             }
             pdfView.go(to: page)
+            saveCurrentPage(in: pdfView)
         }
 
         @MainActor
@@ -127,13 +153,67 @@ extension PDFKitReadingView {
             guard let pdfView = notification.object as? PDFView else {
                 return
             }
+            saveSelectionPage(in: pdfView)
             onSelectionChange(pdfView.currentSelection?.string ?? "")
         }
 
         @MainActor
         @objc private func pageChanged(_ notification: Notification) {
-            guard let pdfView = notification.object as? PDFView,
-                  let currentPage = pdfView.currentPage,
+            guard let pdfView = notification.object as? PDFView else {
+                return
+            }
+            saveCurrentPage(in: pdfView)
+        }
+
+        #if os(macOS)
+        @MainActor
+        @objc private func scrollPositionChanged(_ notification: Notification) {
+            guard let scrollView = notification.object as? NSClipView,
+                  let pdfView = observedView,
+                  scrollView === observedScrollView?.contentView else {
+                return
+            }
+            saveCurrentPage(in: pdfView)
+        }
+
+        private func observeScrollView(in pdfView: PDFView) {
+            guard let scrollView = pdfView.descendantScrollView else {
+                guard scrollViewLookupRetryCount < 5 else {
+                    return
+                }
+                scrollViewLookupRetryCount += 1
+                DispatchQueue.main.async { [weak self, weak pdfView] in
+                    guard let self, let pdfView else {
+                        return
+                    }
+                    self.observeScrollView(in: pdfView)
+                }
+                return
+            }
+
+            observedScrollView = scrollView
+            scrollViewLookupRetryCount = 0
+            scrollView.contentView.postsBoundsChangedNotifications = true
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(scrollPositionChanged(_:)),
+                name: NSView.boundsDidChangeNotification,
+                object: scrollView.contentView
+            )
+        }
+        #endif
+
+        private func saveSelectionPage(in pdfView: PDFView) {
+            guard let page = pdfView.currentSelection?.pages.first ?? pdfView.currentPage,
+                  let pageIndex = pdfView.document?.index(for: page),
+                  pageIndex >= 0 else {
+                return
+            }
+            onPageChange(pageIndex)
+        }
+
+        private func saveCurrentPage(in pdfView: PDFView) {
+            guard let currentPage = pdfView.currentPage,
                   let pageIndex = pdfView.document?.index(for: currentPage),
                   pageIndex >= 0 else {
                 return
@@ -142,3 +222,23 @@ extension PDFKitReadingView {
         }
     }
 }
+
+#if os(macOS)
+private extension PDFView {
+    var descendantScrollView: NSScrollView? {
+        findDescendantScrollView(in: self)
+    }
+
+    private func findDescendantScrollView(in view: NSView) -> NSScrollView? {
+        if let scrollView = view as? NSScrollView {
+            return scrollView
+        }
+        for subview in view.subviews {
+            if let scrollView = findDescendantScrollView(in: subview) {
+                return scrollView
+            }
+        }
+        return nil
+    }
+}
+#endif

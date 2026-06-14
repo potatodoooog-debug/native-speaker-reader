@@ -945,11 +945,11 @@
         <div>
           <span class="eyebrow">R42 Reading State Memory</span>
           <h1 id="pageTitle">重新打开仍在原处</h1>
-          <p class="lead">R42 记住最后打开的文档和每份 PDF 的页码，让长 PDF 阅读不再每次从第一页重新开始。</p>
+          <p class="lead">R42 记住最后打开的文档和每份 PDF 的页码；hotfix 后滚动和选区也会持续保存当前 PDF 页。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && swift build && swift run NativeSpeakerCoreChecks</div>
           <ul class="quick-list">
             <li><strong>1</strong><span>启动时恢复上次选中的 Library 文档。</span></li>
-            <li><strong>2</strong><span>PDF 按文档记住最后页码，重开后跳回同一页。</span></li>
+            <li><strong>2</strong><span>PDF 滚动和选中文字时都会保存当前页，重开后跳回同一页。</span></li>
             <li><strong>3</strong><span>不恢复旧选区，避免误导用户以为旧解释选择仍然有效。</span></li>
           </ul>
         </div>
@@ -975,7 +975,7 @@
         </article>
         <article class="panel">
           <h3>PDF 页恢复</h3>
-          <p>PDFView 页码变化会按文档记录，回到同一 PDF 时跳回保存页。</p>
+          <p>PDFView 页码变化、滚动位置变化和选区变化都会按文档记录当前页。</p>
         </article>
         <article class="panel">
           <h3>选择保持干净</h3>
@@ -1686,7 +1686,7 @@
         status: "已落地",
         modules: ["Reader", "PDF", "State", "UX", "Docs", "Verification"],
         purpose: "关闭重开后恢复最后选中的文档，并让 PDF 回到上次阅读页。",
-        features: ["ReadingStateStore", "最后文档恢复", "PDF page index memory", "删除文档后安全兜底", "不恢复旧选区", "CoreChecks 覆盖"],
+        features: ["ReadingStateStore", "最后文档恢复", "PDF page index memory", "滚动时保存页码", "删除文档后安全兜底", "不恢复旧选区", "CoreChecks 覆盖"],
         files: ["ReadingStateStore.swift", "ReaderViewModel.swift", "PDFKitReadingView.swift", "ReaderPane.swift", "NativeSpeakerCoreChecks/main.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "Docs/dashboard.html"],
         checks: ["swift build", "CoreChecks", "SmokeTests"]
       }

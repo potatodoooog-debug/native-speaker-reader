@@ -12,6 +12,8 @@ Date: 2026-06-14
 
 Tag: `r42-reading-state-memory`
 
+Hotfix tag: `r42-reading-state-memory-hotfix`
+
 Purpose: return readers to the document and PDF page they were using before closing the app.
 
 Implemented:
@@ -23,6 +25,13 @@ Implemented:
 - Restores PDFs to the saved page when reopening the same document.
 - Keeps restore page-level only; exact scroll offset and previous selection are not restored.
 - Added core checks for selected-document and per-PDF page index persistence.
+
+Hotfix:
+
+- User testing showed the document restored but a long PDF still reopened near the cover.
+- `PDFViewPageChanged` was not reliable enough for continuous scrolling and selection workflows.
+- Added macOS PDF scroll-view bounds observation so scrolling saves the current page continuously.
+- Selection changes now also save the selected page before updating Explain selection.
 
 User value:
 
