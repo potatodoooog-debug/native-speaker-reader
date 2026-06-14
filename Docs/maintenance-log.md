@@ -6,6 +6,40 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R41 Planning - Screenshot Cleanup v2 Evaluation
+
+Date: 2026-06-14
+
+Status: planned, not implemented yet.
+
+Purpose: evaluate real screenshot samples before expanding the OCR cleanup rules.
+
+Decision:
+
+- R41 should start with 3-5 real screenshot samples and compare raw OCR output against the current v1 cleanup result.
+- Do not add v2 rules until the sample review shows which UI noise actually hurts reading or explanation quality.
+- Check whether the OCR text is already readable enough, whether cleanup should stay lightweight and automatic, and whether a before/after preview or one-click restore is justified.
+- Avoid rule growth that makes `ScreenshotTextCleaner` hard to reason about or risks deleting real reading content.
+
+Tooling candidates to remember:
+
+- `twostraws/SwiftUI-Agent-Skill`: install when the next meaningful SwiftUI UI/interaction round starts, especially Settings, Reader/Explain flow, accessibility, layout, or performance review.
+- `Wholiver/swiftui-design-skill`: keep as an optional visual design review aid when the app needs a stronger design direction or before a larger interface polish round.
+- `vabole/apple-skills`: keep as an optional Apple platform reference when adopting newer macOS/iOS APIs or doing system-level polish.
+
+Engineering library candidates to remember:
+
+- `pointfreeco/swift-snapshot-testing`: consider after formal test targets exist and we want visual regression coverage for key SwiftUI states.
+- `nalexn/ViewInspector`: consider after formal XCTest or Swift Testing targets exist and we need view-state assertions.
+- `realm/SwiftLint` and `nicklockwood/SwiftFormat`: defer until we want a style gate; introduce carefully to avoid broad formatting diffs.
+- `pointfreeco/swift-composable-architecture`: do not introduce now. Revisit only if app state grows beyond the current view-model/repository shape and a real architecture migration is worth the diff.
+
+Harness decision:
+
+- Keep using the current lightweight project harness first: `swift build`, `NativeSpeakerCoreChecks`, `NativeSpeakerSmokeTests`, and `NativeSpeakerAIValidation`.
+- Before adding external harnesses, consider a small local `verify-fast` script and a screenshot-cleanup evaluation harness for local samples.
+- `awizemann/harness` is a good future candidate for macOS UX friction testing, but should not become a hard dependency until MurMur Reader's main flow is more stable.
+
 ## R40 - Display Brand Rename
 
 Date: 2026-06-13

@@ -1062,21 +1062,21 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>显示层品牌改名落地后，下一步可以继续评估 OCR 清理和解释质量。</p>
+          <p>下一轮优先做 R41 Screenshot Cleanup v2 Evaluation：先看真实样本，再决定是否扩展清理规则。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>Screenshot Cleanup v2</h3>
-          <p>保守评估账号行、时间行、互动数字等规则，不让清理层变成难维护的规则堆。</p>
+          <h3>截图样本评估</h3>
+          <p>用 3-5 张真实截图对比 raw OCR 和 v1 cleanup，确认哪些噪音真的影响阅读。</p>
         </article>
         <article class="panel">
-          <h3>解释质量检查</h3>
-          <p>为真实输出增加轻量自检，帮助发现解释缺少语气、场景或可复用表达的问题。</p>
+          <h3>规则克制</h3>
+          <p>只在样本证明有价值时加入 v2 规则，避免清理层膨胀或误删正文。</p>
         </article>
         <article class="panel">
-          <h3>完整内部迁移</h3>
-          <p>等产品稳定后，再评估是否迁移 bundle id、Keychain service 和 Application Support 目录。</p>
+          <h3>Harness 记录</h3>
+          <p>先强化本项目轻量验证；外部 macOS UX harness 等主流程稳定后再评估。</p>
         </article>
       </div>
     </section>
