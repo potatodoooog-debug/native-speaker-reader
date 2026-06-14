@@ -6,6 +6,36 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R55 - Visual Evidence Verification Note
+
+Date: 2026-06-14
+
+Tag: `r55-visual-evidence-verification-note`
+
+Purpose: record the R54 screenshot misread and turn it into a reusable loop guard before manual retesting continues.
+
+What happened:
+
+- The app screenshot showed Selected text and History still containing `a` followed by `“T’m a longshoreman.”`.
+- The first visual pass incorrectly treated the small selected text as if it had already cleaned to `“I’m a longshoreman.”`.
+- The resulting initial doc/test wording over-focused on the post-cleanup shape `“I’m...` instead of the raw failing shape `“T’m...`.
+- The correction was to trust the user-visible report, inspect the screenshot again, and add exact raw-string regressions.
+
+Root cause:
+
+- Screenshot review caught the UI symptom but was not precise enough for small glyph and curly punctuation differences.
+- The verification sample must represent the raw observed string, especially for PDF text-layer cleanup.
+
+Loop update:
+
+- Added a visual evidence guard to `LOOP.md` Exception Protocol.
+- Screenshots remain useful, but text-cleanup bugs need exact string samples before a fix is considered verified.
+
+Reusable lesson:
+
+- When the bug depends on one character, quote mark, apostrophe style, or stray line, do not rely on visual recognition alone.
+- Convert the observed UI text into the smallest failing string and make that string a regression check.
+
 ## R54 - Curly Apostrophe Leading Glyph PDF Hotfix
 
 Date: 2026-06-14

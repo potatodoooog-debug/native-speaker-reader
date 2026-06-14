@@ -115,7 +115,13 @@ The loop is a default rhythm, not a rule that overrides judgment. If something f
 - Update docs or `STATE.md` when the issue is a handoff gap.
 - Record and defer when the issue depends on local environment or needs more real samples.
 
-5. Update the loop only when the pattern is likely to recur.
+5. Verify visual evidence with exact data when details matter.
+
+- Screenshots are good for spotting symptoms, layout, and user-visible state.
+- Small glyphs, punctuation, quotes, apostrophes, and OCR-like artifacts must be converted into an exact string sample before calling a cleanup fixed.
+- If the issue is text cleanup, add a minimal regression using the raw observed string, not only the expected cleaned string.
+
+6. Update the loop only when the pattern is likely to recur.
 
 Do not keep pushing through the checklist when the evidence does not match the expected shape. The right move is to pause, name the exception, and then continue deliberately.
 

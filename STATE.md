@@ -4,10 +4,10 @@ Last updated: 2026-06-14
 
 ## Current Snapshot
 
-- Latest round: R54 Curly Apostrophe Leading Glyph PDF Hotfix.
-- Latest tag target: `r54-curly-apostrophe-leading-glyph-hotfix`.
-- Previous harness round: R53 Local PDF Regression Probe.
-- Previous harness tag: `r53-local-pdf-regression-probe`.
+- Latest round: R55 Visual Evidence Verification Note.
+- Latest tag target: `r55-visual-evidence-verification-note`.
+- Latest product fix round: R54 Curly Apostrophe Leading Glyph PDF Hotfix.
+- Latest product fix tag: `r54-curly-apostrophe-leading-glyph-hotfix`.
 - App display name: `MurMur Reader`.
 - Internal package/product, bundle id, Keychain service, UserDefaults keys, and Application Support directory still use `NativeSpeakerReader`.
 - Current double-click app path: `/Users/elriclee/Documents/native-speaker-reader/dist/MurMur Reader.app`.
@@ -77,6 +77,7 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 - User-imported text, screenshots, and PDFs require a live provider before Explain.
 - API keys must stay in Keychain or local environment variables. Do not write them into code, docs, screenshots, or logs.
 - The project loop is the default development rhythm, not a rigid rule. Use the Exception Protocol when evidence falls outside the expected checklist.
+- Visual evidence is not enough when a bug depends on one character, quote mark, apostrophe style, or stray line. Convert the observed UI text into an exact string regression before calling the fix verified.
 - Harness commands are the loop's verification layer. Skills are optional expert tools for specific round types.
 
 ## Next Candidate Tasks
