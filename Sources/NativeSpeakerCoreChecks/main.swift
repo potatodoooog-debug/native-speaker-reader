@@ -345,6 +345,21 @@ struct NativeSpeakerCoreChecks {
             "PDF selection cleaner should repair the manual sample with a stray leading glyph before curly quoted T’m."
         )
         try check(
+            cleaner.clean("""
+            “What do you do?”
+            a
+            “T’m a longshoreman.”
+            “No, I mean really.”
+            “IT mean really too.”
+            """) == """
+            “What do you do?”
+            “I’m a longshoreman.”
+            “No, I mean really.”
+            “I mean really too.”
+            """,
+            "PDF selection cleaner should remove a standalone leading glyph inside a multi-line quoted selection."
+        )
+        try check(
             cleaner.clean("No, Tt wasn't his fault.") == "No, Tt wasn't his fault.",
             "PDF selection cleaner should not rewrite mid-sentence Tt."
         )
@@ -374,6 +389,18 @@ struct NativeSpeakerCoreChecks {
             regular sentence starts here.
             """,
             "PDF selection cleaner should not remove ordinary leading a lines."
+        )
+        try check(
+            cleaner.clean("""
+            First selected line.
+            a
+            regular sentence starts here.
+            """) == """
+            First selected line.
+            a
+            regular sentence starts here.
+            """,
+            "PDF selection cleaner should not remove ordinary standalone a lines inside a multi-line selection."
         )
     }
 

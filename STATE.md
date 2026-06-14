@@ -4,10 +4,10 @@ Last updated: 2026-06-14
 
 ## Current Snapshot
 
-- Latest round: R55 Visual Evidence Verification Note.
-- Latest tag target: `r55-visual-evidence-verification-note`.
-- Latest product fix round: R54 Curly Apostrophe Leading Glyph PDF Hotfix.
-- Latest product fix tag: `r54-curly-apostrophe-leading-glyph-hotfix`.
+- Latest round: R56 Multiline PDF Leading Glyph Cleanup.
+- Latest tag target: `r56-multiline-pdf-leading-glyph-cleanup`.
+- Previous process round: R55 Visual Evidence Verification Note.
+- Previous process tag: `r55-visual-evidence-verification-note`.
 - App display name: `MurMur Reader`.
 - Internal package/product, bundle id, Keychain service, UserDefaults keys, and Application Support directory still use `NativeSpeakerReader`.
 - Current double-click app path: `/Users/elriclee/Documents/native-speaker-reader/dist/MurMur Reader.app`.
@@ -70,7 +70,7 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 - PDF selection cleanup is intentionally narrow and sample-driven.
 - The cleanup only runs on the PDF selection path.
 - PDF selection context is located with the raw PDFKit selection before selected text and context are cleaned together.
-- Stray leading `a` cleanup also recognizes curly-quoted first-person artifacts such as `“T’m...` after the selection cleaner repairs them to `“I’m...`.
+- Standalone `a` cleanup recognizes line-level PDF artifacts before quoted first-person artifacts such as `“T’m...` after the selection cleaner repairs them to `“I’m...`, including multi-line selections.
 - `NativeSpeakerPDFRegression` checks local real PDF text-layer artifacts without printing PDF text and stays outside the default harness because it depends on local user-imported samples.
 - Oversized selections are blocked before they enter Selection, Explain prompts, or History.
 - Demo/sample content can use Preview explanations without an API key.
@@ -90,6 +90,7 @@ Use the same real PDF sample in the app and verify:
 - Quoted `T said` selections become quoted `I said` selections.
 - `"T'm a longshoreman."` becomes `"I'm a longshoreman."`
 - `a` followed by `“T’m a longshoreman.”` should become only `“I’m a longshoreman.”` in Selected text and History.
+- Multi-line selections such as `“What do you do?”` + standalone `a` + `“T’m a longshoreman.”` should remove the standalone `a` while preserving the surrounding selected lines.
 - `IT mean` first-person artifact still cleans only in the high-confidence PDF selection boundary.
 - A normal sentence like `No, T said yes.` is not rewritten.
 - A normal leading `a` line is not removed.

@@ -34,10 +34,12 @@ struct NativeSpeakerPDFRegression {
         let quotedTSaid = matches(pattern: #"(^|[\n\r"“])T\s+said\b"#, pages: pages)
         let quotedITMean = matches(pattern: #"(^|[\n\r"“])IT\s+mean\b"#, pages: pages)
         let ordinaryLeadingA = matches(pattern: #"(?m)^\s*a\s*$[\n\r]+(?!["“](?:T'm|Tt|T\s+said)\b)"#, pages: pages)
+        let multilineLongshoreman = matches(pattern: #"(?m)^["“]What do you do\?[”"]\s*$[\n\r]+^\s*a\s*$[\n\r]+^["“]T['’]m a longshoreman\.[”"]"#, pages: pages)
 
         try check(!quotedTSaid.isEmpty, "Real PDF sample did not contain quoted T said artifact.")
         try check(!quotedITMean.isEmpty, "Real PDF sample did not contain quoted IT mean artifact.")
         try check(!ordinaryLeadingA.isEmpty, "Real PDF sample did not contain ordinary leading a negative case.")
+        try check(!multilineLongshoreman.isEmpty, "Real PDF sample did not contain the multiline longshoreman artifact.")
 
         let tSaidPayload = try payload(for: quotedTSaid[0], documentText: documentText)
         try check(tSaidPayload.selectedText.contains("I said"), "T said artifact was not cleaned in selected text.")
@@ -60,6 +62,10 @@ struct NativeSpeakerPDFRegression {
             """) == "“I’m a longshoreman.”",
             "Manual curly-apostrophe leading glyph sample was not cleaned."
         )
+        let longshoremanPayload = try payload(for: multilineLongshoreman[0], documentText: documentText)
+        try check(longshoremanPayload.selectedText.contains("What do you do?"), "Multiline longshoreman selection lost the first quoted line.")
+        try check(longshoremanPayload.selectedText.contains("I’m a longshoreman"), "Multiline longshoreman selection did not repair T’m.")
+        try check(!longshoremanPayload.selectedText.contains("\na\n"), "Multiline longshoreman selection kept the standalone a artifact.")
 
         let guardResult = SelectionSizeGuard().result(characterCount: documentText.count)
         try check(guardResult.isTooLarge, "Full PDF text should trigger Selection Too Large guard.")
@@ -70,6 +76,7 @@ struct NativeSpeakerPDFRegression {
         print("Text characters: \(documentText.count)")
         print("quoted T said artifacts: \(quotedTSaid.count)")
         print("quoted IT mean artifacts: \(quotedITMean.count)")
+        print("multiline longshoreman artifacts: \(multilineLongshoreman.count)")
         print("ordinary leading a negative cases: \(ordinaryLeadingA.count)")
         print("Manual gate: verify mouse selection and Command+A behavior in the app.")
     }

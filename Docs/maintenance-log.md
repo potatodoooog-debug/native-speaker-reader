@@ -6,6 +6,45 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R56 - Multiline PDF Leading Glyph Cleanup
+
+Date: 2026-06-14
+
+Tag: `r56-multiline-pdf-leading-glyph-cleanup`
+
+Purpose: remove the standalone `a` artifact when the user selects multiple PDF lines around the longshoreman passage.
+
+What happened:
+
+- The user selected a larger four-line passage around `“What do you do?”`.
+- Selected text showed `“What do you do?”`, then a standalone `a`, then cleaned `“I’m a longshoreman.”`.
+- Inspecting the real PDF text layer confirmed the raw page text contains `“What do you do?”`, standalone `a`, `“T’m a longshoreman.”`, and `“IT mean really too.”`.
+
+Implemented:
+
+- Extended the standalone `a` cleanup from only the start of the selection to any line start in a multi-line PDF selection.
+- Kept the high-confidence boundary: the `a` line is removed only when the next line is a cleaned first-person artifact such as `“I’m...`, `“It...`, or `“I said...`.
+- Added a CoreChecks regression for the exact multi-line raw sample.
+- Extended `NativeSpeakerPDFRegression` to locate the real longshoreman multi-line artifact in the local PDF text layer and verify payload cleanup.
+- Updated README, manual smoke test, Dashboard, maintenance log, and state handoff.
+
+User value:
+
+- Selecting the whole short dialogue no longer leaves a standalone `a` between `“What do you do?”` and `“I’m a longshoreman.”`.
+- Surrounding selected lines remain intact, so Explain sees the dialogue context instead of a fragmented one-line sample.
+- The cleanup remains narrow and does not remove ordinary `a` lines.
+
+Verification:
+
+- `swift run NativeSpeakerCoreChecks`
+- `swift run NativeSpeakerPDFRegression`
+- `Scripts/verify-round.sh --package --no-ai-validation`
+
+Reusable lesson:
+
+- In PDFKit text-layer output, artifacts can appear inside a multi-line selection, not only at the first selected line.
+- User selection geometry can reveal hidden text-layer artifacts; inspect the extracted page text before blaming hand selection precision.
+
 ## R55 - Visual Evidence Verification Note
 
 Date: 2026-06-14

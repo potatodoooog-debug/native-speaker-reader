@@ -13,7 +13,7 @@ public struct PDFSelectionTextCleaner: Sendable {
             pattern: #"(^|[\n\r"“])IT(?=\s+(?:mean|guess|think|thought|should|would|could|can|cannot|don't|didn't|was|am|just|had|have|want|wanted|need|needed|know|knew)\b)"#,
             with: "$1I"
         )
-        cleaned = replace(cleaned, pattern: #"^[ \t]*a[ \t]*(?:\r\n|\n|\r)(?=["“”]I(?:t\b|['’]m\b|\s+said\b))"#, with: "")
+        cleaned = replace(cleaned, pattern: #"(?m)^[ \t]*a[ \t]*(?:\r\n|\n|\r)(?=["“”]I(?:t\b|['’]m\b|\s+said\b))"#, with: "")
         return cleaned
     }
 

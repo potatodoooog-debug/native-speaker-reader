@@ -920,7 +920,7 @@
       <strong>MurMur Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R55 Visual Evidence Verification Note</div>
+    <div class="status">当前轮次：R56 Multiline PDF Leading Glyph Cleanup</div>
   </header>
 
   <main>
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R55 Visual Evidence Verification Note</span>
-          <h1 id="pageTitle">把截图误判变成 loop 护栏</h1>
-          <p class="lead">R55 记录 R54 前的视觉误判：截图能发现 UI 症状，但小字号 glyph、curly quote 和 apostrophe 必须转成精确字符串回归，才算真正验证。</p>
+          <span class="eyebrow">R56 Multiline PDF Leading Glyph Cleanup</span>
+          <h1 id="pageTitle">清掉多行选区里的 standalone `a`</h1>
+          <p class="lead">R56 修复同一真实 PDF 段落的多行选区：PDF text layer 会在 `“What do you do?”` 和 `“T’m a longshoreman.”` 之间带出孤立 `a`，现在会在保留上下文的同时清掉它。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && Scripts/verify-round.sh --no-ai-validation</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>误判原因已写入 maintenance log，方便后续调用。</span></li>
-            <li><strong>2</strong><span>Exception Protocol 新增视觉证据校验护栏。</span></li>
-            <li><strong>3</strong><span>R54 仍是最新产品修复；R55 是流程记录。</span></li>
+            <li><strong>1</strong><span>真实 PDF text layer 已确认包含这一行 standalone `a`。</span></li>
+            <li><strong>2</strong><span>清理规则从选区开头扩展到多行行首，但仍只作用于高置信边界。</span></li>
+            <li><strong>3</strong><span>CoreChecks 和本地 PDF probe 都覆盖这段真实样本。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R55 不改 App 功能，只把这次误判沉淀成项目 loop 的可复用判断规则。</p>
+          <p>R56 专门处理跨行 PDF selection 中夹在句子之间的 standalone `a` artifact，不扩张成通用 OCR 纠错。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>原因</h3>
-          <p>小字号截图里的 `T’m` 被误看成了清理后的 `I’m`，导致最初样本描述偏向结果态。</p>
+          <h3>真实来源</h3>
+          <p>抽取整页 text layer 后确认：`a` 不是普通空格生成，而是 PDFKit 可见文本层里已有的孤立 artifact。</p>
         </article>
         <article class="panel">
-          <h3>护栏</h3>
-          <p>涉及单字符、引号、撇号和 stray line 的问题，必须形成精确 raw string regression。</p>
+          <h3>多行选区</h3>
+          <p>当选中 `“What do you do?”` 到 `“I mean really too.”`，中间的 standalone `a` 会被移除。</p>
         </article>
         <article class="panel">
-          <h3>边界</h3>
-          <p>这条规则加入 Exception Protocol，但不把每轮开发变成繁琐的视觉审计流程。</p>
+          <h3>仍然保守</h3>
+          <p>只有下一行是 `It`、`I'm/I’m`、`I said` 这类 PDF 第一人称 artifact 结果时才删除。</p>
         </article>
       </div>
     </section>
@@ -988,7 +988,7 @@
       <div class="section-head">
         <div>
           <h2 id="screenshotsTitle">截图时间线</h2>
-          <p>后续每轮保留一张关键界面截图。R55 是流程记录，当前继续复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
+          <p>后续每轮保留一张关键界面截图。R56 是真实 PDF 多行选区 hotfix，当前继续复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
         </div>
       </div>
       <div class="screenshot-grid" id="screenshotGrid"></div>
@@ -1062,13 +1062,13 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>R55 已记录视觉误判经验；下一步仍建议重测 R54 的同一段 PDF，确认产品修复在 App 包里生效。</p>
+          <p>R56 已修复多行选区里的 standalone `a`；下一步建议重测同一段四句选区，并继续观察是否还有新的真实 PDF artifact。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
           <h3>真实 PDF 回归</h3>
-          <p>用同一段 PDF 重测 `a` + `“T’m a longshoreman.”`，确认 Selected、Explain 和 History 都显示为 `“I’m a longshoreman.”`。</p>
+          <p>用同一段 PDF 重测 `“What do you do?”` 到 `“I mean really too.”`，确认 Selected、Explain 和 History 不再夹入 standalone `a`。</p>
         </article>
         <article class="panel">
           <h3>Reader/Explain polish</h3>
@@ -1110,6 +1110,7 @@
           <p><strong>PDF Selection Text Cleanup</strong>：R47/R49 的 PDF 选区清理层，只修复高置信 text-layer artifact，不做通用拼写纠错。</p>
           <p><strong>Curly Apostrophe Leading Glyph Hotfix</strong>：R54 让 `T’m -> I’m` 和孤立 `a` 清理识别 curly punctuation，只作用于 PDF selection path。</p>
           <p><strong>Visual Evidence Verification Note</strong>：R55 记录截图误判经验，并要求文字清理类问题转成精确 raw string regression。</p>
+          <p><strong>Multiline PDF Leading Glyph Cleanup</strong>：R56 删除多行 PDF 选区内部的 standalone `a` artifact，同时保留周围对话行。</p>
           <p><strong>PDF Selection Context Alignment</strong>：R51 先用原始 PDFKit 选区定位上下文，再清理选区和上下文，避免 Explain 使用错误段落。</p>
           <p><strong>NativeSpeakerPDFRegression</strong>：R53 新增的可选本地真实 PDF 探针，检查 artifact 计数、上下文对齐、负例和 size guard，不打印 PDF 正文。</p>
           <p><strong>Selection Size Guard</strong>：R48 新增的选区大小保护。误触全选或超大选择会被拦截，不进入 Explain prompt、Selection 卡片或 History。</p>
@@ -1840,18 +1841,29 @@
       {
         id: "R55",
         title: "Visual Evidence Verification Note",
-        date: "当前轮次",
+        date: "2026-06-14",
         status: "已落地",
         modules: ["Workflow", "Docs", "Verification", "State"],
         purpose: "记录 R54 前的截图误判，并把视觉证据校验加入 Exception Protocol。",
         features: ["visual evidence guard", "exact raw string regression rule", "screenshot misread lesson", "Exception Protocol update", "product fix separation", "STATE handoff update"],
         files: ["LOOP.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
         checks: ["dashboard inline script parse", "git diff --check"]
+      },
+      {
+        id: "R56",
+        title: "Multiline PDF Leading Glyph Cleanup",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["Reader", "PDF", "Text Cleanup", "History", "Docs", "Verification"],
+        purpose: "修复多行 PDF 选区中夹在对话句之间的 standalone `a` artifact。",
+        features: ["multiline standalone a cleanup", "line-level PDF artifact boundary", "longshoreman real sample", "NativeSpeakerPDFRegression sample match", "ordinary a safeguard", "PDF selection only"],
+        files: ["PDFSelectionTextCleaner.swift", "NativeSpeakerCoreChecks/main.swift", "NativeSpeakerPDFRegression/main.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
+        checks: ["CoreChecks", "NativeSpeakerPDFRegression", "verify-round --package --no-ai-validation"]
       }
     ];
 
     const state = {
-      selectedRound: "R55",
+      selectedRound: "R56",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -2040,7 +2052,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R55" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R56" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>

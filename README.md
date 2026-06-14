@@ -142,7 +142,7 @@ When text is selected, the Reader header and Explain panel both show a lightweig
 
 Very large accidental selections are blocked before they fill the Explain panel, prompt, or History. If a select-all style action grabs too much text, MurMur Reader shows `Selection Too Large` and asks for a shorter paragraph or a few sentences.
 
-PDF selections also run a narrow local cleanup for known text-layer artifacts where an initial `I` after an opening quote can be returned as `Tt`, `T'm` / `T’m`, `T said`, or `IT`. It also removes a stray leading `a` only when it appears immediately before a quoted first-person artifact, including curly-quoted lines such as `“T’m...` after they clean to `“I’m...`. This keeps Selected text, History, and Explain prompts cleaner without adding broad spelling correction.
+PDF selections also run a narrow local cleanup for known text-layer artifacts where an initial `I` after an opening quote can be returned as `Tt`, `T'm` / `T’m`, `T said`, or `IT`. It also removes a standalone `a` line only when it appears immediately before a quoted first-person artifact, including multi-line selections where `“T’m...` cleans to `“I’m...`. This keeps Selected text, History, and Explain prompts cleaner without adding broad spelling correction.
 
 The PDF selection context is located with the raw PDF text-layer selection first, then the selected text and surrounding context are cleaned together. This prevents a cleaned selection such as `"I said"` from failing to match the original text layer artifact `"T said"` and falling back to the beginning of the document.
 
