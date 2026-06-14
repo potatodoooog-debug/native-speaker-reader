@@ -23,6 +23,7 @@ struct NativeSpeakerCoreChecks {
         try screenshotTextCleanerKeepsOrdinaryAppScreenshotText()
         try pdfSelectionTextCleanerRepairsLeadingITextLayerArtifacts()
         try pdfSelectionTextCleanerDoesNotRewriteOrdinaryAcronyms()
+        try pdfSelectionPayloadKeepsContextAroundRawArtifact()
         try selectionSizeGuardAllowsReasonableSelections()
         try selectionSizeGuardRejectsAccidentalSelectAll()
         try providerConfigurationBuildsEndpoints()
@@ -363,6 +364,31 @@ struct NativeSpeakerCoreChecks {
             """,
             "PDF selection cleaner should not remove ordinary leading a lines."
         )
+    }
+
+    private static func pdfSelectionPayloadKeepsContextAroundRawArtifact() throws {
+        let documentText = """
+        Opening page material that should not become the explanation context.
+
+        Before the important passage, the couple were already tense.
+        "T said yes."
+        After the important passage, the room went quiet.
+        """
+
+        let payload = PDFSelectionPayloadBuilder().payload(
+            rawSelection: #""T said yes.""#,
+            documentText: documentText,
+            contextRadius: 80
+        )
+
+        try check(payload.selectedText == #""I said yes.""#, "PDF payload should expose the cleaned selected text.")
+        try check(payload.surroundingContext.contains(#""I said yes.""#), "PDF payload context should use the cleaned artifact.")
+        try check(payload.surroundingContext.contains("Before the important passage"), "PDF payload context should stay near the raw PDF artifact.")
+        try check(!payload.surroundingContext.contains("Opening page material"), "PDF payload context should not fall back to the document prefix.")
+
+        let emptyPayload = PDFSelectionPayloadBuilder().payload(rawSelection: "  \n", documentText: documentText)
+        try check(emptyPayload.selectedText.isEmpty, "Empty PDF selection should stay empty.")
+        try check(emptyPayload.surroundingContext.isEmpty, "Empty PDF selection should not fill context with the document prefix.")
     }
 
     private static func selectionSizeGuardAllowsReasonableSelections() throws {

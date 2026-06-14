@@ -6,6 +6,38 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R51 - PDF Selection Context Alignment
+
+Date: 2026-06-14
+
+Tag: `r51-pdf-selection-context-alignment`
+
+Purpose: keep PDF Explain context aligned with the user's actual selected passage after text-layer artifact cleanup.
+
+Implemented:
+
+- Added `PDFSelectionPayloadBuilder` in core.
+- The PDF selection path now locates surrounding context with the raw PDFKit selection before cleaning the selected text and context together.
+- Kept the existing PDF cleanup rules unchanged; this round does not expand OCR or spelling correction.
+- Added a CoreChecks regression where raw `"T said"` cleans to `"I said"` while context still comes from the nearby passage instead of the document prefix.
+- Updated README, manual smoke test, Dashboard, maintenance log, and state handoff.
+
+User value:
+
+- Cleaned PDF selections still explain the paragraph the user actually selected.
+- Explain prompts avoid accidentally using the beginning of a long PDF as context when cleanup changes the selected phrase.
+- The PDF cleanup layer stays conservative while becoming safer in the real reading flow.
+
+Verification:
+
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `Scripts/verify-round.sh --no-ai-validation`
+
+Reusable lesson:
+
+- When a cleanup layer changes selected text, use the source text for positioning and the cleaned text for display/prompt content.
+
 ## R50 - Loop Documentation Baseline
 
 Date: 2026-06-14

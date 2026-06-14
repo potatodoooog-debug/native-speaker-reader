@@ -4,10 +4,10 @@ Last updated: 2026-06-14
 
 ## Current Snapshot
 
-- Latest round: R50 Loop Documentation Baseline.
-- Latest process tag target: `r50-loop-documentation-baseline`.
-- Latest product feature round: R49 PDF Selection Cleanup v2.
-- Latest product feature tag: `r49-pdf-selection-cleanup-v2`.
+- Latest round: R51 PDF Selection Context Alignment.
+- Latest tag target: `r51-pdf-selection-context-alignment`.
+- Previous process round: R50 Loop Documentation Baseline.
+- Previous process tag: `r50-loop-documentation-baseline`.
 - App display name: `MurMur Reader`.
 - Internal package/product, bundle id, Keychain service, UserDefaults keys, and Application Support directory still use `NativeSpeakerReader`.
 - Current double-click app path: `/Users/elriclee/Documents/native-speaker-reader/dist/MurMur Reader.app`.
@@ -63,6 +63,7 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 
 - PDF selection cleanup is intentionally narrow and sample-driven.
 - The cleanup only runs on the PDF selection path.
+- PDF selection context is located with the raw PDFKit selection before selected text and context are cleaned together.
 - Oversized selections are blocked before they enter Selection, Explain prompts, or History.
 - Demo/sample content can use Preview explanations without an API key.
 - User-imported text, screenshots, and PDFs require a live provider before Explain.
@@ -70,15 +71,16 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 
 ## Next Candidate Tasks
 
-1. Real PDF regression pass.
+1. Real PDF regression pass in the app.
 
 Use the same real PDF sample in the app and verify:
 
-- `"T said yes."` becomes `"I said yes."`
+- Quoted `T said` selections become quoted `I said` selections.
 - `"T'm a longshoreman."` becomes `"I'm a longshoreman."`
 - `IT mean` first-person artifact still cleans only in the high-confidence PDF selection boundary.
 - A normal sentence like `No, T said yes.` is not rewritten.
 - A normal leading `a` line is not removed.
+- The explanation context stays near the selected paragraph, not the start of the PDF.
 - Accidental `Command + A` or very large selection shows `Selection Too Large`.
 
 2. Reader / Explain polish.

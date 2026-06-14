@@ -920,7 +920,7 @@
       <strong>MurMur Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R50 Loop Documentation Baseline</div>
+    <div class="status">当前轮次：R51 PDF Selection Context Alignment</div>
   </header>
 
   <main>
@@ -929,7 +929,7 @@
       <div class="metric"><span>Demo</span><strong>可体验</strong></div>
       <div class="metric"><span>Build</span><strong>通过</strong></div>
       <div class="metric"><span>Checks</span><strong>通过</strong></div>
-      <div class="metric"><span>Loop</span><strong>已文档化</strong></div>
+      <div class="metric"><span>PDF Context</span><strong>已对齐</strong></div>
       <div class="metric"><span>GitHub</span><strong>已推送</strong></div>
     </section>
 
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R50 Loop Documentation Baseline</span>
-          <h1 id="pageTitle">把开发循环沉淀成项目记忆</h1>
-          <p class="lead">R50 把这几轮已经跑顺的节奏整理成 `LOOP.md` 和 `STATE.md`：先本地可用，再随 GitHub 同步，暂不引入外部 loop 工具。</p>
+          <span class="eyebrow">R51 PDF Selection Context Alignment</span>
+          <h1 id="pageTitle">PDF 选区清理后仍对准原文上下文</h1>
+          <p class="lead">R51 修复 PDF artifact 清理后的上下文定位：先用原始 PDFKit 选区找附近段落，再把选区和上下文一起清理给 Explain 使用。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && Scripts/verify-round.sh --no-ai-validation</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>`LOOP.md` 记录每轮从状态检查到 commit/tag/push 的固定流程。</span></li>
-            <li><strong>2</strong><span>`STATE.md` 保存当前 app 状态、命令、下一步候选和暂缓工具。</span></li>
-            <li><strong>3</strong><span>先作为仓库文档同步 GitHub，后续再打磨成可复用模板。</span></li>
+            <li><strong>1</strong><span>Selected 和 History 继续显示清理后的 `I said` / `I mean`。</span></li>
+            <li><strong>2</strong><span>上下文定位使用清理前的 raw PDF text-layer artifact。</span></li>
+            <li><strong>3</strong><span>不新增 PDF 纠错规则，只修正 prompt 上下文来源。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R50 不加新功能，先把项目自己的开发 loop 文档化，让后续回合有清晰入口和交接状态。</p>
+          <p>R51 修掉 PDF 选区清理后的上下文错位风险，让 Explain 仍围绕用户真实选中的段落回答。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>固定循环</h3>
-          <p>把检查状态、读上下文、选小目标、实现、验证、更新文档、commit/tag/push 写成可执行流程。</p>
+          <h3>原文定位</h3>
+          <p>先用 PDFKit 返回的原始选区在 PDF 文本层里找上下文，避免清理后文本匹配不到。</p>
         </article>
         <article class="panel">
-          <h3>保存状态</h3>
-          <p>把当前轮次、启动路径、标准命令、下一步候选和暂缓事项放进 `STATE.md`。</p>
+          <h3>统一清理</h3>
+          <p>定位完成后，选区和附近上下文一起走同一个 PDF artifact cleaner。</p>
         </article>
         <article class="panel">
-          <h3>暂不自动化</h3>
-          <p>loop 先作为 Markdown 项目记忆存在，随 GitHub 同步，不引入外部无人值守工具。</p>
+          <h3>规则不扩张</h3>
+          <p>这轮不加新 OCR/拼写规则，只让已有保守规则在真实 Explain 流里更可靠。</p>
         </article>
       </div>
     </section>
@@ -988,7 +988,7 @@
       <div class="section-head">
         <div>
           <h2 id="screenshotsTitle">截图时间线</h2>
-          <p>后续每轮保留一张关键界面截图。R50 是流程文档基线，当前继续复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
+          <p>后续每轮保留一张关键界面截图。R51 是 PDF 选区上下文修复，当前继续复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
         </div>
       </div>
       <div class="screenshot-grid" id="screenshotGrid"></div>
@@ -1031,12 +1031,12 @@
         <article class="panel">
           <h3>跑本轮检查</h3>
           <div class="command">Scripts/verify-round.sh --no-ai-validation</div>
-          <p>文档/流程轮次优先跑本地验证、Dashboard parse 和 whitespace，不强制 live provider。</p>
+          <p>本轮覆盖 build、CoreChecks、Explain quality、SmokeTests、Dashboard parse 和 whitespace，不强制 live provider。</p>
         </article>
         <article class="panel">
-          <h3>查看开发循环</h3>
-          <div class="command">open LOOP.md STATE.md</div>
-          <p>这两个文件是当前 round loop 和 handoff 状态的入口，会随 GitHub 同步。</p>
+          <h3>查看当前状态</h3>
+          <div class="command">open STATE.md Docs/maintenance-log.md</div>
+          <p>R51 的上下文修复和下一步真实 PDF 回归记录在项目状态和维护日志里。</p>
         </article>
       </div>
     </section>
@@ -1062,17 +1062,17 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>R50 已把开发 loop 小范围文档化；下一步建议回到真实 PDF 回归，再决定是否做 Reader/Explain polish。</p>
+          <p>R51 已修掉 PDF 清理后的上下文错位风险；下一步建议在 App 里做真实 PDF 手测，再决定是否暂停 PDF cleanup 扩张。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
           <h3>真实 PDF 回归</h3>
-          <p>用同一份 PDF 再测 `T said`、`T'm`、`IT mean`、孤立 `a` 和超大选区保护。</p>
+          <p>用同一份 PDF 再测 `T said`、`T'm`、`IT mean`、孤立 `a`、附近上下文和超大选区保护。</p>
         </article>
         <article class="panel">
-          <h3>打磨 loop 模板</h3>
-          <p>让 `LOOP.md` 跑过两三轮真实开发后，再抽成给其他项目复用的中性模板。</p>
+          <h3>Reader/Explain polish</h3>
+          <p>如果 PDF 表现稳定，转向选择反馈、Explain 按钮状态、History 切换和信息层级。</p>
         </article>
         <article class="panel">
           <h3>Settings polish</h3>
@@ -1108,6 +1108,7 @@
           <p><strong>Explain Quality Checks</strong>：R45 新增的本地质量基线，用固定样本检查 Explain 输出结构和教学信号，不调用 live provider。</p>
           <p><strong>Selection Ready</strong>：R46 新增的选区状态反馈。Reader 和 Explain 都会显示当前选中文字已准备好；PDF 使用专门文案。</p>
           <p><strong>PDF Selection Text Cleanup</strong>：R47/R49 的 PDF 选区清理层，只修复高置信 text-layer artifact，不做通用拼写纠错。</p>
+          <p><strong>PDF Selection Context Alignment</strong>：R51 先用原始 PDFKit 选区定位上下文，再清理选区和上下文，避免 Explain 使用错误段落。</p>
           <p><strong>Selection Size Guard</strong>：R48 新增的选区大小保护。误触全选或超大选择会被拦截，不进入 Explain prompt、Selection 卡片或 History。</p>
           <p><strong>Provider Diagnostics</strong>：把 live provider 失败归类为用户能处理的问题，例如 API Key、账号权限、模型名、Base URL、API type、网络或 provider 临时不可用。</p>
           <p><strong>Screenshot Text Cleanup</strong>：图片 OCR 后的本地清理层，针对社交截图去掉明显 UI 噪音，同时保守保留普通图片正文。</p>
@@ -1779,18 +1780,29 @@
       {
         id: "R50",
         title: "Loop Documentation Baseline",
-        date: "当前轮次",
+        date: "2026-06-14",
         status: "已落地",
         modules: ["Workflow", "Docs", "State", "Verification"],
         purpose: "把当前开发循环沉淀成本地优先、GitHub 同步的轻量项目文档。",
         features: ["LOOP.md round process", "STATE.md handoff snapshot", "README entry", "Dashboard current state", "no external loop tooling", "future reusable template path"],
         files: ["LOOP.md", "STATE.md", "README.md", "Docs/maintenance-log.md", "Docs/dashboard.html"],
         checks: ["verify-round --no-ai-validation"]
+      },
+      {
+        id: "R51",
+        title: "PDF Selection Context Alignment",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["Reader", "PDF", "Text Cleanup", "Explain", "Context", "Docs", "Verification"],
+        purpose: "让 PDF artifact 清理后的 Explain 上下文仍对准用户实际选中的段落。",
+        features: ["PDFSelectionPayloadBuilder", "raw selection context lookup", "cleaned selected text", "cleaned nearby context", "no new cleanup rules", "context fallback regression check"],
+        files: ["PDFSelectionPayloadBuilder.swift", "ReaderPane.swift", "NativeSpeakerCoreChecks/main.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
+        checks: ["swift build", "CoreChecks", "verify-round --no-ai-validation"]
       }
     ];
 
     const state = {
-      selectedRound: "R50",
+      selectedRound: "R51",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -1979,7 +1991,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R50" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R51" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>

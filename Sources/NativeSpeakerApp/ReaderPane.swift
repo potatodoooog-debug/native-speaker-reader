@@ -42,10 +42,13 @@ struct ReaderPane: View {
                         viewModel.rejectOversizedSelection(guardResult)
                         return
                     }
-                    let cleanedSelection = PDFSelectionTextCleaner().clean(selectedText)
+                    let payload = PDFSelectionPayloadBuilder().payload(
+                        rawSelection: selectedText,
+                        documentText: document.textContent
+                    )
                     viewModel.updateSelection(
-                        text: cleanedSelection,
-                        context: cleanedSelection.isEmpty ? document.textContent.prefixString(1200) : document.textContent.contextSnippet(around: cleanedSelection)
+                        text: payload.selectedText,
+                        context: payload.surroundingContext
                     )
                 },
                 onOversizedSelection: { guardResult in
@@ -146,20 +149,5 @@ private struct ReaderHeader: View {
             return "PDF selection ready"
         }
         return "Selection ready"
-    }
-}
-
-private extension String {
-    func contextSnippet(around selectedText: String, radius: Int = 700) -> String {
-        guard let range = range(of: selectedText, options: [.caseInsensitive, .diacriticInsensitive]) else {
-            return prefixString(radius * 2)
-        }
-        let lower = index(range.lowerBound, offsetBy: -radius, limitedBy: startIndex) ?? startIndex
-        let upper = index(range.upperBound, offsetBy: radius, limitedBy: endIndex) ?? endIndex
-        return String(self[lower..<upper])
-    }
-
-    func prefixString(_ maxLength: Int) -> String {
-        String(prefix(maxLength))
     }
 }

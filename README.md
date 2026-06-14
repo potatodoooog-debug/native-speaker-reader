@@ -144,6 +144,8 @@ Very large accidental selections are blocked before they fill the Explain panel,
 
 PDF selections also run a narrow local cleanup for known text-layer artifacts where an initial `I` after an opening quote can be returned as `Tt`, `T'm`, `T said`, or `IT`. It also removes a stray leading `a` only when it appears immediately before a quoted first-person artifact. This keeps Selected text, History, and Explain prompts cleaner without adding broad spelling correction.
 
+The PDF selection context is located with the raw PDF text-layer selection first, then the selected text and surrounding context are cleaned together. This prevents a cleaned selection such as `"I said"` from failing to match the original text layer artifact `"T said"` and falling back to the beginning of the document.
+
 ## Screenshot Text Cleanup
 
 Image and screenshot imports run local Vision OCR, then apply a conservative cleanup pass before saving the document. The cleanup is designed for social and video-platform screenshots such as X/Twitter posts and YouTube comments: it removes obvious navigation labels, action buttons, standalone interaction counts, view counts, short timestamps, repeated lines, username metadata, and short OCR interaction noise while preserving the post body, comment text, video title, readable description text, hashtags, and links for reading.
