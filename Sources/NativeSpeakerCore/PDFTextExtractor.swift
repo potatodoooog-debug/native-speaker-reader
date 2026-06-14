@@ -18,6 +18,30 @@ public enum PDFTextExtractorError: Error, LocalizedError {
     }
 }
 
+public enum PDFTextExtractionMethod: String, Codable, Equatable, Sendable {
+    case textLayer
+    case ocrFallback
+
+    public var feedbackSummary: String {
+        switch self {
+        case .textLayer:
+            "PDF text layer imported"
+        case .ocrFallback:
+            "PDF OCR fallback imported"
+        }
+    }
+}
+
+public struct PDFTextExtractionResult: Equatable, Sendable {
+    public var text: String
+    public var method: PDFTextExtractionMethod
+
+    public init(text: String, method: PDFTextExtractionMethod) {
+        self.text = text
+        self.method = method
+    }
+}
+
 public struct PDFTextExtractor: Sendable {
     private let ocrService: any OCRService
 
@@ -26,6 +50,10 @@ public struct PDFTextExtractor: Sendable {
     }
 
     public func extractText(from url: URL) async throws -> String {
+        try await extract(from: url).text
+    }
+
+    public func extract(from url: URL) async throws -> PDFTextExtractionResult {
         guard let document = PDFDocument(url: url) else {
             throw PDFTextExtractorError.cannotOpenPDF
         }
@@ -37,7 +65,7 @@ public struct PDFTextExtractor: Sendable {
             .joined(separator: "\n\n")
 
         if !embeddedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            return embeddedText
+            return PDFTextExtractionResult(text: embeddedText, method: .textLayer)
         }
 
         var pageTexts: [String] = []
@@ -51,7 +79,7 @@ public struct PDFTextExtractor: Sendable {
                 pageTexts.append(text)
             }
         }
-        return pageTexts.joined(separator: "\n\n")
+        return PDFTextExtractionResult(text: pageTexts.joined(separator: "\n\n"), method: .ocrFallback)
     }
 }
 

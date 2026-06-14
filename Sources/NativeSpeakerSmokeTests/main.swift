@@ -45,7 +45,9 @@ struct NativeSpeakerSmokeTests {
         try check(imageDocument.fileName?.hasSuffix(".png") == true, "Image import did not preserve file extension.")
         print("Image OCR import passed.")
 
-        let pdfText = try await pdfExtractor.extractText(from: fixtures.pdfURL)
+        let pdfExtraction = try await pdfExtractor.extract(from: fixtures.pdfURL)
+        try check(pdfExtraction.method == .textLayer, "PDF fixture should use embedded text extraction.")
+        let pdfText = pdfExtraction.text
         try check(pdfText.localizedCaseInsensitiveContains("paragraph"), "PDF text did not contain expected content.")
         let pdfDocument = try repository.addImportedDocument(
             title: "Smoke PDF",

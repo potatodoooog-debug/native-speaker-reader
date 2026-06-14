@@ -920,7 +920,7 @@
       <strong>MurMur Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R42 Reading State Memory</div>
+    <div class="status">当前轮次：R43 PDF Import Feedback</div>
   </header>
 
   <main>
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R42 Reading State Memory</span>
-          <h1 id="pageTitle">重新打开仍在原处</h1>
-          <p class="lead">R42 记住最后打开的文档和每份 PDF 的页码；hotfix 后滚动和选区也会持续保存当前 PDF 页。</p>
+          <span class="eyebrow">R43 PDF Import Feedback</span>
+          <h1 id="pageTitle">PDF 导入路径看得见</h1>
+          <p class="lead">R43 在导入反馈里显示 PDF 使用文本层还是 OCR 兜底，让用户知道这次提取为什么很快、很准，或为什么需要扫图识别。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && swift build && swift run NativeSpeakerCoreChecks</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>启动时恢复上次选中的 Library 文档。</span></li>
-            <li><strong>2</strong><span>PDF 滚动和选中文字时都会保存当前页，重开后跳回同一页。</span></li>
-            <li><strong>3</strong><span>不恢复旧选区，避免误导用户以为旧解释选择仍然有效。</span></li>
+            <li><strong>1</strong><span>文本型 PDF 显示 `PDF text layer imported`。</span></li>
+            <li><strong>2</strong><span>扫描件或图片型 PDF 显示 `PDF OCR fallback imported`。</span></li>
+            <li><strong>3</strong><span>继续使用底部轻量 toast，不打断导入和阅读。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R42 让 MurMur Reader 更像真正的阅读器：关闭再打开，也能回到上次阅读上下文。</p>
+          <p>R43 让 PDF 导入结果更可信：用户不需要懂技术，也能知道文字来自 PDF 原生文本还是本地 OCR。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>文档恢复</h3>
-          <p>最后选中的文档保存到本机偏好设置，启动时优先恢复。</p>
+          <h3>文本层识别</h3>
+          <p>可复制文字的 PDF 会直接走 embedded text layer，导入反馈显示快速、准确的来源。</p>
         </article>
         <article class="panel">
-          <h3>PDF 页恢复</h3>
-          <p>PDFView 页码变化、滚动位置变化和选区变化都会按文档记录当前页。</p>
+          <h3>OCR 兜底识别</h3>
+          <p>图片型 PDF 会渲染页面并使用本地 OCR，反馈文案明确标出 fallback 路径。</p>
         </article>
         <article class="panel">
-          <h3>选择保持干净</h3>
-          <p>重开后不自动恢复选区，Explain 仍基于用户本次选择。</p>
+          <h3>轻量信任反馈</h3>
+          <p>不新增弹窗或设置项，只在导入完成的 toast 中补充来源和字数摘要。</p>
         </article>
       </div>
     </section>
@@ -988,7 +988,7 @@
       <div class="section-head">
         <div>
           <h2 id="screenshotsTitle">截图时间线</h2>
-          <p>后续每轮保留一张关键界面截图。R42 是阅读状态逻辑轮，当前继续复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
+          <p>后续每轮保留一张关键界面截图。R43 是导入反馈逻辑轮，当前继续复用 Settings 安全输入截图；点击任意截图在页面内查看。</p>
         </div>
       </div>
       <div class="screenshot-grid" id="screenshotGrid"></div>
@@ -1031,7 +1031,7 @@
         <article class="panel">
           <h3>跑自动检查</h3>
           <div class="command">swift build && swift run NativeSpeakerSmokeTests</div>
-          <p>验证导入、OCR、PDF、Preview AI、History persistence 和删除基础链路。</p>
+          <p>验证导入、OCR、PDF 文本层反馈、Preview AI、History persistence 和删除基础链路。</p>
         </article>
         <article class="panel">
           <h3>真实 API 检查</h3>
@@ -1062,21 +1062,21 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>R42 已补上文档和 PDF 页级阅读记忆；下一步可以继续打磨 PDF 导入反馈和阅读体验。</p>
+          <p>R43 已补上 PDF 导入路径反馈；下一步优先继续稳住主流程，再考虑更细的阅读 polish。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>PDF 导入反馈</h3>
-          <p>显示 PDF 使用 embedded text 还是 OCR fallback，让用户理解为什么提取准确或较慢。</p>
+          <h3>Harness Baseline</h3>
+          <p>把 build、CoreChecks、SmokeTests、AIValidation 收成一个轻量验证入口，减少每轮人工漏跑。</p>
+        </article>
+        <article class="panel">
+          <h3>Explain 质量评估</h3>
+          <p>用固定阅读样本比较 live/preview 输出，观察解释是否稳定覆盖语气、语法和可复用表达。</p>
         </article>
         <article class="panel">
           <h3>PDF 阅读 polish</h3>
-          <p>继续观察长 PDF 的页级恢复是否足够，再决定是否需要更细滚动位置。</p>
-        </article>
-        <article class="panel">
-          <h3>Harness Baseline</h3>
-          <p>可以把 build、CoreChecks、SmokeTests、AIValidation 收成轻量验证入口。</p>
+          <p>继续观察页级恢复是否足够，再决定是否需要精确滚动 offset。</p>
         </article>
       </div>
     </section>
@@ -1108,6 +1108,8 @@
           <p><strong>Provider Diagnostics</strong>：把 live provider 失败归类为用户能处理的问题，例如 API Key、账号权限、模型名、Base URL、API type、网络或 provider 临时不可用。</p>
           <p><strong>Screenshot Text Cleanup</strong>：图片 OCR 后的本地清理层，针对社交截图去掉明显 UI 噪音，同时保守保留普通图片正文。</p>
           <p><strong>Import Feedback</strong>：导入后的底部非阻塞反馈，显示导入结果、清理摘要和字数信息。</p>
+          <p><strong>PDF Text Layer</strong>：PDF 文件自带的可复制文本。导入快、准确率高，R43 会在反馈里显示 `PDF text layer imported`。</p>
+          <p><strong>PDF OCR Fallback</strong>：当 PDF 没有可用文本层时，把页面渲染成图像再用本地 OCR 识别。R43 会在反馈里显示 `PDF OCR fallback imported`。</p>
           <p><strong>Live Requirement Guidance</strong>：真实导入内容无 Key 时在 Explain 面板提前说明为什么需要 Live provider，并提供 Open Settings 入口。Demo/sample 内容仍可用 Preview 体验。</p>
           <p><strong>Display Brand Rename</strong>：只改用户可见名称，例如窗口标题和 `.app` 名称；内部存储、Keychain 和 bundle id 暂时保持旧标识。</p>
           <p><strong>App Bundle</strong>：macOS 的 `.app` 软件包，本轮用于本机双击启动。它不是正式公证分发包。</p>
@@ -1671,7 +1673,7 @@
       {
         id: "R41",
         title: "Screenshot Cleanup v2 Evaluation",
-        date: "当前轮次",
+        date: "2026-06-14",
         status: "已落地",
         modules: ["Import", "OCR", "UX", "Testing", "Docs", "Verification"],
         purpose: "用真实截图样本评估 v1 cleanup 缺口，并只为 YouTube/comment 截图加入高置信噪音清理。",
@@ -1682,18 +1684,29 @@
       {
         id: "R42",
         title: "Reading State Memory",
-        date: "当前轮次",
+        date: "2026-06-14",
         status: "已落地",
         modules: ["Reader", "PDF", "State", "UX", "Docs", "Verification"],
         purpose: "关闭重开后恢复最后选中的文档，并让 PDF 回到上次阅读页。",
         features: ["ReadingStateStore", "最后文档恢复", "PDF page index memory", "滚动时保存页码", "删除文档后安全兜底", "不恢复旧选区", "CoreChecks 覆盖"],
         files: ["ReadingStateStore.swift", "ReaderViewModel.swift", "PDFKitReadingView.swift", "ReaderPane.swift", "NativeSpeakerCoreChecks/main.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "Docs/dashboard.html"],
         checks: ["swift build", "CoreChecks", "SmokeTests"]
+      },
+      {
+        id: "R43",
+        title: "PDF Import Feedback",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["Import", "PDF", "OCR", "UX", "Docs", "Verification"],
+        purpose: "PDF 导入后显示文字来自 embedded text layer 还是 OCR fallback。",
+        features: ["PDFTextExtractionResult", "text layer method", "OCR fallback method", "ImportFeedback PDF path summary", "文本层和 OCR 兜底 CoreChecks", "Smoke PDF fixture method check"],
+        files: ["PDFTextExtractor.swift", "ImportFeedback.swift", "ReaderViewModel.swift", "NativeSpeakerCoreChecks/main.swift", "NativeSpeakerSmokeTests/main.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "Docs/dashboard.html"],
+        checks: ["swift build", "CoreChecks", "SmokeTests", "AIValidation", "Dashboard parse", "package script"]
       }
     ];
 
     const state = {
-      selectedRound: "R42",
+      selectedRound: "R43",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",

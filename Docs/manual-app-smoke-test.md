@@ -194,12 +194,13 @@ Pass criteria: OCR produces readable text, screenshot cleanup does not remove th
 2. Click `Import`.
 3. Select the PDF.
 4. Confirm the document appears in Library.
-5. Confirm the Reader can display or extract readable text.
-6. Select text and explain it.
-7. Confirm the result saves to History.
-8. Scroll to a later PDF page, quit the app, reopen it, and confirm the same PDF and page are restored.
+5. Confirm the import feedback says `PDF text layer imported` for a text-based PDF, or `PDF OCR fallback imported` for a scanned/image-only PDF.
+6. Confirm the Reader can display or extract readable text.
+7. Select text and explain it.
+8. Confirm the result saves to History.
+9. Scroll to a later PDF page, quit the app, reopen it, and confirm the same PDF and page are restored.
 
-Pass criteria: PDF import, text extraction, selection, explanation, history persistence, and page-level reading memory work.
+Pass criteria: PDF import, extraction-path feedback, text extraction, selection, explanation, history persistence, and page-level reading memory work.
 
 ## Dashboard Check
 

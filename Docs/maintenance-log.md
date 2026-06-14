@@ -6,6 +6,44 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R43 - PDF Import Feedback
+
+Date: 2026-06-14
+
+Tag: `r43-pdf-import-feedback`
+
+Purpose: make PDF import behavior visible by telling users whether a PDF used its embedded text layer or OCR fallback.
+
+Implemented:
+
+- Added `PDFTextExtractionResult` with `text` and `method`.
+- Added `PDFTextExtractionMethod.textLayer` and `.ocrFallback` for import feedback and checks.
+- Kept `extractText(from:)` as a compatibility wrapper around the richer extraction result.
+- PDF imports now pass extraction method into `ImportFeedback`.
+- The bottom import feedback toast shows `PDF text layer imported` or `PDF OCR fallback imported` with the existing word/character summary.
+- Added core checks for both embedded-text and OCR-fallback PDF paths.
+- Updated smoke tests to confirm the generated PDF fixture uses embedded text extraction.
+
+User value:
+
+- Users can immediately understand why a PDF import was fast and accurate, or why a scan needed OCR.
+- The app gives this trust signal without adding a modal, Settings field, or extra PDF workflow step.
+- Future PDF issues are easier to diagnose because the extraction path is now explicit.
+
+Verification:
+
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `swift run NativeSpeakerSmokeTests`
+- `swift run NativeSpeakerAIValidation`
+- Dashboard inline script parse
+- `git diff --check`
+- `NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh`
+
+Reusable lesson:
+
+- Import confidence should be shown at the moment of import. Keep it lightweight unless users need a correction workflow.
+
 ## R42 - Reading State Memory
 
 Date: 2026-06-14

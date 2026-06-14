@@ -1,5 +1,7 @@
+import AppKit
 import Foundation
 import NativeSpeakerCore
+import PDFKit
 
 @main
 struct NativeSpeakerCoreChecks {
@@ -33,6 +35,8 @@ struct NativeSpeakerCoreChecks {
         try providerSettingsStoreMigratesLegacyAppDefaultsToSharedFile()
         try readingStateStorePersistsLastSelectedDocument()
         try readingStateStorePersistsPDFPageIndex()
+        try await pdfTextExtractorReportsTextLayer()
+        try await pdfTextExtractorReportsOCRFallback()
         try await openAIClientRedactsAPIKeysInErrorMessages()
         try await chatCompletionsClientParsesStructuredJSON()
         try await previewClientReturnsStructuredExplanation()
@@ -684,6 +688,37 @@ struct NativeSpeakerCoreChecks {
         try check(store.loadPDFPageIndex(for: UUID()) == nil, "Unknown document should not have a PDF page index.")
     }
 
+    private static func pdfTextExtractorReportsTextLayer() async throws {
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let pdfURL = root.appending(path: "text-layer.pdf")
+        try makeTextLayerPDF(
+            text: "This PDF has an embedded text layer for fast import.",
+            url: pdfURL
+        )
+
+        let result = try await PDFTextExtractor(ocrService: StubOCRService(text: "Unused OCR text")).extract(from: pdfURL)
+
+        try check(result.method == .textLayer, "Embedded PDF text should report the text layer extraction method.")
+        try check(result.text.contains("embedded text layer"), "Embedded PDF text was not extracted.")
+        try check(result.method.feedbackSummary == "PDF text layer imported", "Text layer feedback summary changed unexpectedly.")
+    }
+
+    private static func pdfTextExtractorReportsOCRFallback() async throws {
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let pdfURL = root.appending(path: "image-only.pdf")
+        try makeBlankPDF(url: pdfURL)
+
+        let result = try await PDFTextExtractor(ocrService: StubOCRService(text: "Stub OCR fallback text")).extract(from: pdfURL)
+
+        try check(result.method == .ocrFallback, "Image-only PDF should report the OCR fallback extraction method.")
+        try check(result.text.contains("Stub OCR fallback text"), "OCR fallback text was not returned.")
+        try check(result.method.feedbackSummary == "PDF OCR fallback imported", "OCR fallback feedback summary changed unexpectedly.")
+    }
+
     private static func openAIClientRedactsAPIKeysInErrorMessages() async throws {
         let responseBody = """
         {
@@ -958,6 +993,50 @@ struct NativeSpeakerCoreChecks {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         return root
     }
+
+    private static func makeTextLayerPDF(text: String, url: URL) throws {
+        let pageBounds = CGRect(x: 0, y: 0, width: 612, height: 792)
+        let data = NSMutableData()
+
+        guard let consumer = CGDataConsumer(data: data),
+              let context = CGContext(consumer: consumer, mediaBox: nil, nil) else {
+            throw CheckFailure("Could not create text-layer PDF context.")
+        }
+
+        context.beginPDFPage([kCGPDFContextMediaBox as String: pageBounds] as CFDictionary)
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
+
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 18),
+            .foregroundColor: NSColor.black
+        ]
+        text.draw(in: NSRect(x: 72, y: 640, width: 468, height: 80), withAttributes: attributes)
+
+        NSGraphicsContext.restoreGraphicsState()
+        context.endPDFPage()
+        context.closePDF()
+
+        try (data as Data).write(to: url, options: [.atomic])
+    }
+
+    private static func makeBlankPDF(url: URL) throws {
+        let pageBounds = CGRect(x: 0, y: 0, width: 612, height: 792)
+        let data = NSMutableData()
+
+        guard let consumer = CGDataConsumer(data: data),
+              let context = CGContext(consumer: consumer, mediaBox: nil, nil) else {
+            throw CheckFailure("Could not create blank PDF context.")
+        }
+
+        context.beginPDFPage([kCGPDFContextMediaBox as String: pageBounds] as CFDictionary)
+        context.setFillColor(NSColor.white.cgColor)
+        context.fill(pageBounds)
+        context.endPDFPage()
+        context.closePDF()
+
+        try (data as Data).write(to: url, options: [.atomic])
+    }
 }
 
 private struct CheckFailure: Error, CustomStringConvertible {
@@ -965,6 +1044,18 @@ private struct CheckFailure: Error, CustomStringConvertible {
 
     init(_ description: String) {
         self.description = description
+    }
+}
+
+private struct StubOCRService: OCRService {
+    let text: String
+
+    func recognizeText(from imageURL: URL) async throws -> String {
+        text
+    }
+
+    func recognizeText(from cgImage: CGImage) async throws -> String {
+        text
     }
 }
 

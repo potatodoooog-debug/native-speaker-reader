@@ -21,13 +21,26 @@ struct ImportFeedback: Equatable {
         )
     }
 
-    static func imported(document: ReadingDocument, cleaningResult: ScreenshotTextCleaningResult? = nil) -> ImportFeedback {
+    static func imported(
+        document: ReadingDocument,
+        cleaningResult: ScreenshotTextCleaningResult? = nil,
+        pdfExtractionResult: PDFTextExtractionResult? = nil
+    ) -> ImportFeedback {
         if let cleaningResult, cleaningResult.didClean {
             return ImportFeedback(
                 title: "Imported \(document.title)",
                 detail: "\(cleaningResult.feedbackSummary ?? "Cleaned screenshot text") · \(document.textMetrics.formattedSummary)",
                 systemImage: "wand.and.stars",
                 kind: .cleanup
+            )
+        }
+
+        if let pdfExtractionResult {
+            return ImportFeedback(
+                title: "Imported \(document.title)",
+                detail: "\(pdfExtractionResult.method.feedbackSummary) · \(document.textMetrics.formattedSummary)",
+                systemImage: pdfExtractionResult.method == .textLayer ? "doc.text.magnifyingglass" : "text.viewfinder",
+                kind: .importResult
             )
         }
 

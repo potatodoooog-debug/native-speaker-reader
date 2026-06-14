@@ -273,18 +273,23 @@ final class ReaderViewModel: ObservableObject {
             let kind = kind(for: url)
             let text: String
             let textCleaningResult: ScreenshotTextCleaningResult?
+            let pdfExtractionResult: PDFTextExtractionResult?
             switch kind {
             case .text:
                 text = try String(contentsOf: url, encoding: .utf8)
                 textCleaningResult = nil
+                pdfExtractionResult = nil
             case .image:
                 let recognizedText = try await ocrService.recognizeText(from: url)
                 let cleaningResult = ScreenshotTextCleaner().clean(recognizedText)
                 text = cleaningResult.text
                 textCleaningResult = cleaningResult
+                pdfExtractionResult = nil
             case .pdf:
-                text = try await pdfExtractor.extractText(from: url)
+                let extractionResult = try await pdfExtractor.extract(from: url)
+                text = extractionResult.text
                 textCleaningResult = nil
+                pdfExtractionResult = extractionResult
             }
 
             let readableText = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -301,7 +306,11 @@ final class ReaderViewModel: ObservableObject {
             selectedDocument = document
             clearSelection()
             refreshAIServiceStatus()
-            importFeedback = .imported(document: document, cleaningResult: textCleaningResult)
+            importFeedback = .imported(
+                document: document,
+                cleaningResult: textCleaningResult,
+                pdfExtractionResult: pdfExtractionResult
+            )
         } catch {
             errorMessage = error.localizedDescription
         }

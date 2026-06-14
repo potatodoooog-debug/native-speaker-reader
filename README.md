@@ -80,6 +80,10 @@ MurMur Reader remembers the last selected document when the app closes and reope
 
 This is intentionally page-level memory for now. It does not restore the exact scroll offset or previous text selection, so the app avoids implying that an old selection is still active.
 
+## PDF Import Feedback
+
+PDF imports now report which extraction path was used in the bottom feedback toast. `PDF text layer imported` means the file had embedded selectable text, which is usually fast and accurate. `PDF OCR fallback imported` means the app rendered the PDF pages and used local OCR, which is useful for scans or image-only PDFs but can be slower and less perfect.
+
 ## Demo Mode
 
 Run the app with seeded reading content and a separate local data directory:
@@ -204,7 +208,7 @@ The validation harness also records a lookup into a separate local validation st
 
 ## Smoke Tests
 
-Run a local end-to-end smoke test without an API key. The harness creates temporary text, screenshot, and PDF fixtures, then verifies import, OCR, PDF extraction, preview explanation, history persistence, and repository reload:
+Run a local end-to-end smoke test without an API key. The harness creates temporary text, screenshot, and PDF fixtures, then verifies import, OCR, PDF text-layer extraction feedback, preview explanation, history persistence, and repository reload:
 
 ```sh
 swift run NativeSpeakerSmokeTests
