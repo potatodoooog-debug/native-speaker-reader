@@ -263,12 +263,14 @@ struct ExplanationPanel: View {
                 if let diagnostic = failure.diagnostic {
                     DiagnosticSuggestionList(diagnostic: diagnostic)
                 }
-                Button {
-                    viewModel.retryExplanation()
-                } label: {
-                    Label("Retry", systemImage: "arrow.clockwise")
+                if failure.kind != .selectionTooLarge {
+                    Button {
+                        viewModel.retryExplanation()
+                    } label: {
+                        Label("Retry", systemImage: "arrow.clockwise")
+                    }
+                    .disabled(!hasSelection || viewModel.isExplaining)
                 }
-                .disabled(!hasSelection || viewModel.isExplaining)
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)

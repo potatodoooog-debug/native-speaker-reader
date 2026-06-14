@@ -1,3 +1,4 @@
+import NativeSpeakerCore
 import PDFKit
 import SwiftUI
 
@@ -11,12 +12,14 @@ struct PDFKitReadingView: NSViewRepresentable {
     let initialPageIndex: Int
     let onPageChange: (Int) -> Void
     let onSelectionChange: (String) -> Void
+    let onOversizedSelection: (SelectionSizeGuardResult) -> Void
 
     func makeCoordinator() -> Coordinator {
         Coordinator(
             initialPageIndex: initialPageIndex,
             onPageChange: onPageChange,
-            onSelectionChange: onSelectionChange
+            onSelectionChange: onSelectionChange,
+            onOversizedSelection: onOversizedSelection
         )
     }
 
@@ -45,12 +48,14 @@ struct PDFKitReadingView: UIViewRepresentable {
     let initialPageIndex: Int
     let onPageChange: (Int) -> Void
     let onSelectionChange: (String) -> Void
+    let onOversizedSelection: (SelectionSizeGuardResult) -> Void
 
     func makeCoordinator() -> Coordinator {
         Coordinator(
             initialPageIndex: initialPageIndex,
             onPageChange: onPageChange,
-            onSelectionChange: onSelectionChange
+            onSelectionChange: onSelectionChange,
+            onOversizedSelection: onOversizedSelection
         )
     }
 
@@ -81,6 +86,7 @@ extension PDFKitReadingView {
         private let initialPageIndex: Int
         private let onPageChange: (Int) -> Void
         private let onSelectionChange: (String) -> Void
+        private let onOversizedSelection: (SelectionSizeGuardResult) -> Void
         private weak var observedView: PDFView?
         #if os(macOS)
         private weak var observedScrollView: NSScrollView?
@@ -90,11 +96,13 @@ extension PDFKitReadingView {
         init(
             initialPageIndex: Int,
             onPageChange: @escaping (Int) -> Void,
-            onSelectionChange: @escaping (String) -> Void
+            onSelectionChange: @escaping (String) -> Void,
+            onOversizedSelection: @escaping (SelectionSizeGuardResult) -> Void
         ) {
             self.initialPageIndex = initialPageIndex
             self.onPageChange = onPageChange
             self.onSelectionChange = onSelectionChange
+            self.onOversizedSelection = onOversizedSelection
         }
 
         deinit {
@@ -154,7 +162,15 @@ extension PDFKitReadingView {
                 return
             }
             saveSelectionPage(in: pdfView)
-            onSelectionChange(pdfView.currentSelection?.string ?? "")
+            guard let selection = pdfView.currentSelection else {
+                onSelectionChange("")
+                return
+            }
+            guard selection.pages.count <= 2 else {
+                onOversizedSelection(SelectionSizeGuard().result(characterCount: SelectionSizeGuard.defaultMaximumCharacterCount + 1))
+                return
+            }
+            onSelectionChange(selection.string ?? "")
         }
 
         @MainActor

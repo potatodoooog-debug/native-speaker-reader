@@ -140,6 +140,8 @@ It uses fixed English reading samples and checks that Preview explanations keep 
 
 When text is selected, the Reader header and Explain panel both show a lightweight ready state. PDFs use `PDF Selection Ready` so it is clear that text selected inside the PDF page is available for explanation.
 
+Very large accidental selections are blocked before they fill the Explain panel, prompt, or History. If a select-all style action grabs too much text, MurMur Reader shows `Selection Too Large` and asks for a shorter paragraph or a few sentences.
+
 PDF selections also run a narrow local cleanup for known text-layer artifacts where an initial `I` after an opening quote can be returned as `Tt`, `T'm`, or `IT`. This keeps Selected text, History, and Explain prompts cleaner without adding broad spelling correction.
 
 ## Screenshot Text Cleanup

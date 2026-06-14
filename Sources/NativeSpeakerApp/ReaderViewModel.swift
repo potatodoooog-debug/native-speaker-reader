@@ -196,6 +196,12 @@ final class ReaderViewModel: ObservableObject {
     }
 
     func updateSelection(text: String, context: String) {
+        let guardResult = SelectionSizeGuard().result(for: text)
+        if guardResult.isTooLarge {
+            rejectOversizedSelection(guardResult)
+            return
+        }
+
         let didChangeSelection = selectedText != text || surroundingContext != context
         selectedText = text
         surroundingContext = context
@@ -204,6 +210,17 @@ final class ReaderViewModel: ObservableObject {
             explanation = nil
             latestSavedLookup = nil
         }
+    }
+
+    func rejectOversizedSelection(_ result: SelectionSizeGuardResult) {
+        selectedText = ""
+        surroundingContext = ""
+        explanation = nil
+        latestSavedLookup = nil
+        explanationFailure = ExplanationFailure(
+            kind: .selectionTooLarge,
+            message: oversizedSelectionMessage(for: result)
+        )
     }
 
     func explainSelection() {
@@ -396,6 +413,13 @@ final class ReaderViewModel: ObservableObject {
 
     private func showStatus(_ message: String, systemImage: String) {
         importFeedback = .general(message, systemImage: systemImage)
+    }
+
+    private func oversizedSelectionMessage(for result: SelectionSizeGuardResult) -> String {
+        if result.wordCount > result.maximumWordCount {
+            return "This selection is too large to explain safely (\(result.wordCount) words, \(result.characterCount) characters). Select a shorter paragraph or a few sentences."
+        }
+        return "This selection is too large to explain safely (\(result.characterCount) characters). Select a shorter paragraph or a few sentences."
     }
 
     private static func initialDocument(

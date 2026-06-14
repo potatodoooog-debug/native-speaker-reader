@@ -36,16 +36,27 @@ struct ReaderPane: View {
                     viewModel.updatePDFPageIndex(pageIndex, for: document)
                 },
                 onSelectionChange: { selectedText in
+                    let selectionGuard = SelectionSizeGuard()
+                    let guardResult = selectionGuard.result(for: selectedText)
+                    guard !guardResult.isTooLarge else {
+                        viewModel.rejectOversizedSelection(guardResult)
+                        return
+                    }
                     let cleanedSelection = PDFSelectionTextCleaner().clean(selectedText)
                     viewModel.updateSelection(
                         text: cleanedSelection,
                         context: cleanedSelection.isEmpty ? document.textContent.prefixString(1200) : document.textContent.contextSnippet(around: cleanedSelection)
                     )
+                },
+                onOversizedSelection: { guardResult in
+                    viewModel.rejectOversizedSelection(guardResult)
                 }
             )
         } else {
             SelectableReadingTextView(text: document.textContent) { selectedText, context in
                 viewModel.updateSelection(text: selectedText, context: context)
+            } onOversizedSelection: { guardResult in
+                viewModel.rejectOversizedSelection(guardResult)
             }
         }
     }
@@ -109,6 +120,11 @@ private struct ReaderHeader: View {
                     .font(.caption)
                     .foregroundStyle(.green)
                     .help("The selected text is ready in the Explain panel.")
+            } else if viewModel.explanationFailure?.kind == .selectionTooLarge {
+                Label("Selection too large", systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                    .help("Select a shorter paragraph or a few sentences.")
             }
 
             if viewModel.isImporting {

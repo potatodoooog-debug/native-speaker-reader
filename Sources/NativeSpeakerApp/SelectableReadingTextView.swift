@@ -1,3 +1,4 @@
+import NativeSpeakerCore
 import SwiftUI
 
 #if os(macOS)
@@ -6,9 +7,20 @@ import AppKit
 struct SelectableReadingTextView: NSViewRepresentable {
     let text: String
     let onSelectionChange: (String, String) -> Void
+    let onOversizedSelection: (SelectionSizeGuardResult) -> Void
+
+    init(
+        text: String,
+        onSelectionChange: @escaping (String, String) -> Void,
+        onOversizedSelection: @escaping (SelectionSizeGuardResult) -> Void = { _ in }
+    ) {
+        self.text = text
+        self.onSelectionChange = onSelectionChange
+        self.onOversizedSelection = onOversizedSelection
+    }
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(onSelectionChange: onSelectionChange)
+        Coordinator(onSelectionChange: onSelectionChange, onOversizedSelection: onOversizedSelection)
     }
 
     func makeNSView(context: Context) -> NSScrollView {
@@ -41,9 +53,14 @@ struct SelectableReadingTextView: NSViewRepresentable {
 
     final class Coordinator: NSObject, NSTextViewDelegate {
         let onSelectionChange: (String, String) -> Void
+        let onOversizedSelection: (SelectionSizeGuardResult) -> Void
 
-        init(onSelectionChange: @escaping (String, String) -> Void) {
+        init(
+            onSelectionChange: @escaping (String, String) -> Void,
+            onOversizedSelection: @escaping (SelectionSizeGuardResult) -> Void
+        ) {
             self.onSelectionChange = onSelectionChange
+            self.onOversizedSelection = onOversizedSelection
         }
 
         func textViewDidChangeSelection(_ notification: Notification) {
@@ -56,7 +73,18 @@ struct SelectableReadingTextView: NSViewRepresentable {
                 onSelectionChange("", "")
                 return
             }
+            let selectionGuard = SelectionSizeGuard()
+            let approximateResult = selectionGuard.result(characterCount: range.length)
+            guard !approximateResult.isTooLarge else {
+                onOversizedSelection(approximateResult)
+                return
+            }
             let selected = fullText.substring(with: range)
+            let guardResult = selectionGuard.result(for: selected)
+            guard !guardResult.isTooLarge else {
+                onOversizedSelection(guardResult)
+                return
+            }
             let context = fullText.contextSnippet(around: range)
             onSelectionChange(selected, context)
         }
@@ -87,9 +115,20 @@ import UIKit
 struct SelectableReadingTextView: UIViewRepresentable {
     let text: String
     let onSelectionChange: (String, String) -> Void
+    let onOversizedSelection: (SelectionSizeGuardResult) -> Void
+
+    init(
+        text: String,
+        onSelectionChange: @escaping (String, String) -> Void,
+        onOversizedSelection: @escaping (SelectionSizeGuardResult) -> Void = { _ in }
+    ) {
+        self.text = text
+        self.onSelectionChange = onSelectionChange
+        self.onOversizedSelection = onOversizedSelection
+    }
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(onSelectionChange: onSelectionChange)
+        Coordinator(onSelectionChange: onSelectionChange, onOversizedSelection: onOversizedSelection)
     }
 
     func makeUIView(context: Context) -> UITextView {
@@ -111,9 +150,14 @@ struct SelectableReadingTextView: UIViewRepresentable {
 
     final class Coordinator: NSObject, UITextViewDelegate {
         let onSelectionChange: (String, String) -> Void
+        let onOversizedSelection: (SelectionSizeGuardResult) -> Void
 
-        init(onSelectionChange: @escaping (String, String) -> Void) {
+        init(
+            onSelectionChange: @escaping (String, String) -> Void,
+            onOversizedSelection: @escaping (SelectionSizeGuardResult) -> Void
+        ) {
             self.onSelectionChange = onSelectionChange
+            self.onOversizedSelection = onOversizedSelection
         }
 
         func textViewDidChangeSelection(_ textView: UITextView) {
@@ -123,7 +167,18 @@ struct SelectableReadingTextView: UIViewRepresentable {
                 onSelectionChange("", "")
                 return
             }
+            let selectionGuard = SelectionSizeGuard()
+            let approximateResult = selectionGuard.result(characterCount: range.length)
+            guard !approximateResult.isTooLarge else {
+                onOversizedSelection(approximateResult)
+                return
+            }
             let selected = fullText.substring(with: range)
+            let guardResult = selectionGuard.result(for: selected)
+            guard !guardResult.isTooLarge else {
+                onOversizedSelection(guardResult)
+                return
+            }
             let context = fullText.contextSnippet(around: range)
             onSelectionChange(selected, context)
         }

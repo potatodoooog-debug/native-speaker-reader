@@ -64,6 +64,7 @@ enum AIServiceMode {
 
 enum ExplanationFailureKind: String {
     case emptySelection = "Empty Selection"
+    case selectionTooLarge = "Selection Too Large"
     case missingAPIKey = "Missing API Key"
     case requestFailed = "Request Failed"
     case parseFailed = "Parse Failed"

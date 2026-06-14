@@ -207,9 +207,10 @@ Pass criteria: OCR produces readable text, screenshot cleanup does not remove th
 8. Confirm the result saves to History.
 9. Confirm the Reader header shows `PDF selection ready` and the Explain selection card shows `PDF Selection Ready`.
 10. If selecting quoted text that starts with `I`, confirm obvious PDF text-layer artifacts such as `Tt wasn't`, `T'm`, or `IT mean` are cleaned in Selected text and History.
-11. Scroll to a later PDF page, quit the app, reopen it, and confirm the same PDF and page are restored.
+11. Press `Command + A` or otherwise try a very large accidental selection in a long PDF or imported long text. Confirm the Explain panel shows `Selection Too Large` and the Selection card does not fill with the whole document.
+12. Scroll to a later PDF page, quit the app, reopen it, and confirm the same PDF and page are restored.
 
-Pass criteria: PDF import, extraction-path feedback, text extraction, selection-ready feedback, conservative PDF selection cleanup, explanation, history persistence, and page-level reading memory work.
+Pass criteria: PDF import, extraction-path feedback, text extraction, selection-ready feedback, oversized-selection guard, conservative PDF selection cleanup, explanation, history persistence, and page-level reading memory work.
 
 ## Dashboard Check
 

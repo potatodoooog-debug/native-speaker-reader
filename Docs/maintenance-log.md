@@ -6,6 +6,40 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R48 - Selection Size Guard Hotfix
+
+Date: 2026-06-14
+
+Tag: `r48-selection-size-guard-hotfix`
+
+Purpose: prevent accidental select-all or oversized selections from crashing or overwhelming the Reader / Explain flow.
+
+Implemented:
+
+- Added `SelectionSizeGuard` in core with conservative default limits for selected text.
+- The text Reader checks large selection ranges before building context snippets.
+- The PDF selection path checks selected text size before PDF cleanup and document context lookup.
+- `ReaderViewModel` keeps a final guard before storing any selected text.
+- Oversized selections clear the active selection and show an inline `Selection Too Large` message instead of filling the Selection card, prompt, or History.
+- The Reader header shows a compact warning state when the oversized-selection guard is active.
+- Added CoreChecks for allowed short selections, exact thresholds, character overflow, word overflow, and pre-substring range guarding.
+
+User value:
+
+- A keyboard shortcut mistake such as `Command + A` no longer tries to render or explain an entire PDF or long document.
+- The app guides the user back to the intended workflow: select a paragraph or a few sentences.
+- Explain prompts and History stay clean because oversized accidental selections are never saved.
+
+Verification:
+
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `Scripts/verify-round.sh --package`
+
+Reusable lesson:
+
+- Selection safety belongs at the input boundary and again in the view model. This keeps UI rendering, context lookup, prompt construction, and history persistence protected even if one source emits a surprising selection.
+
 ## R47 - PDF Selection Text Cleanup
 
 Date: 2026-06-14

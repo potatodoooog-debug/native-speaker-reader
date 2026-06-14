@@ -23,6 +23,8 @@ struct NativeSpeakerCoreChecks {
         try screenshotTextCleanerKeepsOrdinaryAppScreenshotText()
         try pdfSelectionTextCleanerRepairsLeadingITextLayerArtifacts()
         try pdfSelectionTextCleanerDoesNotRewriteOrdinaryAcronyms()
+        try selectionSizeGuardAllowsReasonableSelections()
+        try selectionSizeGuardRejectsAccidentalSelectAll()
         try providerConfigurationBuildsEndpoints()
         try providerPresetsProvideSafeConnectionDefaults()
         try providerDisplayIdentityUsesPresetName()
@@ -336,6 +338,34 @@ struct NativeSpeakerCoreChecks {
             cleaner.clean(#""IT Support was busy.""#) == #""IT Support was busy.""#,
             "PDF selection cleaner should not rewrite IT before uppercase words."
         )
+    }
+
+    private static func selectionSizeGuardAllowsReasonableSelections() throws {
+        let guardrail = SelectionSizeGuard(maximumCharacterCount: 120, maximumWordCount: 20)
+
+        let shortResult = guardrail.result(for: "It wasn't his fault.")
+        try check(!shortResult.isTooLarge, "Selection size guard should allow short selections.")
+        try check(shortResult.characterCount == 20, "Selection size guard character count changed unexpectedly.")
+        try check(shortResult.wordCount == 4, "Selection size guard word count changed unexpectedly.")
+
+        let exactCharacterLimit = guardrail.result(for: String(repeating: "a", count: 120))
+        try check(!exactCharacterLimit.isTooLarge, "Selection size guard should allow exact character limit.")
+
+        let exactWordLimit = guardrail.result(for: Array(repeating: "word", count: 20).joined(separator: " "))
+        try check(!exactWordLimit.isTooLarge, "Selection size guard should allow exact word limit.")
+    }
+
+    private static func selectionSizeGuardRejectsAccidentalSelectAll() throws {
+        let guardrail = SelectionSizeGuard(maximumCharacterCount: 120, maximumWordCount: 20)
+
+        let longCharacterResult = guardrail.result(for: String(repeating: "a", count: 121))
+        try check(longCharacterResult.isTooLarge, "Selection size guard should reject selections over the character limit.")
+
+        let longWordResult = guardrail.result(for: Array(repeating: "word", count: 21).joined(separator: " "))
+        try check(longWordResult.isTooLarge, "Selection size guard should reject selections over the word limit.")
+
+        let approximateRangeResult = guardrail.result(characterCount: 121)
+        try check(approximateRangeResult.isTooLarge, "Selection size guard should reject oversized selection ranges before substring work.")
     }
 
     private static func providerConfigurationBuildsEndpoints() throws {
