@@ -920,7 +920,7 @@
       <strong>MurMur Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R61 History Detail Header Fit</div>
+    <div class="status">当前轮次：R62 Source Anchor Design Note</div>
   </header>
 
   <main>
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R61 History Detail Header Fit</span>
-          <h1 id="pageTitle">让返回按钮在窄栏里也读得清</h1>
-          <p class="lead">R61 只收紧 History Detail 顶部动作，让 `Back to Current` 在更窄的 Explain 栏里保持可读，不再被截短。</p>
+          <span class="eyebrow">R62 Source Anchor Design Note</span>
+          <h1 id="pageTitle">先把回到原文这件事拆小</h1>
+          <p class="lead">R62 只做设计判断：Favorites / History 值得支持跳回原文，但应先做 Text range，PDF 页码搜索放第二阶段，Screenshot/OCR 精确坐标暂缓。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && Scripts/verify-round.sh --no-ai-validation</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>`Back to Current` 在窄栏里仍可读。</span></li>
-            <li><strong>2</strong><span>按钮会在窄栏里自动堆叠。</span></li>
-            <li><strong>3</strong><span>返回当前解释的流程不变。</span></li>
+            <li><strong>1</strong><span>Text：字符 range + 滚动 + 临时高亮，优先实现。</span></li>
+            <li><strong>2</strong><span>PDF：页码 + best-effort 搜索，第二阶段。</span></li>
+            <li><strong>3</strong><span>Screenshot/OCR：精确坐标暂缓，不提前扩架构。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R61 是一个很小的视觉收口：不改历史数据，只让 History Detail 的顶部动作在窄栏里更稳。</p>
+          <p>R62 是一个实现前的设计说明轮：不改数据模型，不做跳转功能，只确定 source anchor 的阶段边界和验证方式。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>返回更可读</h3>
-          <p>`Back to Current` 在普通宽度下保持横排，在窄栏里会自动堆叠。</p>
+          <h3>Text 先行</h3>
+          <p>下一轮建议只捕获文本选区 range，打开收藏或历史时滚动并临时高亮。</p>
         </article>
         <article class="panel">
-          <h3>按钮更稳</h3>
-          <p>右侧头部操作不会为了省空间而把关键返回按钮挤短。</p>
+          <h3>PDF 后置</h3>
+          <p>PDF 先以页码和 best-effort 搜索为目标，不承诺精确坐标或高亮。</p>
         </article>
         <article class="panel">
-          <h3>仍保留边界</h3>
-          <p>这次只处理 header 布局，不引入新的历史定位数据模型。</p>
+          <h3>旧记录兼容</h3>
+          <p>未来 anchor 必须是 optional；旧 History 没有位置数据时保留当前打开解释行为。</p>
         </article>
       </div>
     </section>
@@ -1062,21 +1062,21 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>R61 已收紧 History Detail 头部动作；下一步建议手测窄栏换行、Favorites 打开和返回路径。</p>
+          <p>R62 已确认 source anchor 值得实现；下一步建议只落 Text range anchor，PDF/OCR 继续分阶段。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>Header 手测</h3>
-          <p>缩窄 Explain 面板，确认 `Back to Current` 仍可读，按钮会自动堆叠。</p>
+          <h3>Text anchor</h3>
+          <p>捕获文本选区 range，保存到新 History，点击 Favorites / History 后回到原文并临时高亮。</p>
         </article>
         <article class="panel">
-          <h3>Reader/Explain polish</h3>
-          <p>如果 PDF 表现稳定，转向选择反馈、Explain 按钮状态、History 切换和信息层级。</p>
+          <h3>兼容检查</h3>
+          <p>新增 CoreChecks 覆盖 optional anchor Codable、旧 JSON decode、持久化和 invalid range fallback。</p>
         </article>
         <article class="panel">
-          <h3>Settings polish</h3>
-          <p>如果 provider 配置继续增加，可再做一轮信息层级整理，避免 Settings 变成技术表单。</p>
+          <h3>PDF 暂不扩张</h3>
+          <p>等 Text 路径稳定后，再做 PDF page + best-effort search；Screenshot/OCR 坐标继续暂缓。</p>
         </article>
       </div>
     </section>
@@ -1116,6 +1116,7 @@
           <p><strong>History Scan Polish</strong>：R59 增强 History row 选中态、收藏 metadata 和返回当前解释的可发现性。</p>
           <p><strong>Favorites Navigation Polish</strong>：R60 让左侧 Favorites 可点击打开右侧 History Detail，并显示来源摘要；暂不做 PDF 精确跳页。</p>
           <p><strong>History Detail Header Fit</strong>：R61 让右侧 `Back to Current` 在窄 Explain 栏里保持可读，动作按钮会自适应换行。</p>
+          <p><strong>Source Anchor Design Note</strong>：R62 确认 Favorites / History 值得支持跳回原文，但先做 Text range，PDF 搜索后置，Screenshot/OCR 坐标暂缓。</p>
           <p><strong>PDF Selection Context Alignment</strong>：R51 先用原始 PDFKit 选区定位上下文，再清理选区和上下文，避免 Explain 使用错误段落。</p>
           <p><strong>NativeSpeakerPDFRegression</strong>：R53 新增的可选本地真实 PDF 探针，检查 artifact 计数、上下文对齐、负例和 size guard，不打印 PDF 正文。</p>
           <p><strong>Selection Size Guard</strong>：R48 新增的选区大小保护。误触全选或超大选择会被拦截，不进入 Explain prompt、Selection 卡片或 History。</p>
@@ -1912,18 +1913,29 @@
       {
         id: "R61",
         title: "History Detail Header Fit",
-        date: "当前轮次",
+        date: "2026-06-15",
         status: "已落地",
         modules: ["Explain", "UI", "Docs", "Verification"],
         purpose: "让 History Detail 顶部动作在窄 Explain 栏里保持可读。",
         features: ["ViewThatFits header actions", "stacked narrow actions", "Back to Current help tooltip", "preserve history return flow"],
         files: ["ExplanationPanel.swift", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
         checks: ["swift build", "CoreChecks", "verify-round --package --no-ai-validation"]
+      },
+      {
+        id: "R62",
+        title: "Source Anchor Design Note",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["History", "Favorites", "Reader", "PDF", "OCR", "Architecture", "Docs", "Verification"],
+        purpose: "为 Favorites / History 跳回原文位置制定分阶段方案。",
+        features: ["Text range first", "PDF page search later", "OCR coordinates deferred", "optional sourceAnchor plan", "old History compatibility", "verification plan"],
+        files: ["Docs/source-anchor-design-note.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
+        checks: ["git diff --check", "dashboard inline script parse", "verify-round --no-ai-validation"]
       }
     ];
 
     const state = {
-      selectedRound: "R61",
+      selectedRound: "R62",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -2112,7 +2124,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R61" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R62" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>

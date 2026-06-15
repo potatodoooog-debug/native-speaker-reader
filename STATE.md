@@ -4,10 +4,10 @@ Last updated: 2026-06-15
 
 ## Current Snapshot
 
-- Latest round: R61 History Detail Header Fit.
-- Latest tag target: `r61-history-detail-header-fit`.
-- Previous UI round: R60 Favorites Navigation Polish.
-- Previous UI tag: `r60-favorites-navigation-polish`.
+- Latest round: R62 Source Anchor Design Note.
+- Latest tag target: `r62-source-anchor-design-note`.
+- Previous implementation round: R61 History Detail Header Fit.
+- Previous implementation tag: `r61-history-detail-header-fit`.
 - App display name: `MurMur Reader`.
 - Internal package/product, bundle id, Keychain service, UserDefaults keys, and Application Support directory still use `NativeSpeakerReader`.
 - Current double-click app path: `/Users/elriclee/Documents/native-speaker-reader/dist/MurMur Reader.app`.
@@ -80,6 +80,10 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 - Sidebar Favorites are clickable review entries. Clicking one opens the saved explanation in the right Explain panel, switches to the source document when available, and shows a missing-source hint when the original document is gone.
 - History Detail header actions use adaptive fitting so `Back to Current` remains readable in narrower Explain columns.
 - Favorite navigation intentionally does not jump to an exact PDF page, text range, or screenshot coordinate yet. That would need source-location data in history records.
+- R62 documents a phased source-anchor plan in `Docs/source-anchor-design-note.md`.
+- Recommended next implementation step: Text History/Favorite anchors using character range, scroll, and temporary highlight.
+- PDF source anchors should come later as page index plus best-effort text search; do not promise exact PDF geometry yet.
+- Screenshot/OCR precise coordinates remain deferred because imported images currently become cleaned text without stored OCR bounding boxes.
 - API keys must stay in Keychain or local environment variables. Do not write them into code, docs, screenshots, or logs.
 - The project loop is the default development rhythm, not a rigid rule. Use the Exception Protocol when evidence falls outside the expected checklist.
 - `AGENTS.md` is the repo entry rulebook for future agents; `LOOP.md` is the round workflow; `STATE.md` is the current handoff snapshot.
@@ -90,7 +94,18 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 
 ## Next Candidate Tasks
 
-1. History Detail header fit pass in the app.
+1. Text source-anchor implementation.
+
+Implement Phase 1 from `Docs/source-anchor-design-note.md`:
+
+- Capture the text selection `NSRange` from `SelectableReadingTextView`.
+- Store an optional text source anchor on new History records only.
+- Keep old History records compatible with `sourceAnchor == nil`.
+- When opening a new anchored Text favorite or History item, switch to the source document, scroll to the saved range, and temporarily highlight it.
+- Validate the range against the current document text before jumping; fall back to current History Detail behavior if the text no longer matches.
+- Add CoreChecks for Codable compatibility, old JSON decode, persisted text anchor, and invalid range rejection.
+
+2. History Detail header fit pass in the app.
 
 Create or reuse a favorite explanation and verify:
 
@@ -99,7 +114,7 @@ Create or reuse a favorite explanation and verify:
 - If the Explain column is narrowed, the header action buttons stack instead of truncating the return action.
 - `Back to Current` still returns to the current explanation.
 
-2. Favorites navigation pass in the app.
+3. Favorites navigation pass in the app.
 
 Create or reuse at least two saved explanations and verify:
 
@@ -109,7 +124,7 @@ Create or reuse at least two saved explanations and verify:
 - If the favorite belongs to another document, the Library selection switches to that source document.
 - Delete confirmation still names the selected text.
 
-3. Explain panel focus pass in the app.
+4. Explain panel focus pass in the app.
 
 Use the same real PDF sample or any imported text and verify:
 
@@ -117,7 +132,7 @@ Use the same real PDF sample or any imported text and verify:
 - The compact top pill still shows the live provider path.
 - After explaining a selection, the saved notice says the current explanation is shown below and saved in History.
 
-4. Real PDF regression spot-check.
+5. Real PDF regression spot-check.
 
 Use the same real PDF sample in the app and verify:
 
@@ -132,11 +147,11 @@ Use the same real PDF sample in the app and verify:
 - The explanation context stays near the selected paragraph, not the start of the PDF.
 - Accidental `Command + A` or very large selection shows `Selection Too Large`.
 
-5. Reader / Explain polish.
+6. Reader / Explain polish.
 
 Continue with button feedback, compact review flow, or future source-location planning if the R61 header fit feels better.
 
-6. Settings information hierarchy polish.
+7. Settings information hierarchy polish.
 
 Keep Settings preset-first and user-facing. Avoid turning it into a technical provider form.
 

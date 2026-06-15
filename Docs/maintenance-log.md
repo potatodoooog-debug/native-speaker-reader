@@ -6,6 +6,40 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R62 - Source Anchor Design Note
+
+Date: 2026-06-15
+
+Tag: `r62-source-anchor-design-note`
+
+Purpose: decide whether Favorites and History should store source-location data before implementing exact return-to-source behavior.
+
+Implemented:
+
+- Added `Docs/source-anchor-design-note.md` as the phased design note for source anchors.
+- Confirmed the current model stores History text, context, document kind, favorite state, and source document ID, but not exact source position.
+- Recommended Phase 1 Text anchors with character range, scroll, and temporary highlight.
+- Recommended Phase 2 PDF anchors with page index and best-effort search.
+- Deferred precise Screenshot/OCR coordinates because OCR geometry is not currently stored.
+- Recorded compatibility and verification expectations before changing the data model.
+
+User value:
+
+- Favorites and History can evolve toward "return to the original passage" without over-promising PDF or screenshot precision.
+- Old History records stay protected because future anchors should be optional.
+- The next implementation round has a smaller, testable first step: Text range anchors.
+
+Verification:
+
+- `git diff --check`
+- Dashboard inline script parse
+- `Scripts/verify-round.sh --no-ai-validation`
+
+Decision:
+
+- Worth entering implementation, starting with Text range anchors only.
+- Do not implement PDF page/search or screenshot coordinates in the first source-anchor implementation round.
+
 ## R61 - History Detail Header Fit
 
 Date: 2026-06-15
