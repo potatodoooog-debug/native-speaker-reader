@@ -6,6 +6,39 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R63 - Text Source Anchor Jump
+
+Date: 2026-06-15
+
+Tag: `r63-text-source-anchor-jump`
+
+Purpose: implement the first source-anchor phase so new Text Favorites and History items can return readers to the original passage.
+
+Implemented:
+
+- Added optional `SourceAnchor` data to new History records with Text character range and a normalized selected-text fingerprint.
+- Kept old History JSON compatible by decoding missing `sourceAnchor` as `nil`.
+- Added source-anchor validation so stale or out-of-bounds ranges fall back to saved-explanation review instead of jumping incorrectly.
+- Extended text selection callbacks to capture the selected `NSRange`.
+- Added Reader reveal state in the view model and a macOS text-view reveal path that scrolls to the saved range and briefly highlights it.
+- Kept PDF source page/search and Screenshot/OCR coordinates deferred.
+
+User value:
+
+- Newly saved Text favorites now behave like real reading anchors: users can reopen the saved explanation and immediately see where it came from.
+- The temporary highlight gives orientation without implying that an old Explain selection is active again.
+- Existing History remains safe and usable even without source-location data.
+
+Verification:
+
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `Scripts/verify-round.sh --no-ai-validation`
+
+Reusable lesson:
+
+- Source return should be validated against the current document before UI movement. The right fallback is the saved explanation, not a best-guess jump.
+
 ## R62 - Source Anchor Design Note
 
 Date: 2026-06-15

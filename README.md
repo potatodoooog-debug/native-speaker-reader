@@ -13,6 +13,7 @@ Display name: `MurMur Reader`. Internal package, storage, and Keychain identifie
 - Store API keys in Keychain.
 - Save lookup history automatically and mark useful items as favorites.
 - Reopen favorite explanations from the sidebar for later review.
+- Jump from newly saved text Favorites or History items back to the original passage with a temporary Reader highlight.
 - Filter history by all entries, favorites, or only the current document with visible scope counts.
 - Switch between saved layout presets for reading-focused, balanced, review, split-screen, or custom workflows.
 - Switch into temporary Reader Focus or Explain Focus workspaces.
@@ -94,6 +95,14 @@ The current machine has Command Line Tools but not a full selected Xcode install
 MurMur Reader remembers the last selected document when the app closes and reopens. For PDFs, it also remembers the last visible page and returns to that page when the same document is opened again.
 
 This is intentionally page-level memory for now. It does not restore the exact scroll offset or previous text selection, so the app avoids implying that an old selection is still active.
+
+## Source Anchors
+
+New text selections save an optional source anchor with the History item. When that saved explanation is reopened from History or the sidebar Favorites, MurMur Reader switches to the source document, scrolls to the original text range, and briefly highlights the passage in the Reader.
+
+Anchors are validated against the current document text before jumping. If an old History item has no anchor, the source document is missing, or the saved range no longer matches the selected text, the app keeps the saved explanation open and falls back to the existing source summary behavior.
+
+PDF source anchors are still deferred. PDFs keep page-level reading memory, but Favorites and History do not yet jump to the original PDF page or exact text location. Screenshot/OCR coordinate anchors are also deferred; imported images are currently reviewed as cleaned OCR text.
 
 ## PDF Import Feedback
 

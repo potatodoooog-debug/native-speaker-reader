@@ -920,7 +920,7 @@
       <strong>MurMur Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R62 Source Anchor Design Note</div>
+    <div class="status">当前轮次：R63 Text Source Anchor Jump</div>
   </header>
 
   <main>
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R62 Source Anchor Design Note</span>
-          <h1 id="pageTitle">先把回到原文这件事拆小</h1>
-          <p class="lead">R62 只做设计判断：Favorites / History 值得支持跳回原文，但应先做 Text range，PDF 页码搜索放第二阶段，Screenshot/OCR 精确坐标暂缓。</p>
+          <span class="eyebrow">R63 Text Source Anchor Jump</span>
+          <h1 id="pageTitle">收藏解释可以回到文本原文了</h1>
+          <p class="lead">R63 落地第一阶段 source anchor：新 Text History / Favorites 会保存字符 range，重新打开时切回源文档、滚动到原文并短暂高亮。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && Scripts/verify-round.sh --no-ai-validation</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>Text：字符 range + 滚动 + 临时高亮，优先实现。</span></li>
-            <li><strong>2</strong><span>PDF：页码 + best-effort 搜索，第二阶段。</span></li>
-            <li><strong>3</strong><span>Screenshot/OCR：精确坐标暂缓，不提前扩架构。</span></li>
+            <li><strong>1</strong><span>新 Text 历史记录保存 optional source anchor。</span></li>
+            <li><strong>2</strong><span>打开收藏或历史时，Reader 滚动并临时高亮原文。</span></li>
+            <li><strong>3</strong><span>旧记录、失配 range、PDF/OCR 继续安全回落。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R62 是一个实现前的设计说明轮：不改数据模型，不做跳转功能，只确定 source anchor 的阶段边界和验证方式。</p>
+          <p>R63 只实现 Text source anchor：不做 PDF 页面跳转，不做 Screenshot/OCR 坐标，只让新文本解释能回到原文位置。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>Text 先行</h3>
-          <p>下一轮建议只捕获文本选区 range，打开收藏或历史时滚动并临时高亮。</p>
+          <h3>新记录有锚点</h3>
+          <p>文本选区保存 range 和 fingerprint，History 持久化时一起写入 optional `sourceAnchor`。</p>
         </article>
         <article class="panel">
-          <h3>PDF 后置</h3>
-          <p>PDF 先以页码和 best-effort 搜索为目标，不承诺精确坐标或高亮。</p>
+          <h3>Reader 给方向</h3>
+          <p>打开带锚点的 Text favorite，会切回源文档、滚动到原文并短暂高亮。</p>
         </article>
         <article class="panel">
-          <h3>旧记录兼容</h3>
-          <p>未来 anchor 必须是 optional；旧 History 没有位置数据时保留当前打开解释行为。</p>
+          <h3>回落稳妥</h3>
+          <p>旧 History、失配 range 和缺失 source 继续打开 saved explanation，不做猜测跳转。</p>
         </article>
       </div>
     </section>
@@ -1062,21 +1062,21 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>R62 已确认 source anchor 值得实现；下一步建议只落 Text range anchor，PDF/OCR 继续分阶段。</p>
+          <p>R63 已落地 Text source anchor；下一步建议做一次真实 App 手测，再评估 PDF page + best-effort search。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>Text anchor</h3>
-          <p>捕获文本选区 range，保存到新 History，点击 Favorites / History 后回到原文并临时高亮。</p>
+          <h3>App 手测</h3>
+          <p>新建 Text 解释并收藏，从左侧 favorite 打开，确认源文档切换、原文高亮和 History Detail 同时成立。</p>
         </article>
         <article class="panel">
-          <h3>兼容检查</h3>
-          <p>新增 CoreChecks 覆盖 optional anchor Codable、旧 JSON decode、持久化和 invalid range fallback。</p>
+          <h3>PDF phase 2</h3>
+          <p>如果 Text 路径稳定，再按 R62 设计做 PDF page index + best-effort search。</p>
         </article>
         <article class="panel">
-          <h3>PDF 暂不扩张</h3>
-          <p>等 Text 路径稳定后，再做 PDF page + best-effort search；Screenshot/OCR 坐标继续暂缓。</p>
+          <h3>交互微调</h3>
+          <p>观察临时高亮时长、toast 文案和旧记录回落是否足够清楚。</p>
         </article>
       </div>
     </section>
@@ -1117,6 +1117,7 @@
           <p><strong>Favorites Navigation Polish</strong>：R60 让左侧 Favorites 可点击打开右侧 History Detail，并显示来源摘要；暂不做 PDF 精确跳页。</p>
           <p><strong>History Detail Header Fit</strong>：R61 让右侧 `Back to Current` 在窄 Explain 栏里保持可读，动作按钮会自适应换行。</p>
           <p><strong>Source Anchor Design Note</strong>：R62 确认 Favorites / History 值得支持跳回原文，但先做 Text range，PDF 搜索后置，Screenshot/OCR 坐标暂缓。</p>
+          <p><strong>Text Source Anchor Jump</strong>：R63 让新 Text History / Favorites 保存 range，打开时回到原文并短暂高亮；旧记录和 PDF/OCR 继续安全回落。</p>
           <p><strong>PDF Selection Context Alignment</strong>：R51 先用原始 PDFKit 选区定位上下文，再清理选区和上下文，避免 Explain 使用错误段落。</p>
           <p><strong>NativeSpeakerPDFRegression</strong>：R53 新增的可选本地真实 PDF 探针，检查 artifact 计数、上下文对齐、负例和 size guard，不打印 PDF 正文。</p>
           <p><strong>Selection Size Guard</strong>：R48 新增的选区大小保护。误触全选或超大选择会被拦截，不进入 Explain prompt、Selection 卡片或 History。</p>
@@ -1924,18 +1925,29 @@
       {
         id: "R62",
         title: "Source Anchor Design Note",
-        date: "当前轮次",
+        date: "2026-06-15",
         status: "已落地",
         modules: ["History", "Favorites", "Reader", "PDF", "OCR", "Architecture", "Docs", "Verification"],
         purpose: "为 Favorites / History 跳回原文位置制定分阶段方案。",
         features: ["Text range first", "PDF page search later", "OCR coordinates deferred", "optional sourceAnchor plan", "old History compatibility", "verification plan"],
         files: ["Docs/source-anchor-design-note.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
         checks: ["git diff --check", "dashboard inline script parse", "verify-round --no-ai-validation"]
+      },
+      {
+        id: "R63",
+        title: "Text Source Anchor Jump",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["Reader", "History", "Favorites", "Text", "Storage", "UI", "Docs", "Verification"],
+        purpose: "让新 Text Favorites / History 能回到原文位置并短暂高亮。",
+        features: ["optional SourceAnchor", "Text range persistence", "legacy History decode", "range validation", "Reader scroll highlight", "PDF/OCR deferred"],
+        files: ["Models.swift", "ReaderViewModel.swift", "SelectableReadingTextView.swift", "ReaderPane.swift", "NativeSpeakerCoreChecks/main.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
+        checks: ["swift build", "CoreChecks", "verify-round --no-ai-validation"]
       }
     ];
 
     const state = {
-      selectedRound: "R62",
+      selectedRound: "R63",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -2124,7 +2136,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R62" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R63" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>

@@ -27,6 +27,7 @@ final class ReaderViewModel: ObservableObject {
     @Published var providerConfigurationDraft: AIProviderConfiguration
     @Published var selectedProviderPresetID: String
     @Published var isImporting = false
+    @Published var pendingTextReveal: TextRevealRequest?
     @Published private(set) var historyDetailItemID: UUID?
     @Published private(set) var historyDetailPrefersFavoritesFilter = false
     @Published private(set) var latestSavedLookup: LookupHistoryItem?
@@ -45,6 +46,7 @@ final class ReaderViewModel: ObservableObject {
     let isDemoMode: Bool
     private var providerPresetMemory: AIProviderPresetMemory
     private var shouldRefreshAIStatusForDocumentChanges = false
+    private var currentSourceAnchor: SourceAnchor?
 
     init(
         repository: LocalReadingRepository,
@@ -197,7 +199,7 @@ final class ReaderViewModel: ObservableObject {
         readingStateStore.savePDFPageIndex(pageIndex, for: document.id)
     }
 
-    func updateSelection(text: String, context: String) {
+    func updateSelection(text: String, context: String, sourceAnchor: SourceAnchor? = nil) {
         let guardResult = SelectionSizeGuard().result(for: text)
         if guardResult.isTooLarge {
             rejectOversizedSelection(guardResult)
@@ -207,6 +209,8 @@ final class ReaderViewModel: ObservableObject {
         let didChangeSelection = selectedText != text || surroundingContext != context
         selectedText = text
         surroundingContext = context
+        currentSourceAnchor = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : sourceAnchor
+        pendingTextReveal = nil
         explanationFailure = nil
         if didChangeSelection {
             explanation = nil
@@ -218,6 +222,8 @@ final class ReaderViewModel: ObservableObject {
     func rejectOversizedSelection(_ result: SelectionSizeGuardResult) {
         selectedText = ""
         surroundingContext = ""
+        currentSourceAnchor = nil
+        pendingTextReveal = nil
         explanation = nil
         latestSavedLookup = nil
         explanationFailure = ExplanationFailure(
@@ -254,6 +260,16 @@ final class ReaderViewModel: ObservableObject {
     func openHistoryItem(_ item: LookupHistoryItem, preferFavoritesFilter: Bool = false) {
         if let document = sourceDocument(for: item) {
             selectedDocument = document
+            if let range = SourceAnchorValidator.validatedTextRange(
+                anchor: item.sourceAnchor,
+                selectedText: item.selectedText,
+                documentText: document.textContent
+            ) {
+                pendingTextReveal = TextRevealRequest(documentID: document.id, range: range)
+                showStatus("Source passage highlighted in Reader.", systemImage: "text.magnifyingglass")
+            } else if item.sourceAnchor?.kind == .textRange {
+                showStatus("Saved source position could not be matched. Showing saved explanation.", systemImage: "text.magnifyingglass")
+            }
         } else if item.documentID != nil {
             showStatus("Source document missing. Showing saved explanation.", systemImage: "exclamationmark.triangle")
         }
@@ -391,7 +407,8 @@ final class ReaderViewModel: ObservableObject {
             let request = LookupRequest(
                 selectedText: trimmed,
                 surroundingContext: surroundingContext,
-                documentKind: selectedDocument?.kind ?? .text
+                documentKind: selectedDocument?.kind ?? .text,
+                sourceAnchor: currentSourceAnchor
             )
             let result = try await explanationClient().explain(request, apiKey: apiKey)
             explanation = result
@@ -447,6 +464,8 @@ final class ReaderViewModel: ObservableObject {
     private func clearSelection() {
         selectedText = ""
         surroundingContext = ""
+        currentSourceAnchor = nil
+        pendingTextReveal = nil
         explanation = nil
         explanationFailure = nil
         historyDetailPrefersFavoritesFilter = false
@@ -602,4 +621,10 @@ private enum ImportFlowError: LocalizedError {
             }
         }
     }
+}
+
+struct TextRevealRequest: Equatable, Identifiable {
+    let id = UUID()
+    var documentID: UUID
+    var range: TextSourceRange
 }

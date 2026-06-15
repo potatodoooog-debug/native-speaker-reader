@@ -6,15 +6,18 @@ import AppKit
 
 struct SelectableReadingTextView: NSViewRepresentable {
     let text: String
-    let onSelectionChange: (String, String) -> Void
+    let revealRequest: TextRevealRequest?
+    let onSelectionChange: (String, String, TextSourceRange) -> Void
     let onOversizedSelection: (SelectionSizeGuardResult) -> Void
 
     init(
         text: String,
-        onSelectionChange: @escaping (String, String) -> Void,
+        revealRequest: TextRevealRequest? = nil,
+        onSelectionChange: @escaping (String, String, TextSourceRange) -> Void,
         onOversizedSelection: @escaping (SelectionSizeGuardResult) -> Void = { _ in }
     ) {
         self.text = text
+        self.revealRequest = revealRequest
         self.onSelectionChange = onSelectionChange
         self.onOversizedSelection = onOversizedSelection
     }
@@ -44,19 +47,27 @@ struct SelectableReadingTextView: NSViewRepresentable {
     }
 
     func updateNSView(_ scrollView: NSScrollView, context: Context) {
-        guard let textView = scrollView.documentView as? NSTextView, textView.string != text else {
+        guard let textView = scrollView.documentView as? NSTextView else {
             return
         }
-        textView.string = text
-        textView.applyReaderStyle()
+        if textView.string != text {
+            textView.string = text
+            textView.applyReaderStyle()
+        }
+        if let revealRequest {
+            context.coordinator.reveal(revealRequest, in: textView)
+        }
     }
 
     final class Coordinator: NSObject, NSTextViewDelegate {
-        let onSelectionChange: (String, String) -> Void
+        let onSelectionChange: (String, String, TextSourceRange) -> Void
         let onOversizedSelection: (SelectionSizeGuardResult) -> Void
+        private var lastRevealRequestID: UUID?
+        private var highlightedRange: NSRange?
+        private var highlightGeneration = UUID()
 
         init(
-            onSelectionChange: @escaping (String, String) -> Void,
+            onSelectionChange: @escaping (String, String, TextSourceRange) -> Void,
             onOversizedSelection: @escaping (SelectionSizeGuardResult) -> Void
         ) {
             self.onSelectionChange = onSelectionChange
@@ -70,7 +81,7 @@ struct SelectableReadingTextView: NSViewRepresentable {
             let fullText = textView.string as NSString
             let range = textView.selectedRange()
             guard range.length > 0, NSMaxRange(range) <= fullText.length else {
-                onSelectionChange("", "")
+                onSelectionChange("", "", TextSourceRange(location: 0, length: 0))
                 return
             }
             let selectionGuard = SelectionSizeGuard()
@@ -86,7 +97,52 @@ struct SelectableReadingTextView: NSViewRepresentable {
                 return
             }
             let context = fullText.contextSnippet(around: range)
-            onSelectionChange(selected, context)
+            onSelectionChange(
+                selected,
+                context,
+                TextSourceRange(location: range.location, length: range.length)
+            )
+        }
+
+        @MainActor
+        func reveal(_ request: TextRevealRequest, in textView: NSTextView) {
+            guard lastRevealRequestID != request.id else {
+                return
+            }
+            let fullText = textView.string as NSString
+            let range = NSRange(location: request.range.location, length: request.range.length)
+            guard range.location >= 0, range.length > 0, NSMaxRange(range) <= fullText.length else {
+                return
+            }
+
+            lastRevealRequestID = request.id
+            clearHighlight(in: textView)
+            textView.scrollRangeToVisible(range)
+            textView.textStorage?.addAttribute(
+                .backgroundColor,
+                value: NSColor.controlAccentColor.withAlphaComponent(0.22),
+                range: range
+            )
+            highlightedRange = range
+            let generation = UUID()
+            highlightGeneration = generation
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { [weak self, weak textView] in
+                guard let self, let textView, self.highlightGeneration == generation else {
+                    return
+                }
+                self.clearHighlight(in: textView)
+            }
+        }
+
+        @MainActor
+        private func clearHighlight(in textView: NSTextView) {
+            guard let highlightedRange,
+                  NSMaxRange(highlightedRange) <= (textView.string as NSString).length else {
+                self.highlightedRange = nil
+                return
+            }
+            textView.textStorage?.removeAttribute(.backgroundColor, range: highlightedRange)
+            self.highlightedRange = nil
         }
     }
 }
@@ -114,15 +170,18 @@ import UIKit
 
 struct SelectableReadingTextView: UIViewRepresentable {
     let text: String
-    let onSelectionChange: (String, String) -> Void
+    let revealRequest: TextRevealRequest?
+    let onSelectionChange: (String, String, TextSourceRange) -> Void
     let onOversizedSelection: (SelectionSizeGuardResult) -> Void
 
     init(
         text: String,
-        onSelectionChange: @escaping (String, String) -> Void,
+        revealRequest: TextRevealRequest? = nil,
+        onSelectionChange: @escaping (String, String, TextSourceRange) -> Void,
         onOversizedSelection: @escaping (SelectionSizeGuardResult) -> Void = { _ in }
     ) {
         self.text = text
+        self.revealRequest = revealRequest
         self.onSelectionChange = onSelectionChange
         self.onOversizedSelection = onOversizedSelection
     }
@@ -146,14 +205,18 @@ struct SelectableReadingTextView: UIViewRepresentable {
         if textView.text != text {
             textView.text = text
         }
+        if let revealRequest {
+            context.coordinator.reveal(revealRequest, in: textView)
+        }
     }
 
     final class Coordinator: NSObject, UITextViewDelegate {
-        let onSelectionChange: (String, String) -> Void
+        let onSelectionChange: (String, String, TextSourceRange) -> Void
         let onOversizedSelection: (SelectionSizeGuardResult) -> Void
+        private var lastRevealRequestID: UUID?
 
         init(
-            onSelectionChange: @escaping (String, String) -> Void,
+            onSelectionChange: @escaping (String, String, TextSourceRange) -> Void,
             onOversizedSelection: @escaping (SelectionSizeGuardResult) -> Void
         ) {
             self.onSelectionChange = onSelectionChange
@@ -164,7 +227,7 @@ struct SelectableReadingTextView: UIViewRepresentable {
             let fullText = textView.text as NSString
             let range = textView.selectedRange
             guard range.length > 0, NSMaxRange(range) <= fullText.length else {
-                onSelectionChange("", "")
+                onSelectionChange("", "", TextSourceRange(location: 0, length: 0))
                 return
             }
             let selectionGuard = SelectionSizeGuard()
@@ -180,7 +243,25 @@ struct SelectableReadingTextView: UIViewRepresentable {
                 return
             }
             let context = fullText.contextSnippet(around: range)
-            onSelectionChange(selected, context)
+            onSelectionChange(
+                selected,
+                context,
+                TextSourceRange(location: range.location, length: range.length)
+            )
+        }
+
+        func reveal(_ request: TextRevealRequest, in textView: UITextView) {
+            guard lastRevealRequestID != request.id else {
+                return
+            }
+            let fullText = textView.text as NSString
+            let range = NSRange(location: request.range.location, length: request.range.length)
+            guard range.location >= 0, range.length > 0, NSMaxRange(range) <= fullText.length else {
+                return
+            }
+
+            lastRevealRequestID = request.id
+            textView.scrollRangeToVisible(range)
         }
     }
 }

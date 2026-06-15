@@ -40,6 +40,8 @@ struct NativeSpeakerCoreChecks {
         try providerSettingsStoreMigratesLegacyAppDefaultsToSharedFile()
         try readingStateStorePersistsLastSelectedDocument()
         try readingStateStorePersistsPDFPageIndex()
+        try sourceAnchorCodableRoundTrip()
+        try sourceAnchorRejectsInvalidTextRanges()
         try await pdfTextExtractorReportsTextLayer()
         try await pdfTextExtractorReportsOCRFallback()
         try await openAIClientRedactsAPIKeysInErrorMessages()
@@ -48,6 +50,7 @@ struct NativeSpeakerCoreChecks {
         try fileStoreCopiesIntoImportsDirectory()
         try textDocumentPersistsAcrossRepositoryInstances()
         try lookupRecordingReturnsNewestHistoryItem()
+        try legacyHistoryWithoutSourceAnchorDecodes()
         try deletingHistoryItemPersists()
         try deletingImportedDocumentRemovesStoredFile()
         try corruptDatabaseIsMovedAside()
@@ -843,6 +846,65 @@ struct NativeSpeakerCoreChecks {
         try check(store.loadPDFPageIndex(for: UUID()) == nil, "Unknown document should not have a PDF page index.")
     }
 
+    private static func sourceAnchorCodableRoundTrip() throws {
+        let range = TextSourceRange(location: 7, length: 10)
+        let anchor = SourceAnchor.textRange(range, selectedText: "Small talk")
+
+        let data = try JSONEncoder().encode(anchor)
+        let decoded = try JSONDecoder().decode(SourceAnchor.self, from: data)
+
+        try check(decoded == anchor, "SourceAnchor failed Codable round trip.")
+        try check(decoded.kind == .textRange, "Text source anchor kind changed.")
+        try check(decoded.textRange == range, "Text source range changed.")
+        try check(decoded.selectedTextFingerprint == SourceAnchor.fingerprint(for: "Small talk"), "Text fingerprint changed.")
+    }
+
+    private static func sourceAnchorRejectsInvalidTextRanges() throws {
+        let documentText = "A short phrase for testing anchors."
+        let selectedText = "short phrase"
+        let location = (documentText as NSString).range(of: selectedText).location
+        let length = (selectedText as NSString).length
+        let validAnchor = SourceAnchor.textRange(
+            TextSourceRange(location: location, length: length),
+            selectedText: selectedText
+        )
+
+        try check(
+            SourceAnchorValidator.validatedTextRange(
+                anchor: validAnchor,
+                selectedText: selectedText,
+                documentText: documentText
+            ) == TextSourceRange(location: location, length: length),
+            "Valid text source anchor was rejected."
+        )
+
+        let outOfBounds = SourceAnchor.textRange(
+            TextSourceRange(location: 200, length: 4),
+            selectedText: selectedText
+        )
+        try check(
+            SourceAnchorValidator.validatedTextRange(
+                anchor: outOfBounds,
+                selectedText: selectedText,
+                documentText: documentText
+            ) == nil,
+            "Out-of-bounds source anchor should be rejected."
+        )
+
+        let mismatchedText = SourceAnchor.textRange(
+            TextSourceRange(location: 0, length: 1),
+            selectedText: selectedText
+        )
+        try check(
+            SourceAnchorValidator.validatedTextRange(
+                anchor: mismatchedText,
+                selectedText: selectedText,
+                documentText: documentText
+            ) == nil,
+            "Mismatched source anchor should be rejected."
+        )
+    }
+
     private static func pdfTextExtractorReportsTextLayer() async throws {
         let root = try makeTemporaryRoot()
         defer { try? FileManager.default.removeItem(at: root) }
@@ -1030,10 +1092,15 @@ struct NativeSpeakerCoreChecks {
 
         let repository = LocalReadingRepository(fileStore: FileStore(rootDirectory: root))
         let document = try repository.addTextDocument(title: "Sample", text: "No worries.")
+        let anchor = SourceAnchor.textRange(
+            TextSourceRange(location: 0, length: 11),
+            selectedText: "No worries."
+        )
         let request = LookupRequest(
             selectedText: "No worries.",
             surroundingContext: "A: Sorry I am late. B: No worries.",
-            documentKind: .text
+            documentKind: .text,
+            sourceAnchor: anchor
         )
         let result = ExplanationResult(
             chineseExplanation: "表示不用担心。",
@@ -1047,6 +1114,60 @@ struct NativeSpeakerCoreChecks {
 
         try check(repository.history.first?.id == item.id, "recordLookup did not return the newest history item.")
         try check(item.documentID == document.id, "Recorded lookup did not keep the source document ID.")
+        try check(item.sourceAnchor == anchor, "Recorded lookup did not keep the text source anchor.")
+
+        let reloadedRepository = LocalReadingRepository(fileStore: FileStore(rootDirectory: root))
+        try check(reloadedRepository.history.first?.sourceAnchor == anchor, "Reloaded lookup lost the text source anchor.")
+    }
+
+    @MainActor
+    private static func legacyHistoryWithoutSourceAnchorDecodes() throws {
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let documentID = UUID()
+        let historyID = UUID()
+        let createdAt = Date(timeIntervalSince1970: 1_700_000_000)
+        let databaseURL = root.appending(path: "Library.json")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let legacyJSON = """
+        {
+          "documents" : [
+            {
+              "createdAt" : \(createdAt.timeIntervalSinceReferenceDate),
+              "fileName" : null,
+              "id" : "\(documentID.uuidString)",
+              "kindRawValue" : "text",
+              "readingProgress" : 0,
+              "textContent" : "No worries.",
+              "title" : "Legacy",
+              "updatedAt" : \(createdAt.timeIntervalSinceReferenceDate)
+            }
+          ],
+          "history" : [
+            {
+              "createdAt" : \(createdAt.timeIntervalSinceReferenceDate),
+              "documentID" : "\(documentID.uuidString)",
+              "documentKindRawValue" : "text",
+              "explanationSummary" : "表示不用担心。",
+              "grammarNotes" : "固定口语表达。",
+              "id" : "\(historyID.uuidString)",
+              "isFavorite" : false,
+              "keyPhrases" : "No worries",
+              "naturalExpressionNotes" : "自然、轻松。",
+              "selectedText" : "No worries.",
+              "surroundingContext" : "A: Sorry I am late. B: No worries.",
+              "usageScenarios" : "回应道歉"
+            }
+          ]
+        }
+        """
+        try legacyJSON.write(to: databaseURL, atomically: true, encoding: .utf8)
+
+        let repository = LocalReadingRepository(fileStore: FileStore(rootDirectory: root))
+
+        try check(repository.history.count == 1, "Legacy history item was not decoded.")
+        try check(repository.history.first?.sourceAnchor == nil, "Legacy history without sourceAnchor should decode as nil.")
     }
 
     @MainActor

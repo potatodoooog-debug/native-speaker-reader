@@ -67,6 +67,7 @@ public final class LookupHistoryItem: Codable, Identifiable, Hashable {
     public var selectedText: String
     public var surroundingContext: String
     public var documentKindRawValue: String
+    public var sourceAnchor: SourceAnchor?
     public var explanationSummary: String
     public var grammarNotes: String
     public var usageScenarios: String
@@ -88,6 +89,7 @@ public final class LookupHistoryItem: Codable, Identifiable, Hashable {
         self.selectedText = request.selectedText
         self.surroundingContext = request.surroundingContext
         self.documentKindRawValue = request.documentKind.rawValue
+        self.sourceAnchor = request.sourceAnchor
         self.explanationSummary = result.chineseExplanation
         self.grammarNotes = result.grammarAnalysis
         self.usageScenarios = result.usageScenarios.joined(separator: "\n")
@@ -95,6 +97,39 @@ public final class LookupHistoryItem: Codable, Identifiable, Hashable {
         self.naturalExpressionNotes = result.naturalExpressionNotes
         self.isFavorite = isFavorite
         self.createdAt = createdAt
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case documentID
+        case selectedText
+        case surroundingContext
+        case documentKindRawValue
+        case sourceAnchor
+        case explanationSummary
+        case grammarNotes
+        case usageScenarios
+        case keyPhrases
+        case naturalExpressionNotes
+        case isFavorite
+        case createdAt
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.id = try container.decode(UUID.self, forKey: .id)
+        self.documentID = try container.decodeIfPresent(UUID.self, forKey: .documentID)
+        self.selectedText = try container.decode(String.self, forKey: .selectedText)
+        self.surroundingContext = try container.decode(String.self, forKey: .surroundingContext)
+        self.documentKindRawValue = try container.decode(String.self, forKey: .documentKindRawValue)
+        self.sourceAnchor = try container.decodeIfPresent(SourceAnchor.self, forKey: .sourceAnchor)
+        self.explanationSummary = try container.decode(String.self, forKey: .explanationSummary)
+        self.grammarNotes = try container.decode(String.self, forKey: .grammarNotes)
+        self.usageScenarios = try container.decode(String.self, forKey: .usageScenarios)
+        self.keyPhrases = try container.decode(String.self, forKey: .keyPhrases)
+        self.naturalExpressionNotes = try container.decode(String.self, forKey: .naturalExpressionNotes)
+        self.isFavorite = try container.decode(Bool.self, forKey: .isFavorite)
+        self.createdAt = try container.decode(Date.self, forKey: .createdAt)
     }
 
     public var documentKind: DocumentKind {
@@ -107,6 +142,112 @@ public final class LookupHistoryItem: Codable, Identifiable, Hashable {
 
     public func hash(into hasher: inout Hasher) {
         hasher.combine(id)
+    }
+}
+
+public struct SourceAnchor: Codable, Equatable, Sendable {
+    public var kind: SourceAnchorKind
+    public var textRange: TextSourceRange?
+    public var pdfPage: PDFSourcePage?
+    public var selectedTextFingerprint: String?
+
+    public init(
+        kind: SourceAnchorKind,
+        textRange: TextSourceRange? = nil,
+        pdfPage: PDFSourcePage? = nil,
+        selectedTextFingerprint: String? = nil
+    ) {
+        self.kind = kind
+        self.textRange = textRange
+        self.pdfPage = pdfPage
+        self.selectedTextFingerprint = selectedTextFingerprint
+    }
+
+    public static func textRange(_ range: TextSourceRange, selectedText: String) -> SourceAnchor {
+        SourceAnchor(
+            kind: .textRange,
+            textRange: range,
+            selectedTextFingerprint: fingerprint(for: selectedText)
+        )
+    }
+
+    public static func fingerprint(for text: String) -> String? {
+        let normalized = normalizedText(text)
+        guard !normalized.isEmpty else {
+            return nil
+        }
+
+        var hash: UInt64 = 14_695_981_039_346_656_037
+        for byte in normalized.utf8 {
+            hash ^= UInt64(byte)
+            hash = hash &* 1_099_511_628_211
+        }
+        return "\(normalized.utf8.count)-\(String(hash, radix: 16))"
+    }
+
+    private static func normalizedText(_ text: String) -> String {
+        text
+            .components(separatedBy: .whitespacesAndNewlines)
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+            .lowercased()
+    }
+}
+
+public enum SourceAnchorKind: String, Codable, Sendable {
+    case textRange
+    case pdfPageSearch
+}
+
+public struct TextSourceRange: Codable, Equatable, Sendable {
+    public var location: Int
+    public var length: Int
+
+    public init(location: Int, length: Int) {
+        self.location = location
+        self.length = length
+    }
+}
+
+public struct PDFSourcePage: Codable, Equatable, Sendable {
+    public var pageIndex: Int
+
+    public init(pageIndex: Int) {
+        self.pageIndex = pageIndex
+    }
+}
+
+public enum SourceAnchorValidator {
+    public static func validatedTextRange(
+        anchor: SourceAnchor?,
+        selectedText: String,
+        documentText: String
+    ) -> TextSourceRange? {
+        guard anchor?.kind == .textRange,
+              let range = anchor?.textRange,
+              range.location >= 0,
+              range.length > 0 else {
+            return nil
+        }
+
+        let document = documentText as NSString
+        let nsRange = NSRange(location: range.location, length: range.length)
+        guard NSMaxRange(nsRange) <= document.length else {
+            return nil
+        }
+
+        let anchoredText = document.substring(with: nsRange)
+        let expectedFingerprint = SourceAnchor.fingerprint(for: selectedText)
+        guard SourceAnchor.fingerprint(for: anchoredText) == expectedFingerprint else {
+            return nil
+        }
+
+        if let savedFingerprint = anchor?.selectedTextFingerprint,
+           savedFingerprint != expectedFingerprint {
+            return nil
+        }
+
+        return range
     }
 }
 
@@ -136,11 +277,18 @@ public struct LookupRequest: Codable, Equatable, Sendable {
     public var selectedText: String
     public var surroundingContext: String
     public var documentKind: DocumentKind
+    public var sourceAnchor: SourceAnchor?
 
-    public init(selectedText: String, surroundingContext: String, documentKind: DocumentKind) {
+    public init(
+        selectedText: String,
+        surroundingContext: String,
+        documentKind: DocumentKind,
+        sourceAnchor: SourceAnchor? = nil
+    ) {
         self.selectedText = selectedText
         self.surroundingContext = surroundingContext
         self.documentKind = documentKind
+        self.sourceAnchor = sourceAnchor
     }
 }
 

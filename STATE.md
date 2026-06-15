@@ -4,10 +4,10 @@ Last updated: 2026-06-15
 
 ## Current Snapshot
 
-- Latest round: R62 Source Anchor Design Note.
-- Latest tag target: `r62-source-anchor-design-note`.
-- Previous implementation round: R61 History Detail Header Fit.
-- Previous implementation tag: `r61-history-detail-header-fit`.
+- Latest round: R63 Text Source Anchor Jump.
+- Latest tag target: `r63-text-source-anchor-jump`.
+- Previous planning round: R62 Source Anchor Design Note.
+- Previous planning tag: `r62-source-anchor-design-note`.
 - App display name: `MurMur Reader`.
 - Internal package/product, bundle id, Keychain service, UserDefaults keys, and Application Support directory still use `NativeSpeakerReader`.
 - Current double-click app path: `/Users/elriclee/Documents/native-speaker-reader/dist/MurMur Reader.app`.
@@ -79,9 +79,10 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 - History rows show clearer scan metadata: selected rows get a `Viewing` marker, favorited rows show `Favorite`, and `History Detail` returns with `Back to Current`.
 - Sidebar Favorites are clickable review entries. Clicking one opens the saved explanation in the right Explain panel, switches to the source document when available, and shows a missing-source hint when the original document is gone.
 - History Detail header actions use adaptive fitting so `Back to Current` remains readable in narrower Explain columns.
-- Favorite navigation intentionally does not jump to an exact PDF page, text range, or screenshot coordinate yet. That would need source-location data in history records.
 - R62 documents a phased source-anchor plan in `Docs/source-anchor-design-note.md`.
-- Recommended next implementation step: Text History/Favorite anchors using character range, scroll, and temporary highlight.
+- New Text History/Favorite records save an optional source anchor. Opening an anchored Text item switches to the source document, scrolls to the saved range, and briefly highlights it.
+- Old History records remain compatible with `sourceAnchor == nil` and keep the existing saved-explanation behavior.
+- Text anchors are validated against the current document before jumping; stale or mismatched anchors fall back to saved-explanation review.
 - PDF source anchors should come later as page index plus best-effort text search; do not promise exact PDF geometry yet.
 - Screenshot/OCR precise coordinates remain deferred because imported images currently become cleaned text without stored OCR bounding boxes.
 - API keys must stay in Keychain or local environment variables. Do not write them into code, docs, screenshots, or logs.
@@ -94,18 +95,27 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 
 ## Next Candidate Tasks
 
-1. Text source-anchor implementation.
+1. Text source-anchor manual app pass.
 
-Implement Phase 1 from `Docs/source-anchor-design-note.md`:
+Create or reuse a newly saved Text explanation and verify:
 
-- Capture the text selection `NSRange` from `SelectableReadingTextView`.
-- Store an optional text source anchor on new History records only.
-- Keep old History records compatible with `sourceAnchor == nil`.
-- When opening a new anchored Text favorite or History item, switch to the source document, scroll to the saved range, and temporarily highlight it.
-- Validate the range against the current document text before jumping; fall back to current History Detail behavior if the text no longer matches.
-- Add CoreChecks for Codable compatibility, old JSON decode, persisted text anchor, and invalid range rejection.
+- Select text from an imported text document or demo article.
+- Explain the selection and favorite the saved History item.
+- Click the favorite from the left sidebar.
+- Confirm the source document opens and the original text range briefly highlights in the Reader.
+- Confirm the History Detail still opens in Explain and `Back to Current` still returns to the current explanation.
+- Confirm old History items without anchors still open saved explanation details without jump wording.
 
-2. History Detail header fit pass in the app.
+2. PDF source-anchor design pass.
+
+Use `Docs/source-anchor-design-note.md` Phase 2 to decide the smallest PDF page/search implementation:
+
+- Capture selection page index from PDFKit selection pages.
+- Store optional `pdfPage.pageIndex` only for new PDF History records.
+- On open, navigate to page first, then attempt best-effort search.
+- Keep failure behavior honest: stay on saved page or saved explanation, no exact highlight promise.
+
+3. History Detail header fit pass in the app.
 
 Create or reuse a favorite explanation and verify:
 
@@ -114,7 +124,7 @@ Create or reuse a favorite explanation and verify:
 - If the Explain column is narrowed, the header action buttons stack instead of truncating the return action.
 - `Back to Current` still returns to the current explanation.
 
-3. Favorites navigation pass in the app.
+4. Favorites navigation pass in the app.
 
 Create or reuse at least two saved explanations and verify:
 
@@ -124,7 +134,7 @@ Create or reuse at least two saved explanations and verify:
 - If the favorite belongs to another document, the Library selection switches to that source document.
 - Delete confirmation still names the selected text.
 
-4. Explain panel focus pass in the app.
+5. Explain panel focus pass in the app.
 
 Use the same real PDF sample or any imported text and verify:
 
@@ -132,7 +142,7 @@ Use the same real PDF sample or any imported text and verify:
 - The compact top pill still shows the live provider path.
 - After explaining a selection, the saved notice says the current explanation is shown below and saved in History.
 
-5. Real PDF regression spot-check.
+6. Real PDF regression spot-check.
 
 Use the same real PDF sample in the app and verify:
 
@@ -147,11 +157,11 @@ Use the same real PDF sample in the app and verify:
 - The explanation context stays near the selected paragraph, not the start of the PDF.
 - Accidental `Command + A` or very large selection shows `Selection Too Large`.
 
-6. Reader / Explain polish.
+7. Reader / Explain polish.
 
 Continue with button feedback, compact review flow, or future source-location planning if the R61 header fit feels better.
 
-7. Settings information hierarchy polish.
+8. Settings information hierarchy polish.
 
 Keep Settings preset-first and user-facing. Avoid turning it into a technical provider form.
 

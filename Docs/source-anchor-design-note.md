@@ -153,4 +153,4 @@ For the PDF implementation round:
 
 Worth entering implementation.
 
-Recommended next round: implement Phase 1 Text range anchors with old-History compatibility and focused checks. Keep PDF page/search and OCR coordinates out of that implementation round.
+Phase 1 Text range anchors were implemented in R63. Keep PDF page/search and OCR coordinates out of that Text implementation boundary.

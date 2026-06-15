@@ -56,8 +56,15 @@ struct ReaderPane: View {
                 }
             )
         } else {
-            SelectableReadingTextView(text: document.textContent) { selectedText, context in
-                viewModel.updateSelection(text: selectedText, context: context)
+            SelectableReadingTextView(
+                text: document.textContent,
+                revealRequest: viewModel.pendingTextReveal
+            ) { selectedText, context, range in
+                viewModel.updateSelection(
+                    text: selectedText,
+                    context: context,
+                    sourceAnchor: SourceAnchor.textRange(range, selectedText: selectedText)
+                )
             } onOversizedSelection: { guardResult in
                 viewModel.rejectOversizedSelection(guardResult)
             }
