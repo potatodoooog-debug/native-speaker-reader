@@ -6,6 +6,37 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R61 - History Detail Header Fit
+
+Date: 2026-06-15
+
+Tag: `r61-history-detail-header-fit`
+
+Purpose: keep the `Back to Current` action readable in narrower Explain columns after the Favorites navigation polish.
+
+Implemented:
+
+- Replaced the fixed horizontal History Detail header buttons with an adaptive `ViewThatFits` action group.
+- Keeps `Back to Current` and `Favorited` side by side when space allows.
+- Stacks the actions vertically in narrow right-panel widths instead of truncating `Back to Current`.
+- Added a help tooltip for the return action.
+- Updated manual smoke test, maintenance log, and state handoff.
+
+User value:
+
+- Users can clearly see how to return from a saved favorite explanation to the current explanation.
+- The History Detail header stays polished in normal and narrower Explain layouts.
+
+Verification:
+
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `Scripts/verify-round.sh --package --no-ai-validation`
+
+Loop note:
+
+- No new loop rule was added. This is a small Product Design Gate follow-up from manual visual confirmation.
+
 ## R60 - Favorites Navigation Polish
 
 Date: 2026-06-14

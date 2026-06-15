@@ -920,7 +920,7 @@
       <strong>MurMur Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R60 Favorites Navigation Polish</div>
+    <div class="status">当前轮次：R61 History Detail Header Fit</div>
   </header>
 
   <main>
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R60 Favorites Navigation Polish</span>
-          <h1 id="pageTitle">让收藏变成复习入口</h1>
-          <p class="lead">R60 把左侧 Favorites 从静态摘要升级为可点击导航：打开收藏后，右侧直接显示对应解释，并尽量切到来源文档。</p>
+          <span class="eyebrow">R61 History Detail Header Fit</span>
+          <h1 id="pageTitle">让返回按钮在窄栏里也读得清</h1>
+          <p class="lead">R61 只收紧 History Detail 顶部动作，让 `Back to Current` 在更窄的 Explain 栏里保持可读，不再被截短。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && Scripts/verify-round.sh --no-ai-validation</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>左侧 Favorites row 可点击打开详情。</span></li>
-            <li><strong>2</strong><span>点击收藏会尽量切到来源文档。</span></li>
-            <li><strong>3</strong><span>缺失来源时仍可查看保存的解释。</span></li>
+            <li><strong>1</strong><span>`Back to Current` 在窄栏里仍可读。</span></li>
+            <li><strong>2</strong><span>按钮会在窄栏里自动堆叠。</span></li>
+            <li><strong>3</strong><span>返回当前解释的流程不变。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R60 是收藏导航 polish：不改变历史数据模型，先把收藏“能打开查看”的闭环打通。</p>
+          <p>R61 是一个很小的视觉收口：不改历史数据，只让 History Detail 的顶部动作在窄栏里更稳。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>收藏可打开</h3>
-          <p>左侧 Favorites 不再只是预览文字，点击即可在右侧打开对应 `History Detail`。</p>
+          <h3>返回更可读</h3>
+          <p>`Back to Current` 在普通宽度下保持横排，在窄栏里会自动堆叠。</p>
         </article>
         <article class="panel">
-          <h3>来源更明确</h3>
-          <p>收藏行和详情页显示来源摘要；来源还在时会切换到对应文档。</p>
+          <h3>按钮更稳</h3>
+          <p>右侧头部操作不会为了省空间而把关键返回按钮挤短。</p>
         </article>
         <article class="panel">
-          <h3>边界不夸大</h3>
-          <p>本轮暂不承诺 PDF 精确跳页或高亮，等历史记录存储位置数据后再做。</p>
+          <h3>仍保留边界</h3>
+          <p>这次只处理 header 布局，不引入新的历史定位数据模型。</p>
         </article>
       </div>
     </section>
@@ -1062,13 +1062,13 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>R60 已把左侧 Favorites 变成可点击复习入口；下一步建议手测跨文档收藏、返回当前解释和删除边界。</p>
+          <p>R61 已收紧 History Detail 头部动作；下一步建议手测窄栏换行、Favorites 打开和返回路径。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>Favorites 手测</h3>
-          <p>点击左侧收藏，确认右侧打开详情、左侧显示 `Viewing in Explain`，来源文档可用时会被选中。</p>
+          <h3>Header 手测</h3>
+          <p>缩窄 Explain 面板，确认 `Back to Current` 仍可读，按钮会自动堆叠。</p>
         </article>
         <article class="panel">
           <h3>Reader/Explain polish</h3>
@@ -1115,6 +1115,7 @@
           <p><strong>Agent Entry Rules and Product Design Gate</strong>：R58 新增 `AGENTS.md`，并把产品设计 gate 和截图里程碑策略写入 loop。</p>
           <p><strong>History Scan Polish</strong>：R59 增强 History row 选中态、收藏 metadata 和返回当前解释的可发现性。</p>
           <p><strong>Favorites Navigation Polish</strong>：R60 让左侧 Favorites 可点击打开右侧 History Detail，并显示来源摘要；暂不做 PDF 精确跳页。</p>
+          <p><strong>History Detail Header Fit</strong>：R61 让右侧 `Back to Current` 在窄 Explain 栏里保持可读，动作按钮会自适应换行。</p>
           <p><strong>PDF Selection Context Alignment</strong>：R51 先用原始 PDFKit 选区定位上下文，再清理选区和上下文，避免 Explain 使用错误段落。</p>
           <p><strong>NativeSpeakerPDFRegression</strong>：R53 新增的可选本地真实 PDF 探针，检查 artifact 计数、上下文对齐、负例和 size guard，不打印 PDF 正文。</p>
           <p><strong>Selection Size Guard</strong>：R48 新增的选区大小保护。误触全选或超大选择会被拦截，不进入 Explain prompt、Selection 卡片或 History。</p>
@@ -1900,18 +1901,29 @@
       {
         id: "R60",
         title: "Favorites Navigation Polish",
-        date: "当前轮次",
+        date: "2026-06-14",
         status: "已落地",
         modules: ["Library", "Explain", "History", "Favorites", "UI", "Docs", "Verification"],
         purpose: "把左侧 Favorites 从静态摘要变成可点击复习入口。",
         features: ["clickable sidebar favorites", "shared history detail state", "source document switch", "missing-source hint", "History Detail source summary", "favorites reveal in Explain"],
         files: ["LibrarySidebar.swift", "ExplanationPanel.swift", "ReaderViewModel.swift", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
         checks: ["swift build", "CoreChecks", "verify-round --package --no-ai-validation"]
+      },
+      {
+        id: "R61",
+        title: "History Detail Header Fit",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["Explain", "UI", "Docs", "Verification"],
+        purpose: "让 History Detail 顶部动作在窄 Explain 栏里保持可读。",
+        features: ["ViewThatFits header actions", "stacked narrow actions", "Back to Current help tooltip", "preserve history return flow"],
+        files: ["ExplanationPanel.swift", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
+        checks: ["swift build", "CoreChecks", "verify-round --package --no-ai-validation"]
       }
     ];
 
     const state = {
-      selectedRound: "R60",
+      selectedRound: "R61",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -2100,7 +2112,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R60" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R61" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>

@@ -125,19 +125,20 @@ Expected purpose: verify History stays manageable as saved explanations grow.
 7. Confirm the left favorite row shows `Viewing in Explain`.
 8. If the favorite belongs to another document, confirm the Library selection switches to that source document.
 9. If the source document was deleted, confirm the saved explanation still opens and shows a missing-source hint.
-10. Click `Back to Current` and confirm the current explanation returns.
-11. Click the trash button on a row.
-12. Confirm the delete dialog names the selected history text.
-13. Click `Cancel` and confirm the row remains.
-14. Click the trash button again, confirm deletion, and verify the row disappears.
-15. If more than ten history items exist, confirm only one page is shown at a time.
-16. Use the left/right page buttons and the Page menu to jump between pages.
-17. Confirm the document scope switch is labeled `Only This Document`.
-18. Confirm the switch shows a count like `1 here · 2 total`.
-19. Turn it on and confirm History only shows saved explanations from the current document.
-20. Turn it off and confirm History returns to the broader list.
+10. Narrow the Explain column and confirm `Back to Current` stays readable, with header actions stacking instead of truncating the return button.
+11. Click `Back to Current` and confirm the current explanation returns.
+12. Click the trash button on a row.
+13. Confirm the delete dialog names the selected history text.
+14. Click `Cancel` and confirm the row remains.
+15. Click the trash button again, confirm deletion, and verify the row disappears.
+16. If more than ten history items exist, confirm only one page is shown at a time.
+17. Use the left/right page buttons and the Page menu to jump between pages.
+18. Confirm the document scope switch is labeled `Only This Document`.
+19. Confirm the switch shows a count like `1 here · 2 total`.
+20. Turn it on and confirm History only shows saved explanations from the current document.
+21. Turn it off and confirm History returns to the broader list.
 
-Pass criteria: users can see which history item is open, reopen favorites from the sidebar, return to the current explanation, mark useful items, delete unwanted history with confirmation, and navigate long history lists without crowding the Explain panel.
+Pass criteria: users can see which history item is open, reopen favorites from the sidebar, return to the current explanation, keep the return action readable in narrow widths, mark useful items, delete unwanted history with confirmation, and navigate long history lists without crowding the Explain panel.
 
 ## OpenAI-Compatible Provider Check
 

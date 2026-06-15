@@ -1,13 +1,13 @@
 # MurMur Reader State
 
-Last updated: 2026-06-14
+Last updated: 2026-06-15
 
 ## Current Snapshot
 
-- Latest round: R60 Favorites Navigation Polish.
-- Latest tag target: `r60-favorites-navigation-polish`.
-- Previous UI round: R59 History Scan Polish.
-- Previous UI tag: `r59-history-scan-polish`.
+- Latest round: R61 History Detail Header Fit.
+- Latest tag target: `r61-history-detail-header-fit`.
+- Previous UI round: R60 Favorites Navigation Polish.
+- Previous UI tag: `r60-favorites-navigation-polish`.
 - App display name: `MurMur Reader`.
 - Internal package/product, bundle id, Keychain service, UserDefaults keys, and Application Support directory still use `NativeSpeakerReader`.
 - Current double-click app path: `/Users/elriclee/Documents/native-speaker-reader/dist/MurMur Reader.app`.
@@ -78,6 +78,7 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 - In live-ready mode, the Explain panel uses the compact top pill for provider status and keeps the main panel focused on selection, action, explanation, and History.
 - History rows show clearer scan metadata: selected rows get a `Viewing` marker, favorited rows show `Favorite`, and `History Detail` returns with `Back to Current`.
 - Sidebar Favorites are clickable review entries. Clicking one opens the saved explanation in the right Explain panel, switches to the source document when available, and shows a missing-source hint when the original document is gone.
+- History Detail header actions use adaptive fitting so `Back to Current` remains readable in narrower Explain columns.
 - Favorite navigation intentionally does not jump to an exact PDF page, text range, or screenshot coordinate yet. That would need source-location data in history records.
 - API keys must stay in Keychain or local environment variables. Do not write them into code, docs, screenshots, or logs.
 - The project loop is the default development rhythm, not a rigid rule. Use the Exception Protocol when evidence falls outside the expected checklist.
@@ -89,7 +90,16 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 
 ## Next Candidate Tasks
 
-1. Favorites navigation pass in the app.
+1. History Detail header fit pass in the app.
+
+Create or reuse a favorite explanation and verify:
+
+- Clicking a left sidebar favorite opens `History Detail`.
+- `Back to Current` remains readable in the normal right column width.
+- If the Explain column is narrowed, the header action buttons stack instead of truncating the return action.
+- `Back to Current` still returns to the current explanation.
+
+2. Favorites navigation pass in the app.
 
 Create or reuse at least two saved explanations and verify:
 
@@ -97,10 +107,9 @@ Create or reuse at least two saved explanations and verify:
 - Clicking a left sidebar favorite opens `History Detail` in the right Explain panel.
 - The left favorite row shows `Viewing in Explain`.
 - If the favorite belongs to another document, the Library selection switches to that source document.
-- `Back to Current` returns to the current explanation.
 - Delete confirmation still names the selected text.
 
-2. Explain panel focus pass in the app.
+3. Explain panel focus pass in the app.
 
 Use the same real PDF sample or any imported text and verify:
 
@@ -108,7 +117,7 @@ Use the same real PDF sample or any imported text and verify:
 - The compact top pill still shows the live provider path.
 - After explaining a selection, the saved notice says the current explanation is shown below and saved in History.
 
-3. Real PDF regression spot-check.
+4. Real PDF regression spot-check.
 
 Use the same real PDF sample in the app and verify:
 
@@ -123,11 +132,11 @@ Use the same real PDF sample in the app and verify:
 - The explanation context stays near the selected paragraph, not the start of the PDF.
 - Accidental `Command + A` or very large selection shows `Selection Too Large`.
 
-4. Reader / Explain polish.
+5. Reader / Explain polish.
 
-Continue with button feedback, compact review flow, or future source-location planning if the R60 Favorites navigation feels better.
+Continue with button feedback, compact review flow, or future source-location planning if the R61 header fit feels better.
 
-5. Settings information hierarchy polish.
+6. Settings information hierarchy polish.
 
 Keep Settings preset-first and user-facing. Avoid turning it into a technical provider form.
 

@@ -686,14 +686,7 @@ private struct HistoryDetailView: View {
                         .lineLimit(1)
                 }
                 Spacer()
-                Button(action: onBack) {
-                    Label("Back to Current", systemImage: "arrow.uturn.backward")
-                }
-                .buttonStyle(.bordered)
-                Button(action: onFavorite) {
-                    Label(item.isFavorite ? "Favorited" : "Favorite", systemImage: item.isFavorite ? "star.fill" : "star")
-                }
-                .buttonStyle(.bordered)
+                headerActions
             }
 
             ExplanationSection(title: "Selected", text: item.selectedText)
@@ -711,6 +704,36 @@ private struct HistoryDetailView: View {
             RoundedRectangle(cornerRadius: 8)
                 .stroke(.quaternary)
         }
+    }
+
+    @ViewBuilder
+    private var headerActions: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                backButton
+                favoriteButton
+            }
+
+            VStack(alignment: .trailing, spacing: 8) {
+                backButton
+                favoriteButton
+            }
+        }
+    }
+
+    private var backButton: some View {
+        Button(action: onBack) {
+            Label("Back to Current", systemImage: "arrow.uturn.backward")
+        }
+        .buttonStyle(.bordered)
+        .help("Return to the current explanation.")
+    }
+
+    private var favoriteButton: some View {
+        Button(action: onFavorite) {
+            Label(item.isFavorite ? "Favorited" : "Favorite", systemImage: item.isFavorite ? "star.fill" : "star")
+        }
+        .buttonStyle(.bordered)
     }
 }
 
