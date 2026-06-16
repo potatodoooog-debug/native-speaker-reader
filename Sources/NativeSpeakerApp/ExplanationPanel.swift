@@ -713,16 +713,22 @@ private struct HistoryDetailView: View {
     private var backButton: some View {
         Button(action: onBack) {
             Label("Back to Current", systemImage: "arrow.uturn.backward")
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
         }
         .buttonStyle(.bordered)
+        .fixedSize(horizontal: true, vertical: false)
         .help("Return to the current explanation.")
     }
 
     private var favoriteButton: some View {
         Button(action: onFavorite) {
             Label(item.isFavorite ? "Favorited" : "Favorite", systemImage: item.isFavorite ? "star.fill" : "star")
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
         }
         .buttonStyle(.bordered)
+        .fixedSize(horizontal: true, vertical: false)
     }
 }
 

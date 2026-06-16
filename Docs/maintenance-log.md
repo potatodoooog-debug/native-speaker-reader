@@ -6,6 +6,37 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R66 - History Detail Button Truncation Hotfix
+
+Date: 2026-06-16
+
+Tag: `r66-history-detail-button-truncation-hotfix`
+
+Purpose: fix the remaining `Back to Current` truncation shown in Reading Focus after R65.
+
+Implemented:
+
+- Kept the R65 deterministic History Detail header layout.
+- Made the `Back to Current` and Favorite/Favorited button labels single-line and horizontally fixed-size.
+- Applied fixed horizontal sizing to the bordered buttons themselves so the layout measures full button labels instead of a compressed `Back to...` variant.
+- Updated the manual smoke check to require full `Back to Current` text, not an ellipsis.
+
+User value:
+
+- Readers in Reading Focus can still clearly see how to return from History Detail to the current explanation.
+- The History Detail action group remains quiet and compact, but no longer hides the key action.
+
+Verification:
+
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `Scripts/verify-round.sh --no-ai-validation`
+- `NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh`
+
+Reusable lesson:
+
+- The R65 direction was right, but SwiftUI bordered buttons can still advertise or accept a compressed text width. Protect critical action labels at the label/button level before using layout measurement.
+
 ## R65 - History Detail Header Fit Pass
 
 Date: 2026-06-16

@@ -127,7 +127,7 @@ Expected purpose: verify History stays manageable as saved explanations grow.
 9. Confirm the left favorite row shows `Viewing in Explain`.
 10. If the favorite belongs to another document, confirm the Library selection switches to that source document.
 11. If the source document was deleted, confirm the saved explanation still opens and shows a missing-source hint.
-12. Narrow the Explain column and confirm `Back to Current` stays readable. The header actions should stay grouped on one row when there is enough room, then stack vertically before the return button truncates.
+12. Narrow the Explain column and confirm `Back to Current` stays fully readable, never `Back to...`. The header actions should stay grouped on one row when full labels fit, then stack vertically before the return button truncates.
 13. Click `Back to Current` and confirm the current explanation returns.
 14. Click the trash button on a row.
 15. Confirm the delete dialog names the selected history text.

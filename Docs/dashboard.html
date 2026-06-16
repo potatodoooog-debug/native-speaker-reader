@@ -920,7 +920,7 @@
       <strong>MurMur Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R65 History Detail Header Fit Pass</div>
+    <div class="status">当前轮次：R66 History Detail Button Truncation Hotfix</div>
   </header>
 
   <main>
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R65 History Detail Header Fit Pass</span>
-          <h1 id="pageTitle">History Detail 的返回按钮稳住了</h1>
-          <p class="lead">R65 用确定性的按钮测量布局替换不可靠的 ViewThatFits，让 Back to Current 在窄 Explain 栏里先换行成组，而不是被截断。</p>
+          <span class="eyebrow">R66 History Detail Button Truncation Hotfix</span>
+          <h1 id="pageTitle">Back to Current 不再省略</h1>
+          <p class="lead">R66 把修复点前移到按钮自身：返回和收藏 label 不再横向压缩，Reading Focus 下也不会显示成 Back to...</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && Scripts/verify-round.sh --no-ai-validation</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>History Detail metadata 和动作区上下分层。</span></li>
-            <li><strong>2</strong><span>按钮组按 intrinsic size 判断同行或堆叠。</span></li>
-            <li><strong>3</strong><span>不再用 ViewThatFits 包 bordered buttons。</span></li>
+            <li><strong>1</strong><span>按钮 label 单行且拒绝横向压缩。</span></li>
+            <li><strong>2</strong><span>布局继续按完整按钮宽度判断同行或堆叠。</span></li>
+            <li><strong>3</strong><span>手测标准明确禁止 Back to... 省略。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R65 只收敛 History Detail header：保持 Claude 已做的确定性布局方向，再补上按钮实际尺寸判断。</p>
+          <p>R66 修复截图中仍出现的按钮省略：不是 History 状态流错乱，而是 SwiftUI bordered button 压缩文字导致测量拿到假宽度。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>返回动作可读</h3>
-          <p>`Back to Current` 不再因为窄右栏或 SwiftUI 误判而被压缩截断。</p>
+          <h3>返回动作完整</h3>
+          <p>`Back to Current` 必须完整显示；如果空间不够，动作组应堆叠，而不是省略文字。</p>
         </article>
         <article class="panel">
-          <h3>动作成组</h3>
-          <p>返回和收藏按钮仍在标题信息下方左对齐成组，层级安静、不抢主内容。</p>
+          <h3>按钮先保真</h3>
+          <p>返回和收藏 label 拒绝横向压缩，让布局按真实按钮宽度做决定。</p>
         </article>
         <article class="panel">
-          <h3>行为不扩散</h3>
-          <p>只改 History Detail header 局部，不迁移数据、不改变 History 或 Favorite 状态流。</p>
+          <h3>局部热修</h3>
+          <p>只改 History Detail header 按钮尺寸行为，不迁移数据、不改变 History 或 Favorite 状态流。</p>
         </article>
       </div>
     </section>
@@ -1062,13 +1062,13 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>R65 已收敛 header fit；下一步建议补一次真实 App 手测，顺带复查 Favorites 导航状态。</p>
+          <p>R66 已修复按钮省略；下一步建议用真实 App 复查 Reading Focus 和 Favorites 导航状态。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
           <h3>App 手测</h3>
-          <p>创建或复用 favorite，打开 History Detail，正常宽度和窄 Explain 栏下都确认按钮不截断。</p>
+          <p>创建或复用 favorite，打开 History Detail，确认 Reading Focus 下显示完整 Back to Current。</p>
         </article>
         <article class="panel">
           <h3>Favorites 导航</h3>
@@ -1120,6 +1120,7 @@
           <p><strong>Text Source Anchor Jump</strong>：R63 让新 Text History / Favorites 保存 range，打开时回到原文并短暂高亮；旧记录和 PDF/OCR 继续安全回落。</p>
           <p><strong>PDF Source Anchor Page Jump</strong>：R64 让新 PDF History / Favorites 保存页码并返回源 PDF 页面；页内几何高亮仍暂缓。</p>
           <p><strong>History Detail Header Fit Pass</strong>：R65 用 deterministic SwiftUI Layout 替换 ViewThatFits 包按钮的方案，让返回和收藏按钮在窄 Explain 栏稳定堆叠。</p>
+          <p><strong>History Detail Button Truncation Hotfix</strong>：R66 修复 bordered button 仍把 `Back to Current` 压成 `Back to...` 的问题，关键 action label 不再横向压缩。</p>
           <p><strong>PDF Selection Context Alignment</strong>：R51 先用原始 PDFKit 选区定位上下文，再清理选区和上下文，避免 Explain 使用错误段落。</p>
           <p><strong>NativeSpeakerPDFRegression</strong>：R53 新增的可选本地真实 PDF 探针，检查 artifact 计数、上下文对齐、负例和 size guard，不打印 PDF 正文。</p>
           <p><strong>Selection Size Guard</strong>：R48 新增的选区大小保护。误触全选或超大选择会被拦截，不进入 Explain prompt、Selection 卡片或 History。</p>
@@ -1960,18 +1961,29 @@
       {
         id: "R65",
         title: "History Detail Header Fit Pass",
-        date: "当前轮次",
+        date: "2026-06-16",
         status: "已落地",
         modules: ["Explain", "History", "UI", "Docs", "Verification"],
         purpose: "用确定性布局完成 History Detail header fit，避免 Back to Current 在窄 Explain 栏截断。",
         features: ["deterministic header action layout", "intrinsic button measurement", "side-by-side when space allows", "vertical stack when narrow", "no ViewThatFits wrapper"],
         files: ["ExplanationPanel.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
         checks: ["swift build", "CoreChecks", "verify-round --no-ai-validation", "manual click-through pending"]
+      },
+      {
+        id: "R66",
+        title: "History Detail Button Truncation Hotfix",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["Explain", "History", "UI", "Docs", "Verification"],
+        purpose: "修复 Reading Focus 下 Back to Current 仍显示为 Back to... 的按钮省略问题。",
+        features: ["non-compressing action labels", "fixed-size bordered buttons", "preserve deterministic layout", "manual smoke requires full label"],
+        files: ["ExplanationPanel.swift", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
+        checks: ["swift build", "CoreChecks", "verify-round --no-ai-validation", "package app"]
       }
     ];
 
     const state = {
-      selectedRound: "R65",
+      selectedRound: "R66",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -2160,7 +2172,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R65" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R66" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>
