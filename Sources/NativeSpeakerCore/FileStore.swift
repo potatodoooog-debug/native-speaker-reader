@@ -36,6 +36,15 @@ public struct FileStore: Sendable {
         try importsDirectory().appending(path: safeFileName(fileName))
     }
 
+    public func importedFileSize(named fileName: String) -> Int? {
+        guard let url = try? importedFileURL(named: fileName),
+              let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
+              let size = attrs[.size] as? Int else {
+            return nil
+        }
+        return size
+    }
+
     public func removeImportedFile(named fileName: String) throws {
         let url = try importedFileURL(named: fileName)
         guard FileManager.default.fileExists(atPath: url.path) else {

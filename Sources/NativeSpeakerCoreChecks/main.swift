@@ -49,6 +49,7 @@ struct NativeSpeakerCoreChecks {
         try await chatCompletionsClientParsesStructuredJSON()
         try await previewClientReturnsStructuredExplanation()
         try fileStoreCopiesIntoImportsDirectory()
+        try findExistingImportDetectsDuplicatePDF()
         try textDocumentPersistsAcrossRepositoryInstances()
         try lookupRecordingReturnsNewestHistoryItem()
         try legacyHistoryWithoutSourceAnchorDecodes()
@@ -1079,6 +1080,35 @@ struct NativeSpeakerCoreChecks {
 
         try check(FileManager.default.fileExists(atPath: copied.path), "Copied file does not exist.")
         try check(copied.lastPathComponent.hasSuffix(".txt"), "Copied file extension was not preserved.")
+    }
+
+    @MainActor
+    private static func findExistingImportDetectsDuplicatePDF() throws {
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let store = FileStore(rootDirectory: root)
+        let repository = LocalReadingRepository(fileStore: store)
+
+        let sourceDir = root.appending(path: "source", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: sourceDir, withIntermediateDirectories: true)
+        let pdfSource = sourceDir.appending(path: "Revolutionary Road (Richard Yates) (z-library.sk).pdf")
+        let content = String(repeating: "x", count: 500)
+        try content.write(to: pdfSource, atomically: true, encoding: .utf8)
+
+        _ = try repository.addImportedDocument(title: "Revolutionary Road", kind: .pdf, text: "Some text", originalURL: pdfSource)
+        try check(repository.documents.count == 1, "First import should create document.")
+
+        let fileSize = try FileManager.default.attributesOfItem(atPath: pdfSource.path)[.size] as! Int
+        let existing = repository.findExistingImport(originalFileName: pdfSource.lastPathComponent, fileSize: fileSize, kind: .pdf)
+        try check(existing != nil, "Should find existing document for duplicate PDF.")
+        try check(existing?.title == "Revolutionary Road", "Found document title should match.")
+
+        let noMatch = repository.findExistingImport(originalFileName: "Other Book.pdf", fileSize: fileSize, kind: .pdf)
+        try check(noMatch == nil, "Should not match different filename.")
+
+        let noMatchSize = repository.findExistingImport(originalFileName: pdfSource.lastPathComponent, fileSize: fileSize + 1, kind: .pdf)
+        try check(noMatchSize == nil, "Should not match different file size.")
     }
 
     @MainActor

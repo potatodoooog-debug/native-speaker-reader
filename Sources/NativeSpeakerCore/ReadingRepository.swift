@@ -9,6 +9,7 @@ public protocol ReadingRepository: AnyObject {
     func refresh() throws
     func addTextDocument(title: String, text: String) throws -> ReadingDocument
     func addImportedDocument(title: String, kind: DocumentKind, text: String, originalURL: URL?) throws -> ReadingDocument
+    func findExistingImport(originalFileName: String, fileSize: Int, kind: DocumentKind) -> ReadingDocument?
     func recordLookup(document: ReadingDocument?, request: LookupRequest, result: ExplanationResult) throws -> LookupHistoryItem
     func toggleFavorite(_ item: LookupHistoryItem) throws
     func deleteHistoryItem(_ item: LookupHistoryItem) throws
@@ -88,6 +89,17 @@ public final class LocalReadingRepository: ObservableObject, ReadingRepository {
         try saveToDisk()
     }
 
+    public func findExistingImport(originalFileName: String, fileSize: Int, kind: DocumentKind) -> ReadingDocument? {
+        let sourceSlug = slugForComparison(originalFileName)
+        return documents.first { doc in
+            guard doc.kind == kind, let storedName = doc.fileName else { return false }
+            guard let storedSize = fileStore.importedFileSize(named: storedName) else { return false }
+            guard storedSize == fileSize else { return false }
+            let storedSlug = storedNameWithoutUUID(storedName)
+            return storedSlug == sourceSlug
+        }
+    }
+
     public func deleteDocument(_ document: ReadingDocument) throws {
         guard documents.contains(where: { $0.id == document.id }) else {
             return
@@ -129,6 +141,25 @@ public final class LocalReadingRepository: ObservableObject, ReadingRepository {
     private struct Snapshot: Codable {
         var documents: [ReadingDocument]
         var history: [LookupHistoryItem]
+    }
+
+    private func slugForComparison(_ fileName: String) -> String {
+        let name = URL(fileURLWithPath: fileName).deletingPathExtension().lastPathComponent
+        let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-_"))
+        let slugged = name.unicodeScalars
+            .map { allowed.contains($0) ? Character($0) : Character("-") }
+            .reduce(into: "") { $0.append($1) }
+            .trimmingCharacters(in: CharacterSet(charactersIn: "-"))
+        return slugged.lowercased()
+    }
+
+    private func storedNameWithoutUUID(_ storedFileName: String) -> String {
+        let name = URL(fileURLWithPath: storedFileName).deletingPathExtension().lastPathComponent
+        guard name.count > 9, name[name.index(name.endIndex, offsetBy: -9)] == "-" else {
+            return slugForComparison(storedFileName)
+        }
+        let withoutSuffix = String(name.dropLast(9))
+        return withoutSuffix.lowercased()
     }
 
     private func moveCorruptDatabaseAside() {

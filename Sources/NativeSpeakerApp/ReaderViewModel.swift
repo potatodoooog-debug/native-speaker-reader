@@ -200,6 +200,14 @@ final class ReaderViewModel: ObservableObject {
         readingStateStore.savePDFPageIndex(pageIndex, for: document.id)
     }
 
+    func textScrollFraction(for document: ReadingDocument) -> Double {
+        readingStateStore.loadTextScrollFraction(for: document.id) ?? 0
+    }
+
+    func updateTextScrollFraction(_ fraction: Double, for document: ReadingDocument) {
+        readingStateStore.saveTextScrollFraction(fraction, for: document.id)
+    }
+
     func updateSelection(text: String, context: String, sourceAnchor: SourceAnchor? = nil) {
         let guardResult = SelectionSizeGuard().result(for: text)
         if guardResult.isTooLarge {
@@ -350,6 +358,19 @@ final class ReaderViewModel: ObservableObject {
 
         do {
             let kind = kind(for: url)
+
+            if let fileSize = try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int,
+               let existing = repository.findExistingImport(
+                   originalFileName: url.lastPathComponent,
+                   fileSize: fileSize,
+                   kind: kind
+               ) {
+                selectedDocument = existing
+                clearSelection()
+                showStatus("Already imported — switched to existing document.", systemImage: "doc.badge.ellipsis")
+                return
+            }
+
             let text: String
             let textCleaningResult: ScreenshotTextCleaningResult?
             let pdfExtractionResult: PDFTextExtractionResult?

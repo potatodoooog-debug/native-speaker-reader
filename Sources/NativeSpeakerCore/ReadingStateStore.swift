@@ -51,6 +51,33 @@ public struct ReadingStateStore {
         defaults.set(data, forKey: Self.pdfPageIndexesKey)
     }
 
+    public func loadTextScrollFraction(for documentID: UUID) -> Double? {
+        textScrollFractions()[documentID.uuidString]
+    }
+
+    public func saveTextScrollFraction(_ fraction: Double, for documentID: UUID) {
+        let clamped = max(0, min(1, fraction))
+        var fractions = textScrollFractions()
+        fractions[documentID.uuidString] = clamped
+        saveTextScrollFractions(fractions)
+    }
+
+    private func textScrollFractions() -> [String: Double] {
+        guard let data = defaults.data(forKey: Self.textScrollFractionsKey),
+              let fractions = try? JSONDecoder().decode([String: Double].self, from: data) else {
+            return [:]
+        }
+        return fractions
+    }
+
+    private func saveTextScrollFractions(_ fractions: [String: Double]) {
+        guard let data = try? JSONEncoder().encode(fractions) else {
+            return
+        }
+        defaults.set(data, forKey: Self.textScrollFractionsKey)
+    }
+
     private static let lastSelectedDocumentIDKey = "NativeSpeakerReader.lastSelectedDocumentID"
     private static let pdfPageIndexesKey = "NativeSpeakerReader.pdfPageIndexesByDocumentID"
+    private static let textScrollFractionsKey = "NativeSpeakerReader.textScrollFractionsByDocumentID"
 }

@@ -5,7 +5,7 @@ struct LibrarySidebar: View {
     @ObservedObject var viewModel: ReaderViewModel
 
     var body: some View {
-        List(selection: $viewModel.selectedDocument) {
+        List {
             Section("Library") {
                 if viewModel.repository.documents.isEmpty {
                     EmptySidebarRow(
@@ -15,8 +15,14 @@ struct LibrarySidebar: View {
                     )
                 } else {
                     ForEach(viewModel.repository.documents) { document in
-                        DocumentRow(document: document)
-                            .tag(document as ReadingDocument?)
+                        DocumentRow(
+                            document: document,
+                            isSelected: viewModel.selectedDocument?.id == document.id
+                        )
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            viewModel.selectedDocument = document
+                        }
                     }
                     .onDelete { offsets in
                         for index in offsets {
@@ -54,6 +60,7 @@ struct LibrarySidebar: View {
                 }
             }
         }
+        .listStyle(.sidebar)
     }
 }
 
@@ -129,15 +136,17 @@ private struct FavoriteSidebarRow: View {
 
 private struct DocumentRow: View {
     let document: ReadingDocument
+    var isSelected: Bool = false
 
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: iconName)
                 .frame(width: 20)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(isSelected ? .primary : .secondary)
             VStack(alignment: .leading, spacing: 2) {
                 Text(document.title)
                     .lineLimit(1)
+                    .fontWeight(isSelected ? .semibold : .regular)
                 Text("\(document.kind.displayName) · \(document.textMetrics.wordCount) words")
                     .font(.caption)
                     .foregroundStyle(.secondary)

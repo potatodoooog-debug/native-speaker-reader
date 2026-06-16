@@ -36,10 +36,13 @@ struct PDFKitReadingView: NSViewRepresentable {
     }
 
     func updateNSView(_ pdfView: PDFView, context: Context) {
+        context.coordinator.onPageChange = onPageChange
+        context.coordinator.onSelectionChange = onSelectionChange
+        context.coordinator.onOversizedSelection = onOversizedSelection
         if pdfView.document?.documentURL != url {
             pdfView.document = PDFDocument(url: url)
             context.coordinator.observe(pdfView)
-            context.coordinator.goToInitialPage(in: pdfView)
+            context.coordinator.goToPage(initialPageIndex, in: pdfView)
         }
         if let revealRequest {
             context.coordinator.revealPage(revealRequest, in: pdfView)
@@ -76,10 +79,13 @@ struct PDFKitReadingView: UIViewRepresentable {
     }
 
     func updateUIView(_ pdfView: PDFView, context: Context) {
+        context.coordinator.onPageChange = onPageChange
+        context.coordinator.onSelectionChange = onSelectionChange
+        context.coordinator.onOversizedSelection = onOversizedSelection
         if pdfView.document?.documentURL != url {
             pdfView.document = PDFDocument(url: url)
             context.coordinator.observe(pdfView)
-            context.coordinator.goToInitialPage(in: pdfView)
+            context.coordinator.goToPage(initialPageIndex, in: pdfView)
         }
         if let revealRequest {
             context.coordinator.revealPage(revealRequest, in: pdfView)
@@ -91,10 +97,10 @@ struct PDFKitReadingView: UIViewRepresentable {
 extension PDFKitReadingView {
     @MainActor
     final class Coordinator: NSObject {
-        private let initialPageIndex: Int
-        private let onPageChange: (Int) -> Void
-        private let onSelectionChange: (String) -> Void
-        private let onOversizedSelection: (SelectionSizeGuardResult) -> Void
+        private var initialPageIndex: Int
+        var onPageChange: (Int) -> Void
+        var onSelectionChange: (String) -> Void
+        var onOversizedSelection: (SelectionSizeGuardResult) -> Void
         private weak var observedView: PDFView?
         private var lastRevealedRequestID: UUID?
         #if os(macOS)
@@ -157,8 +163,13 @@ extension PDFKitReadingView {
 
         @MainActor
         func goToInitialPage(in pdfView: PDFView) {
-            guard initialPageIndex > 0,
-                  let page = pdfView.document?.page(at: initialPageIndex) else {
+            goToPage(initialPageIndex, in: pdfView)
+        }
+
+        @MainActor
+        func goToPage(_ pageIndex: Int, in pdfView: PDFView) {
+            guard pageIndex > 0,
+                  let page = pdfView.document?.page(at: pageIndex) else {
                 return
             }
             pdfView.go(to: page)

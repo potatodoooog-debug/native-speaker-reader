@@ -61,7 +61,8 @@ struct ReaderPane: View {
         } else {
             SelectableReadingTextView(
                 text: document.textContent,
-                revealRequest: viewModel.pendingTextReveal
+                revealRequest: viewModel.pendingTextReveal,
+                initialScrollFraction: viewModel.textScrollFraction(for: document)
             ) { selectedText, context, range in
                 viewModel.updateSelection(
                     text: selectedText,
@@ -70,6 +71,8 @@ struct ReaderPane: View {
                 )
             } onOversizedSelection: { guardResult in
                 viewModel.rejectOversizedSelection(guardResult)
+            } onScrollChange: { fraction in
+                viewModel.updateTextScrollFraction(fraction, for: document)
             }
         }
     }

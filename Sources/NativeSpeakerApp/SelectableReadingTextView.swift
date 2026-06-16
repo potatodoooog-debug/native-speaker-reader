@@ -7,23 +7,29 @@ import AppKit
 struct SelectableReadingTextView: NSViewRepresentable {
     let text: String
     let revealRequest: TextRevealRequest?
+    let initialScrollFraction: Double
     let onSelectionChange: (String, String, TextSourceRange) -> Void
     let onOversizedSelection: (SelectionSizeGuardResult) -> Void
+    let onScrollChange: (Double) -> Void
 
     init(
         text: String,
         revealRequest: TextRevealRequest? = nil,
+        initialScrollFraction: Double = 0,
         onSelectionChange: @escaping (String, String, TextSourceRange) -> Void,
-        onOversizedSelection: @escaping (SelectionSizeGuardResult) -> Void = { _ in }
+        onOversizedSelection: @escaping (SelectionSizeGuardResult) -> Void = { _ in },
+        onScrollChange: @escaping (Double) -> Void = { _ in }
     ) {
         self.text = text
         self.revealRequest = revealRequest
+        self.initialScrollFraction = initialScrollFraction
         self.onSelectionChange = onSelectionChange
         self.onOversizedSelection = onOversizedSelection
+        self.onScrollChange = onScrollChange
     }
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(onSelectionChange: onSelectionChange, onOversizedSelection: onOversizedSelection)
+        Coordinator(onSelectionChange: onSelectionChange, onOversizedSelection: onOversizedSelection, onScrollChange: onScrollChange)
     }
 
     func makeNSView(context: Context) -> NSScrollView {
@@ -43,6 +49,12 @@ struct SelectableReadingTextView: NSViewRepresentable {
         textView.textContainer?.widthTracksTextView = true
         textView.string = text
         textView.applyReaderStyle()
+        context.coordinator.observeScroll(in: scrollView)
+        if initialScrollFraction > 0 {
+            DispatchQueue.main.async {
+                context.coordinator.restoreScroll(fraction: initialScrollFraction, in: scrollView)
+            }
+        }
         return scrollView
     }
 
@@ -62,16 +74,57 @@ struct SelectableReadingTextView: NSViewRepresentable {
     final class Coordinator: NSObject, NSTextViewDelegate {
         let onSelectionChange: (String, String, TextSourceRange) -> Void
         let onOversizedSelection: (SelectionSizeGuardResult) -> Void
+        let onScrollChange: (Double) -> Void
         private var lastRevealRequestID: UUID?
         private var highlightedRange: NSRange?
         private var highlightGeneration = UUID()
+        private weak var observedClipView: NSClipView?
 
         init(
             onSelectionChange: @escaping (String, String, TextSourceRange) -> Void,
-            onOversizedSelection: @escaping (SelectionSizeGuardResult) -> Void
+            onOversizedSelection: @escaping (SelectionSizeGuardResult) -> Void,
+            onScrollChange: @escaping (Double) -> Void
         ) {
             self.onSelectionChange = onSelectionChange
             self.onOversizedSelection = onOversizedSelection
+            self.onScrollChange = onScrollChange
+        }
+
+        deinit {
+            NotificationCenter.default.removeObserver(self)
+        }
+
+        func observeScroll(in scrollView: NSScrollView) {
+            guard observedClipView == nil else { return }
+            let clipView = scrollView.contentView
+            clipView.postsBoundsChangedNotifications = true
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(scrollViewDidScroll(_:)),
+                name: NSView.boundsDidChangeNotification,
+                object: clipView
+            )
+            observedClipView = clipView
+        }
+
+        @objc private func scrollViewDidScroll(_ notification: Notification) {
+            guard let clipView = notification.object as? NSClipView,
+                  let scrollView = clipView.superview as? NSScrollView,
+                  let documentView = scrollView.documentView else { return }
+            let contentHeight = documentView.frame.height - scrollView.contentSize.height
+            guard contentHeight > 0 else { return }
+            let fraction = clipView.bounds.origin.y / contentHeight
+            onScrollChange(max(0, min(1, fraction)))
+        }
+
+        @MainActor
+        func restoreScroll(fraction: Double, in scrollView: NSScrollView) {
+            guard let documentView = scrollView.documentView else { return }
+            let contentHeight = documentView.frame.height - scrollView.contentSize.height
+            guard contentHeight > 0 else { return }
+            let yOffset = fraction * contentHeight
+            scrollView.contentView.scroll(to: NSPoint(x: 0, y: yOffset))
+            scrollView.reflectScrolledClipView(scrollView.contentView)
         }
 
         func textViewDidChangeSelection(_ notification: Notification) {
