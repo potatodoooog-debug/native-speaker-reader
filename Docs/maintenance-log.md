@@ -6,6 +6,39 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R71 - PDF Manual Gate Page Hints
+
+Date: 2026-06-16
+
+Tag: `r71-pdf-manual-gate-page-hints`
+
+Purpose: reduce friction for the remaining real desktop PDF mouse-selection gate without pretending local automation can replace PDFKit gesture testing.
+
+Implemented:
+
+- Added privacy-preserving page hints to `NativeSpeakerPDFRegression` for the first quoted `T said`, quoted `IT mean`, and multi-line longshoreman matches.
+- Kept the probe output limited to filename, counts, page numbers, and pass/fail status; it still does not print PDF text.
+- Confirmed coordinate-level synthetic dragging was not reliable enough to count as a real PDFKit mouse-selection check.
+- Updated project memory so the next manual pass starts from the probe's page hints.
+
+User value:
+
+- The real App check is faster because the known artifact passages can be found by page number instead of by hunting through a long PDF.
+- The privacy boundary stays intact: no book text is added to logs, docs, or repository fixtures.
+- The remaining manual requirement is honest and specific: mouse selection, visible `PDF Selection Ready`, Explain/Favorite/History, saved-page return, and `Command + A` behavior.
+
+Verification:
+
+- `swift run NativeSpeakerPDFRegression`
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `Scripts/verify-round.sh --no-ai-validation`
+- `NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh`
+
+Reusable lesson:
+
+- For macOS PDFKit gesture behavior, do not count coordinate-level synthetic dragging as proof unless the selected state visibly changes. Improve the manual gate with exact locator hints instead of introducing brittle UI automation.
+
 ## R70 - Real PDF Regression Spot Check
 
 Date: 2026-06-16

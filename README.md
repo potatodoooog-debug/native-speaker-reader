@@ -282,6 +282,8 @@ swift run NativeSpeakerPDFRegression
 
 The probe reads `~/Library/Application Support/NativeSpeakerReader/Imports` by default, or accepts a PDF path argument. It intentionally stays outside `Scripts/verify-round.sh` because the fixture is local user data rather than a repository fixture.
 
+When the probe passes, it also prints page hints for the first quoted `T said`, quoted `IT mean`, and multi-line longshoreman matches. These are page numbers only, not PDF text, and are meant to make the real desktop mouse-selection gate faster.
+
 ## Project Dashboard
 
 Open `Docs/dashboard.html` in a browser to review the current app screenshot, launch commands, latest round, verification evidence, layout guidance, and searchable development history.

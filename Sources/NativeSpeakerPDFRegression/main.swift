@@ -78,6 +78,7 @@ struct NativeSpeakerPDFRegression {
         print("quoted IT mean artifacts: \(quotedITMean.count)")
         print("multiline longshoreman artifacts: \(multilineLongshoreman.count)")
         print("ordinary leading a negative cases: \(ordinaryLeadingA.count)")
+        print("Manual page hints: quoted T said page \(quotedTSaid[0].displayPage), quoted IT mean page \(quotedITMean[0].displayPage), longshoreman page \(multilineLongshoreman[0].displayPage)")
         print("Manual gate: verify mouse selection and Command+A behavior in the app.")
     }
 
@@ -142,6 +143,10 @@ private struct PageText {
 private struct PDFMatch {
     var pageIndex: Int
     var snippet: String
+
+    var displayPage: Int {
+        pageIndex + 1
+    }
 }
 
 private struct PDFRegressionFailure: Error, CustomStringConvertible {
