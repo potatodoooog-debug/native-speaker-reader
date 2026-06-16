@@ -53,6 +53,7 @@ struct NativeSpeakerCoreChecks {
         try textDocumentPersistsAcrossRepositoryInstances()
         try lookupRecordingReturnsNewestHistoryItem()
         try legacyHistoryWithoutSourceAnchorDecodes()
+        try favoriteTogglePersists()
         try deletingHistoryItemPersists()
         try deletingImportedDocumentRemovesStoredFile()
         try corruptDatabaseIsMovedAside()
@@ -1214,6 +1215,46 @@ struct NativeSpeakerCoreChecks {
 
         try check(repository.history.count == 1, "Legacy history item was not decoded.")
         try check(repository.history.first?.sourceAnchor == nil, "Legacy history without sourceAnchor should decode as nil.")
+    }
+
+    @MainActor
+    private static func favoriteTogglePersists() throws {
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let store = FileStore(rootDirectory: root)
+        let repository = LocalReadingRepository(fileStore: store)
+        let document = try repository.addTextDocument(title: "Sample", text: "No worries.")
+        let request = LookupRequest(
+            selectedText: "No worries.",
+            surroundingContext: "A: Sorry I am late. B: No worries.",
+            documentKind: .text
+        )
+        let result = ExplanationResult(
+            chineseExplanation: "表示不用担心。",
+            grammarAnalysis: "固定口语表达。",
+            usageScenarios: ["回应道歉"],
+            keyPhrases: ["No worries"],
+            naturalExpressionNotes: "自然、轻松。"
+        )
+
+        let item = try repository.recordLookup(document: document, request: request, result: result)
+        try check(item.isFavorite == false, "New lookup should not start as favorite.")
+
+        try repository.toggleFavorite(item)
+        try check(item.isFavorite, "Favorite toggle did not update the in-memory item.")
+
+        let reloadedFavoriteRepository = LocalReadingRepository(fileStore: store)
+        guard let reloadedFavorite = reloadedFavoriteRepository.history.first else {
+            throw CheckFailure("Favorite history item did not reload.")
+        }
+        try check(reloadedFavorite.isFavorite, "Favorite state did not persist after reload.")
+
+        try reloadedFavoriteRepository.toggleFavorite(reloadedFavorite)
+        try check(!reloadedFavorite.isFavorite, "Favorite removal did not update the in-memory item.")
+
+        let reloadedPlainRepository = LocalReadingRepository(fileStore: store)
+        try check(reloadedPlainRepository.history.first?.isFavorite == false, "Favorite removal did not persist after reload.")
     }
 
     @MainActor

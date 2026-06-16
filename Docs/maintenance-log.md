@@ -6,6 +6,38 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R69 - Favorites Navigation Pass
+
+Date: 2026-06-16
+
+Tag: `r69-favorites-navigation-pass`
+
+Purpose: tighten the Favorites review path after the History Detail visual polish, focusing on the data foundation for sidebar Favorites and the real app handoff checklist.
+
+Implemented:
+
+- Re-reviewed the existing Favorites sidebar path: favorite rows open `History Detail`, set the selected favorite state, prefer the Favorites filter, and switch to the source document when available.
+- Added a CoreChecks regression that favorite toggles update the in-memory history item and persist across repository reloads.
+- Documented Favorites as left-sidebar review shortcuts in README.
+- Updated handoff docs and the manual smoke checklist for the next real app Favorites navigation pass.
+
+User value:
+
+- The left sidebar Favorites section is protected by a local regression for persisted favorite state.
+- The review loop is clearer: star a saved explanation, open it from Favorites, review it in History Detail, then return to current work.
+- Future manual app checks have a focused Favorites navigation script instead of mixing this with broader layout polish.
+
+Verification:
+
+- `swift run NativeSpeakerCoreChecks`
+- `swift build`
+- `Scripts/verify-round.sh --no-ai-validation`
+- `NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh`
+
+Reusable lesson:
+
+- For UI paths that are mostly already implemented, lock the smallest durable contract first. Favorites navigation depends on persisted favorite state, so a repository-level regression is useful even before adding heavier UI testing.
+
 ## R68 - History Detail Reading Typography Pass
 
 Date: 2026-06-16

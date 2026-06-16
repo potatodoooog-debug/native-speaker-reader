@@ -100,6 +100,8 @@ This is intentionally page-level memory for now. It does not restore the exact s
 
 New text selections save an optional source anchor with the History item. When that saved explanation is reopened from History or the sidebar Favorites, MurMur Reader switches to the source document, scrolls to the original text range, and briefly highlights the passage in the Reader.
 
+Favorites in the left sidebar are review shortcuts. Star a saved explanation, then click it from Favorites to open the same `History Detail` review surface in the Explain panel. The favorite row shows when it is currently being viewed, and favorite state is persisted with local History.
+
 Anchors are validated against the current document text before jumping. If an old History item has no anchor, the source document is missing, or the saved range no longer matches the selected text, the app keeps the saved explanation open and falls back to the existing source summary behavior.
 
 New PDF selections save a page-level source anchor. When a newly saved PDF History item or Favorite is reopened, MurMur Reader switches to the source PDF and returns to the saved page. Exact page-internal PDF geometry and screenshot/OCR coordinate anchors are still deferred; imported images are currently reviewed as cleaned OCR text.

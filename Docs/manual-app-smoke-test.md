@@ -122,28 +122,29 @@ Expected purpose: verify History stays manageable as saved explanations grow.
 3. Confirm the selected row shows a `Viewing` marker and a stronger selected state.
 4. Click `Back to Current` and confirm the current explanation returns.
 5. Favorite a row and confirm its row metadata shows `Favorite`.
-6. In the left sidebar, click the same favorite and confirm the right panel opens its `History Detail`.
-7. For a newly saved Text history item, confirm the Reader scrolls back to the original passage and briefly highlights it.
-8. Confirm the highlight does not replace the current Explain selection card or imply a stale selection is active.
-9. Confirm the left favorite row shows `Viewing in Explain`.
-10. If the favorite belongs to another document, confirm the Library selection switches to that source document.
-11. If the source document was deleted, confirm the saved explanation still opens and shows a missing-source hint.
-12. Narrow the Explain column and confirm `Back to Current` stays fully readable, never `Back to...`. The header actions should stay grouped on one row when full labels fit, then stack vertically before the return button truncates.
-13. Switch to `Explain Focus` while `History Detail` is open and confirm the review content stays in a readable-width column without an empty selection prompt or disabled explain button above it.
-14. Confirm `Selected` reads as a source quote, `场景与语气` scans as short points, and `可复用表达` reads as compact phrase lines.
-15. Click `Back to Current` and confirm the current explanation returns.
-16. Click the trash button on a row.
-17. Confirm the delete dialog names the selected history text.
-18. Click `Cancel` and confirm the row remains.
-19. Click the trash button again, confirm deletion, and verify the row disappears.
-20. If more than ten history items exist, confirm only one page is shown at a time.
-21. Use the left/right page buttons and the Page menu to jump between pages.
-22. Confirm the document scope switch is labeled `Only This Document`.
-23. Confirm the switch shows a count like `1 here · 2 total`.
-24. Turn it on and confirm History only shows saved explanations from the current document.
-25. Turn it off and confirm History returns to the broader list.
+6. Confirm the same item appears in the left sidebar Favorites section.
+7. In the left sidebar, click the same favorite and confirm the right panel opens its `History Detail`.
+8. Confirm the left favorite row shows `Viewing in Explain`.
+9. For a newly saved Text history item, confirm the Reader scrolls back to the original passage and briefly highlights it.
+10. Confirm the highlight does not replace the current Explain selection card or imply a stale selection is active.
+11. If the favorite belongs to another document, confirm the Library selection switches to that source document.
+12. If the source document was deleted, confirm the saved explanation still opens and shows a missing-source hint.
+13. Narrow the Explain column and confirm `Back to Current` stays fully readable, never `Back to...`. The header actions should stay grouped on one row when full labels fit, then stack vertically before the return button truncates.
+14. Switch to `Explain Focus` while `History Detail` is open and confirm the review content stays in a readable-width column without an empty selection prompt or disabled explain button above it.
+15. Confirm `Selected` reads as a source quote, `场景与语气` scans as short points, and `可复用表达` reads as compact phrase lines.
+16. Click `Back to Current` and confirm the current explanation returns.
+17. Click the trash button on a row.
+18. Confirm the delete dialog names the selected history text.
+19. Click `Cancel` and confirm the row remains.
+20. Click the trash button again, confirm deletion, and verify the row disappears.
+21. If more than ten history items exist, confirm only one page is shown at a time.
+22. Use the left/right page buttons and the Page menu to jump between pages.
+23. Confirm the document scope switch is labeled `Only This Document`.
+24. Confirm the switch shows a count like `1 here · 2 total`.
+25. Turn it on and confirm History only shows saved explanations from the current document.
+26. Turn it off and confirm History returns to the broader list.
 
-Pass criteria: users can see which history item is open, reopen favorites from the sidebar, return to the current explanation, jump back to newly anchored Text passages, keep the return action readable in narrow widths, review saved explanations without empty selection clutter, read saved explanation sections comfortably, mark useful items, delete unwanted history with confirmation, and navigate long history lists without crowding the Explain panel.
+Pass criteria: users can see which history item is open, persist favorite state, reopen favorites from the sidebar, see `Viewing in Explain`, return to the current explanation, jump back to newly anchored Text passages, keep the return action readable in narrow widths, review saved explanations without empty selection clutter, read saved explanation sections comfortably, mark useful items, delete unwanted history with confirmation, and navigate long history lists without crowding the Explain panel.
 
 ## OpenAI-Compatible Provider Check
 

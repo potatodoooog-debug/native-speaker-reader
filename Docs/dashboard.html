@@ -920,7 +920,7 @@
       <strong>MurMur Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R68 History Detail Reading Typography Pass</div>
+    <div class="status">当前轮次：R69 Favorites Navigation Pass</div>
   </header>
 
   <main>
@@ -929,7 +929,7 @@
       <div class="metric"><span>Demo</span><strong>可体验</strong></div>
       <div class="metric"><span>Build</span><strong>通过</strong></div>
       <div class="metric"><span>Checks</span><strong>通过</strong></div>
-      <div class="metric"><span>Review UI</span><strong>排版完成</strong></div>
+      <div class="metric"><span>Favorites</span><strong>检查完成</strong></div>
       <div class="metric"><span>GitHub</span><strong>已推送</strong></div>
     </section>
 
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R68 History Detail Reading Typography Pass</span>
-          <h1 id="pageTitle">保存解释更像复习笔记</h1>
-          <p class="lead">R68 继续打磨 History Detail：原文选区变成安静引用块，解释段落更舒展，可复用表达更容易扫读。</p>
+          <span class="eyebrow">R69 Favorites Navigation Pass</span>
+          <h1 id="pageTitle">收藏复习路径更稳</h1>
+          <p class="lead">R69 回到学习闭环：确认左侧 Favorites 是保存解释的复习入口，并用 CoreChecks 锁住 favorite 状态持久化。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && Scripts/verify-round.sh --no-ai-validation</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>Selected 使用引用样式，和解释正文区分清楚。</span></li>
-            <li><strong>2</strong><span>中文解释和语法段落增加行距与区块节奏。</span></li>
-            <li><strong>3</strong><span>场景和短语用轻量列表呈现，便于复习。</span></li>
+            <li><strong>1</strong><span>复查 Favorites -> History Detail -> source document 路径。</span></li>
+            <li><strong>2</strong><span>新增 favorite toggle 持久化 CoreChecks。</span></li>
+            <li><strong>3</strong><span>手测清单聚焦 Viewing in Explain 和跨文档切换。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R68 接着处理截图里剩下的内容密度问题：布局已经稳定，接下来让保存解释读起来更像复习笔记，而不是原始文本堆叠。</p>
+          <p>R69 不继续抠视觉细节，而是回到学习闭环：收藏保存解释，稍后从左侧 Favorites 重新打开，复习并回到原文。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>原文引用</h3>
-          <p>`Selected` 变成轻量 quote block，用户一眼知道这是原文摘录。</p>
+          <h3>收藏入口</h3>
+          <p>左侧 Favorites 是保存解释的复习快捷入口，不只是状态展示。</p>
         </article>
         <article class="panel">
-          <h3>段落呼吸</h3>
-          <p>解释正文使用更舒服的行距和区块间距，减少大段文字压迫感。</p>
+          <h3>持久化检查</h3>
+          <p>CoreChecks 覆盖 favorite toggle 跨 repository reload 仍保持正确。</p>
         </article>
         <article class="panel">
-          <h3>短语复习</h3>
-          <p>场景和可复用表达保留克制样式，但更容易扫读。</p>
+          <h3>真实手测</h3>
+          <p>下一步重点复查 Viewing in Explain、跨文档切换和返回当前解释。</p>
         </article>
       </div>
     </section>
@@ -1062,21 +1062,21 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>R68 已完成 History Detail 内容排版 polish；下一步建议用真实 App 确认 Explain Focus 下的复习阅读节奏。</p>
+          <p>R69 已锁住 Favorites 数据基础；下一步建议用真实 App 完整走一遍 Favorites 导航。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
           <h3>App 手测</h3>
-          <p>创建或复用 favorite，打开 History Detail，确认引用块、段落行距和短语列表都舒服。</p>
+          <p>创建或复用两个 saved explanations，favorite 后从左侧 Favorites 打开。</p>
         </article>
         <article class="panel">
-          <h3>返回动作</h3>
-          <p>确认 Back to Current 和 Favorited 仍成组、完整可读，排版改动没有影响操作。</p>
+          <h3>状态确认</h3>
+          <p>确认 favorite row 显示 Viewing in Explain，跨文档 favorite 会切换 Library 选中项。</p>
         </article>
         <article class="panel">
-          <h3>下一步 polish</h3>
-          <p>若复习阅读节奏满意，下一轮可回到 Favorites 导航或真实 PDF 回归检查。</p>
+          <h3>后续回归</h3>
+          <p>Favorites 路径确认后，下一轮建议做真实 PDF regression spot-check。</p>
         </article>
       </div>
     </section>
@@ -1123,6 +1123,7 @@
           <p><strong>History Detail Button Truncation Hotfix</strong>：R66 修复 bordered button 仍把 `Back to Current` 压成 `Back to...` 的问题，关键 action label 不再横向压缩。</p>
           <p><strong>Explain Focus / History Detail Hierarchy Pass</strong>：R67 让保存解释打开时进入复习态，隐藏空选择工作流，并把宽屏 Explain Focus 的内容限制到更适合阅读的宽度。</p>
           <p><strong>History Detail Reading Typography Pass</strong>：R68 让保存解释更像复习笔记：Selected 是引用块，解释正文行距更舒展，场景和短语更容易扫读。</p>
+          <p><strong>Favorites Navigation Pass</strong>：R69 复查左侧 Favorites 作为复习入口的状态流，并用 CoreChecks 锁住 favorite toggle 持久化。</p>
           <p><strong>GitHub Skills Candidate Rule</strong>：高星 SwiftUI/design skills 只作为候选；安装由当前轮次是否需要额外设计判断决定，不由星数单独决定。</p>
           <p><strong>PDF Selection Context Alignment</strong>：R51 先用原始 PDFKit 选区定位上下文，再清理选区和上下文，避免 Explain 使用错误段落。</p>
           <p><strong>NativeSpeakerPDFRegression</strong>：R53 新增的可选本地真实 PDF 探针，检查 artifact 计数、上下文对齐、负例和 size guard，不打印 PDF 正文。</p>
@@ -1997,18 +1998,29 @@
       {
         id: "R68",
         title: "History Detail Reading Typography Pass",
-        date: "当前轮次",
+        date: "2026-06-16",
         status: "已落地",
         modules: ["Explain", "History", "Focus", "UI", "Docs", "Verification"],
         purpose: "让保存解释读起来更像复习笔记，而不是原始文本堆叠。",
         features: ["Selected quote block", "more comfortable line spacing", "scenario bullet list", "phrase review lines", "preserve history behavior"],
         files: ["ExplanationPanel.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
         checks: ["swift build", "CoreChecks", "verify-round --no-ai-validation", "package app"]
+      },
+      {
+        id: "R69",
+        title: "Favorites Navigation Pass",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["Favorites", "History", "Sidebar", "Docs", "Verification"],
+        purpose: "确认左侧 Favorites 是稳定的保存解释复习入口。",
+        features: ["favorite persistence check", "sidebar review shortcut docs", "History Detail handoff checklist", "Viewing in Explain manual check"],
+        files: ["NativeSpeakerCoreChecks/main.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
+        checks: ["CoreChecks", "swift build", "verify-round --no-ai-validation", "package app"]
       }
     ];
 
     const state = {
-      selectedRound: "R68",
+      selectedRound: "R69",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -2197,7 +2209,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R68" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R69" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>
