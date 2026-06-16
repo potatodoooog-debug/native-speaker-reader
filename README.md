@@ -242,6 +242,8 @@ Use the app toolbar's `Focus` menu to switch between temporary workspace modes:
 
 Focus mode is not a saved layout preset. It is a temporary way to get a near full-screen reading or review surface. Choosing a `Layout` preset returns the app to `Standard` and rebuilds the split view so preset changes are applied visibly.
 
+When `History Detail` is open in Explain Focus, MurMur Reader treats it as a review surface: the empty selection prompt and disabled explain action are hidden, and the explanation content uses a constrained reading width instead of stretching across the whole window.
+
 Toolbar controls show an in-app hover hint. Hover over `Demo`, `Layout`, `Focus`, `Paste Text`, `Import`, or `Settings` to see the control name and purpose without relying on delayed macOS system tooltips.
 
 ## AI Validation

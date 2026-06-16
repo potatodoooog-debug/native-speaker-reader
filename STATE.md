@@ -4,10 +4,10 @@ Last updated: 2026-06-16
 
 ## Current Snapshot
 
-- Latest round: R66 History Detail Button Truncation Hotfix.
-- Latest tag target: `r66-history-detail-button-truncation-hotfix`.
-- Previous round: R65 History Detail Header Fit Pass.
-- Previous tag: `r65-history-detail-header-fit-pass`.
+- Latest round: R67 Explain Focus / History Detail Hierarchy Pass.
+- Latest tag target: `r67-explain-focus-history-detail-hierarchy-pass`.
+- Previous round: R66 History Detail Button Truncation Hotfix.
+- Previous tag: `r66-history-detail-button-truncation-hotfix`.
 - App display name: `MurMur Reader`.
 - Internal package/product, bundle id, Keychain service, UserDefaults keys, and Application Support directory still use `NativeSpeakerReader`.
 - Current double-click app path: `/Users/elriclee/Documents/native-speaker-reader/dist/MurMur Reader.app`.
@@ -76,6 +76,7 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 - Demo/sample content can use Preview explanations without an API key.
 - User-imported text, screenshots, and PDFs require a live provider before Explain.
 - In live-ready mode, the Explain panel uses the compact top pill for provider status and keeps the main panel focused on selection, action, explanation, and History.
+- When History Detail is open in Explain Focus, the panel now behaves like a review surface: the empty selection scaffolding is hidden and the explanation content stays inside a readable-width column instead of stretching across the full window.
 - History rows show clearer scan metadata: selected rows get a `Viewing` marker, favorited rows show `Favorite`, and `History Detail` returns with `Back to Current`.
 - Sidebar Favorites are clickable review entries. Clicking one opens the saved explanation in the right Explain panel, switches to the source document when available, and shows a missing-source hint when the original document is gone.
 - History Detail header actions use non-compressing labels inside a deterministic layout so `Back to Current` remains readable: actions stay side by side when full labels fit and stack in narrower Explain columns. Do not wrap these actions in `ViewThatFits`.
@@ -93,6 +94,7 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 - `AGENTS.md` is the repo entry rulebook for future agents; `LOOP.md` is the round workflow; `STATE.md` is the current handoff snapshot.
 - The Product Design Gate is part of the loop for UI, UX, and workflow changes. Design quality, visual hierarchy, state feedback, discoverability, consistency, and misoperation protection are first-class checks.
 - Dashboard screenshots are visual milestones, not required every round. Update them when a visible UI change is worth preserving.
+- GitHub skills are treated as optional external design helpers. Record strong candidates, but install them only when a round genuinely needs extra design judgment, unfamiliar platform guidance, or repeated manual review would slow progress.
 - Visual evidence is not enough when a bug depends on one character, quote mark, apostrophe style, or stray line. Convert the observed UI text into an exact string regression before calling the fix verified.
 - Harness commands are the loop's verification layer. Skills are optional expert tools for specific round types.
 
@@ -102,13 +104,23 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 - PDF source-anchor implementation: new PDF History/Favorite records save the selection page index. Clicking a PDF Favorite or History item jumps to the saved page. No page-internal text highlight (deferred). Verified with manual app pass.
 - History Detail header fit pass: replaced the unreliable `ViewThatFits` action group with a small deterministic SwiftUI layout that measures the two bordered buttons and stacks them before `Back to Current` can truncate.
 - History Detail truncation hotfix: screenshot evidence showed `Back to Current` still rendering as `Back to...` in Reading Focus because bordered buttons could report/compress to a shortened label width. The action labels now refuse horizontal compression before the layout decides whether to stay horizontal or stack.
+- Explain Focus hierarchy pass: the Explain panel now treats open `History Detail` as a review surface, hides the empty selection scaffolding, and constrains the content width so the review column reads more calmly in wide windows.
 - Library sidebar click selection: replaced broken `List(selection:)` with explicit `onTapGesture` per row. Root cause was SwiftUI's selection binding failing with class (reference type) models on macOS.
 - PDF import duplicate detection: imports with matching filename slug + file size switch to existing document instead of creating duplicates. Automated test added.
 - Reading position persistence: text documents save scroll fraction, PDF documents save page index. Both survive document switching reliably. Fixed Coordinator callback binding bug where `onPageChange` was permanently bound to the first loaded document.
 
 ## Next Candidate Tasks
 
-1. Favorites navigation pass in the app.
+1. Explain Focus / Balanced hierarchy pass in the app.
+
+Reopen the desktop app and verify the same History Detail / Reading Focus / Explain Focus flow in a wider window:
+
+- `History Detail` should read like a review surface, not a second empty explain workspace.
+- The empty selection card and disabled explain button should stay hidden while a saved history item is open.
+- The long explanation body should stay inside a readable-width column in `Explain Focus`.
+- `Balanced` should still feel calm and not show extra visual noise above history review.
+
+2. Favorites navigation pass in the app.
 
 Create or reuse at least two saved explanations and verify:
 
@@ -118,7 +130,7 @@ Create or reuse at least two saved explanations and verify:
 - If the favorite belongs to another document, the Library selection switches to that source document.
 - Delete confirmation still names the selected text.
 
-2. Explain panel focus pass in the app.
+3. Explain panel focus pass in the app.
 
 Use the same real PDF sample or any imported text and verify:
 
@@ -126,7 +138,7 @@ Use the same real PDF sample or any imported text and verify:
 - The compact top pill still shows the live provider path.
 - After explaining a selection, the saved notice says the current explanation is shown below and saved in History.
 
-3. Real PDF regression spot-check.
+4. Real PDF regression spot-check.
 
 Use the same real PDF sample in the app and verify:
 
@@ -141,13 +153,25 @@ Use the same real PDF sample in the app and verify:
 - The explanation context stays near the selected paragraph, not the start of the PDF.
 - Accidental `Command + A` or very large selection shows `Selection Too Large`.
 
-4. Reader / Explain polish.
+5. Reader / Explain polish.
 
-Continue with button feedback, compact review flow, or future source-location planning if the R66 header fit feels better.
+Continue with button feedback, compact review flow, or future source-location planning if the R67 review hierarchy feels better in the real app.
 
-5. Settings information hierarchy polish.
+6. Settings information hierarchy polish.
 
 Keep Settings preset-first and user-facing. Avoid turning it into a technical provider form.
+
+7. GitHub skills decision point.
+
+If a future visual round feels harder to judge than current SwiftUI/layout work, consider enabling one external GitHub skill before editing:
+
+- `twostraws/SwiftUI-Agent-Skill`
+- `AvdLee/SwiftUI-Agent-Skill`
+- `Wholiver/swiftui-design-skill`
+- `twostraws/Swift-Agent-Skills`
+- `vabole/apple-skills`
+
+Treat star count as a discovery signal only. Do not install one just because it is popular; install only if the round needs broader design critique, unfamiliar Apple platform guidance, or repeated manual review would otherwise slow progress.
 
 ## Deferred
 

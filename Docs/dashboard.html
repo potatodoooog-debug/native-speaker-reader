@@ -920,7 +920,7 @@
       <strong>MurMur Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R66 History Detail Button Truncation Hotfix</div>
+    <div class="status">当前轮次：R67 Explain Focus / History Detail Hierarchy Pass</div>
   </header>
 
   <main>
@@ -929,7 +929,7 @@
       <div class="metric"><span>Demo</span><strong>可体验</strong></div>
       <div class="metric"><span>Build</span><strong>通过</strong></div>
       <div class="metric"><span>Checks</span><strong>通过</strong></div>
-      <div class="metric"><span>PDF Cleanup</span><strong>热修完成</strong></div>
+      <div class="metric"><span>Review UI</span><strong>层级完成</strong></div>
       <div class="metric"><span>GitHub</span><strong>已推送</strong></div>
     </section>
 
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R66 History Detail Button Truncation Hotfix</span>
-          <h1 id="pageTitle">Back to Current 不再省略</h1>
-          <p class="lead">R66 把修复点前移到按钮自身：返回和收藏 label 不再横向压缩，Reading Focus 下也不会显示成 Back to...</p>
+          <span class="eyebrow">R67 Explain Focus / History Detail Hierarchy Pass</span>
+          <h1 id="pageTitle">History Detail 更像复习面板</h1>
+          <p class="lead">R67 让 History Detail 在 Explain Focus 中保持可读宽度，并在查看保存解释时隐藏空选择和禁用解释按钮。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && Scripts/verify-round.sh --no-ai-validation</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>按钮 label 单行且拒绝横向压缩。</span></li>
-            <li><strong>2</strong><span>布局继续按完整按钮宽度判断同行或堆叠。</span></li>
-            <li><strong>3</strong><span>手测标准明确禁止 Back to... 省略。</span></li>
+            <li><strong>1</strong><span>宽屏 Explain Focus 使用可读宽度，不让长解释铺满整窗。</span></li>
+            <li><strong>2</strong><span>History Detail 打开时隐藏空选择卡和禁用解释按钮。</span></li>
+            <li><strong>3</strong><span>GitHub SwiftUI/design skills 记录为按需启用的辅助工具。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R66 修复截图中仍出现的按钮省略：不是 History 状态流错乱，而是 SwiftUI bordered button 压缩文字导致测量拿到假宽度。</p>
+          <p>R67 修复截图中 Explain Focus 和 Balanced review 怪感的主要来源：保存解释打开后，上方仍显示当前选择工作流，宽屏又让长文本横向铺满。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>返回动作完整</h3>
-          <p>`Back to Current` 必须完整显示；如果空间不够，动作组应堆叠，而不是省略文字。</p>
+          <h3>复习态优先</h3>
+          <p>打开 `History Detail` 时先呈现保存解释，不再让 `No Selection` 和禁用按钮抢主任务。</p>
         </article>
         <article class="panel">
-          <h3>按钮先保真</h3>
-          <p>返回和收藏 label 拒绝横向压缩，让布局按真实按钮宽度做决定。</p>
+          <h3>阅读宽度</h3>
+          <p>Explain Focus 的正文列限制最大宽度，宽屏下更像阅读和复习，而不是拉满的表单。</p>
         </article>
         <article class="panel">
-          <h3>局部热修</h3>
-          <p>只改 History Detail header 按钮尺寸行为，不迁移数据、不改变 History 或 Favorite 状态流。</p>
+          <h3>技能策略</h3>
+          <p>高星 GitHub skills 只作为候选；是否安装由当前 UI 轮次是否真的需要额外设计判断决定。</p>
         </article>
       </div>
     </section>
@@ -1062,21 +1062,21 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>R66 已修复按钮省略；下一步建议用真实 App 复查 Reading Focus 和 Favorites 导航状态。</p>
+          <p>R67 已收敛 History Detail 复习态；下一步建议用真实 App 对比 Explain Focus、Balanced 和 Reading Focus 的整体观感。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
           <h3>App 手测</h3>
-          <p>创建或复用 favorite，打开 History Detail，确认 Reading Focus 下显示完整 Back to Current。</p>
+          <p>创建或复用 favorite，打开 History Detail，确认 Explain Focus 下内容居中可读且没有空选择卡。</p>
         </article>
         <article class="panel">
-          <h3>Favorites 导航</h3>
-          <p>复查左侧 favorite 打开右侧 History Detail、Viewing in Explain 和跨文档切换。</p>
+          <h3>Balanced 观感</h3>
+          <p>复查三栏模式里 Reader、Library、Explain 的视觉权重，判断是否还需要更大的层级 pass。</p>
         </article>
         <article class="panel">
-          <h3>交互微调</h3>
-          <p>继续看 Explain 面板按钮反馈、compact review flow 和 source-location 后续 polish。</p>
+          <h3>Skills 判断</h3>
+          <p>如果下一轮 UI 判断仍分歧明显，再由 Agent 选择是否安装 SwiftUI/design skill 辅助。</p>
         </article>
       </div>
     </section>
@@ -1121,6 +1121,8 @@
           <p><strong>PDF Source Anchor Page Jump</strong>：R64 让新 PDF History / Favorites 保存页码并返回源 PDF 页面；页内几何高亮仍暂缓。</p>
           <p><strong>History Detail Header Fit Pass</strong>：R65 用 deterministic SwiftUI Layout 替换 ViewThatFits 包按钮的方案，让返回和收藏按钮在窄 Explain 栏稳定堆叠。</p>
           <p><strong>History Detail Button Truncation Hotfix</strong>：R66 修复 bordered button 仍把 `Back to Current` 压成 `Back to...` 的问题，关键 action label 不再横向压缩。</p>
+          <p><strong>Explain Focus / History Detail Hierarchy Pass</strong>：R67 让保存解释打开时进入复习态，隐藏空选择工作流，并把宽屏 Explain Focus 的内容限制到更适合阅读的宽度。</p>
+          <p><strong>GitHub Skills Candidate Rule</strong>：高星 SwiftUI/design skills 只作为候选；安装由当前轮次是否需要额外设计判断决定，不由星数单独决定。</p>
           <p><strong>PDF Selection Context Alignment</strong>：R51 先用原始 PDFKit 选区定位上下文，再清理选区和上下文，避免 Explain 使用错误段落。</p>
           <p><strong>NativeSpeakerPDFRegression</strong>：R53 新增的可选本地真实 PDF 探针，检查 artifact 计数、上下文对齐、负例和 size guard，不打印 PDF 正文。</p>
           <p><strong>Selection Size Guard</strong>：R48 新增的选区大小保护。误触全选或超大选择会被拦截，不进入 Explain prompt、Selection 卡片或 History。</p>
@@ -1972,18 +1974,29 @@
       {
         id: "R66",
         title: "History Detail Button Truncation Hotfix",
-        date: "当前轮次",
+        date: "2026-06-16",
         status: "已落地",
         modules: ["Explain", "History", "UI", "Docs", "Verification"],
         purpose: "修复 Reading Focus 下 Back to Current 仍显示为 Back to... 的按钮省略问题。",
         features: ["non-compressing action labels", "fixed-size bordered buttons", "preserve deterministic layout", "manual smoke requires full label"],
         files: ["ExplanationPanel.swift", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
         checks: ["swift build", "CoreChecks", "verify-round --no-ai-validation", "package app"]
+      },
+      {
+        id: "R67",
+        title: "Explain Focus / History Detail Hierarchy Pass",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["Explain", "History", "Focus", "UI", "Docs", "Skills", "Verification"],
+        purpose: "让 Explain Focus 中的 History Detail 更像安静的复习面板，而不是铺满宽屏的空选择工作流。",
+        features: ["readable-width Explain content", "hide current workflow while reviewing history", "two-line source summary", "quiet header divider", "GitHub skills decision rule"],
+        files: ["ExplanationPanel.swift", "README.md", "LOOP.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
+        checks: ["swift build", "CoreChecks", "verify-round --no-ai-validation", "package app"]
       }
     ];
 
     const state = {
-      selectedRound: "R66",
+      selectedRound: "R67",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -2172,7 +2185,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R66" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R67" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>

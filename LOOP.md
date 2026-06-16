@@ -142,7 +142,7 @@ Do not keep pushing through the checklist when the evidence does not match the e
 
 - Core loop: `LOOP.md`, `STATE.md`, maintenance log, small target, reviewable diff, verification, commit/tag/push.
 - Harness layer: `Scripts/verify-round.sh`, `swift build`, CoreChecks, Explain quality checks, SmokeTests, AI validation, and packaging checks as needed.
-- Skill layer: optional expert help for the current round, such as PDF, SwiftUI/design, accessibility, documents, or browser verification. Skills are not mandatory every round.
+- Skill layer: optional expert help for the current round, such as PDF, SwiftUI/design, accessibility, documents, or browser verification. Skills are not mandatory every round. Prefer the project's Product Design Gate first; install or enable external GitHub skills only when the round needs broader design critique, unfamiliar platform guidance, or repeated manual judgment would slow the work.
 - Future tooling: external loop or UX harness tools stay deferred until repeated manual friction proves they are worth the dependency.
 
 ## Visual Milestones

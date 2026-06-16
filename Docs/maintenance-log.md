@@ -6,6 +6,44 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R67 - Explain Focus / History Detail Hierarchy Pass
+
+Date: 2026-06-16
+
+Tag: `r67-explain-focus-history-detail-hierarchy-pass`
+
+Purpose: make History Detail review feel calm in Explain Focus and remove the confusing empty-selection scaffolding above saved explanations.
+
+Implemented:
+
+- Constrained the Explain panel scroll content to a readable maximum width so Explain Focus no longer stretches long History Detail prose across the full window.
+- Treated an open `History Detail` as a review state: empty `No Selection`, disabled `Explain Selection`, provider setup guidance, and current-workflow errors no longer sit above the saved explanation.
+- Let the History Detail source summary wrap to two lines and added a quiet divider between header/actions and explanation content.
+- Recorded the optional GitHub SwiftUI/design skills decision rule in project memory and left installation deferred for larger UI rounds.
+
+User value:
+
+- Explain Focus now behaves more like a focused review surface instead of a full-width form.
+- Balanced and wide review layouts show fewer competing visual tasks while a saved explanation is open.
+- Future UI rounds have a clearer rule for when external GitHub skills are worth installing.
+
+Verification:
+
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `Scripts/verify-round.sh --no-ai-validation`
+- `NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh`
+
+Tooling note:
+
+- Checked GitHub candidates on 2026-06-16: `twostraws/SwiftUI-Agent-Skill`, `AvdLee/SwiftUI-Agent-Skill`, `twostraws/Swift-Agent-Skills`, `vabole/apple-skills`, and `Wholiver/swiftui-design-skill`.
+- Treat high star count as a discovery signal, not a decision by itself. Install only when the current round needs broader SwiftUI/design critique, Apple platform guidance, or repeated manual review would slow progress.
+- No external skill was installed this round because the fix was a narrow hierarchy/layout pass.
+
+Reusable lesson:
+
+- In review states, remove current-task scaffolding before adding more decoration. A quieter hierarchy often comes from hiding the wrong affordance, not styling it harder.
+
 ## R66 - History Detail Button Truncation Hotfix
 
 Date: 2026-06-16
@@ -877,9 +915,11 @@ Reusable lesson:
 
 Tooling candidates to remember:
 
-- `twostraws/SwiftUI-Agent-Skill`: install when the next meaningful SwiftUI UI/interaction round starts, especially Settings, Reader/Explain flow, accessibility, layout, or performance review.
-- `Wholiver/swiftui-design-skill`: keep as an optional visual design review aid when the app needs a stronger design direction or before a larger interface polish round.
-- `vabole/apple-skills`: keep as an optional Apple platform reference when adopting newer macOS/iOS APIs or doing system-level polish.
+- GitHub skills are optional design aids, not default dependencies. Re-check fit before installing, and treat stars as a discovery signal rather than proof of product judgment.
+- `twostraws/SwiftUI-Agent-Skill` and `AvdLee/SwiftUI-Agent-Skill`: first candidates when a meaningful SwiftUI UI/interaction round needs outside critique, especially Settings, Reader/Explain flow, accessibility, layout, or performance review.
+- `Wholiver/swiftui-design-skill`: optional visual design review aid when the app needs stronger hierarchy direction before a larger interface polish round.
+- `twostraws/Swift-Agent-Skills`: optional broader Swift agent workflow reference if a future round mixes Swift design, implementation, and review process.
+- `vabole/apple-skills`: optional Apple platform reference when adopting newer macOS/iOS APIs or doing system-level polish.
 
 Engineering library candidates to remember:
 

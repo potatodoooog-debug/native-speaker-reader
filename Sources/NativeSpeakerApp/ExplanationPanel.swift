@@ -9,6 +9,7 @@ struct ExplanationPanel: View {
     @State private var historyPage = 1
     @State private var pendingHistoryDeletion: LookupHistoryItem?
 
+    private let panelContentMaxWidth: CGFloat = 940
     private let historyPageSize = 10
 
     var body: some View {
@@ -61,14 +62,12 @@ struct ExplanationPanel: View {
             Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    aiStatusCard
-                    liveRequirementGuidance
-                    selectionCard
-                    explainButton
-                    inlineError
+                    currentWorkflowView
                     detailView
                     historyView
                 }
+                .frame(maxWidth: panelContentMaxWidth, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .center)
                 .padding()
             }
         }
@@ -264,6 +263,17 @@ struct ExplanationPanel: View {
             return "Drag across English text in the PDF page, then explain the selection."
         }
         return "Select text in the reader to prepare an explanation."
+    }
+
+    @ViewBuilder
+    private var currentWorkflowView: some View {
+        if !isViewingHistoryDetail {
+            aiStatusCard
+            liveRequirementGuidance
+            selectionCard
+            explainButton
+            inlineError
+        }
     }
 
     @ViewBuilder
@@ -542,6 +552,10 @@ struct ExplanationPanel: View {
         return viewModel.repository.history.first { $0.id == historyDetailItemID }
     }
 
+    private var isViewingHistoryDetail: Bool {
+        selectedHistoryItem != nil
+    }
+
     private var activeHistoryItemID: UUID? {
         viewModel.historyDetailItemID ?? viewModel.latestSavedLookup?.id
     }
@@ -683,7 +697,7 @@ private struct HistoryDetailView: View {
                     Label(sourceSummary, systemImage: isSourceMissing ? "exclamationmark.triangle" : "doc.text")
                         .font(.caption)
                         .foregroundStyle(isSourceMissing ? .orange : .secondary)
-                        .lineLimit(1)
+                        .lineLimit(2)
                 }
                 HistoryHeaderActionsLayout(spacing: 8) {
                     backButton
@@ -691,6 +705,8 @@ private struct HistoryDetailView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+
+            Divider()
 
             ExplanationSection(title: "Selected", text: item.selectedText)
             ExplanationSection(title: "中文精讲", text: item.explanationSummary)
