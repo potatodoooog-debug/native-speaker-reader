@@ -85,6 +85,9 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 - Text anchors are validated against the current document before jumping; stale or mismatched anchors fall back to saved-explanation review.
 - PDF source anchors should come later as page index plus best-effort text search; do not promise exact PDF geometry yet.
 - Screenshot/OCR precise coordinates remain deferred because imported images currently become cleaned text without stored OCR bounding boxes.
+- Reading position persists across document switches: PDF saves page index, text documents save scroll fraction (both via UserDefaults). Position restores silently on switch-back.
+- PDF import deduplication uses original filename slug + file size matching. Duplicate imports switch to existing document with a status message.
+- Library sidebar uses explicit onTapGesture for document selection (not SwiftUI List selection binding) due to macOS class-type identity issues.
 - API keys must stay in Keychain or local environment variables. Do not write them into code, docs, screenshots, or logs.
 - The project loop is the default development rhythm, not a rigid rule. Use the Exception Protocol when evidence falls outside the expected checklist.
 - `AGENTS.md` is the repo entry rulebook for future agents; `LOOP.md` is the round workflow; `STATE.md` is the current handoff snapshot.
@@ -97,17 +100,13 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 
 - Text source-anchor manual app pass: all six steps verified (select, explain, favorite, sidebar jump+highlight, history detail, back to current, old history compatibility). Issue found was stale app binary predating R63 commit; repackaged and retested successfully.
 - PDF source-anchor implementation: new PDF History/Favorite records save the selection page index. Clicking a PDF Favorite or History item jumps to the saved page. No page-internal text highlight (deferred). Verified with manual app pass.
+- Library sidebar click selection: replaced broken `List(selection:)` with explicit `onTapGesture` per row. Root cause was SwiftUI's selection binding failing with class (reference type) models on macOS.
+- PDF import duplicate detection: imports with matching filename slug + file size switch to existing document instead of creating duplicates. Automated test added.
+- Reading position persistence: text documents save scroll fraction, PDF documents save page index. Both survive document switching reliably. Fixed Coordinator callback binding bug where `onPageChange` was permanently bound to the first loaded document.
 
 ## Next Candidate Tasks
 
-1. Library selection and duplicate document investigation.
-
-Diagnose and fix:
-
-- Library sidebar documents may not respond to click selection in some cases.
-- Repeated imports of the same PDF create duplicate entries instead of reopening the existing document.
-
-2. History Detail header fit pass in the app.
+1. History Detail header fit pass in the app.
 
 Create or reuse a favorite explanation and verify:
 
