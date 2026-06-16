@@ -17,7 +17,7 @@
 - 默认中文回复，简洁具体。
 - 毫无保留地沟通想法和分歧，不要顺从，目标是碰撞出更好方案。
 - 回答单点问题时，追溯用户的完整意图链——不只解决表面问题。
-- 不推 main，提交前让用户 review diff。
+- 提交和推送由 Agent 判断执行，直接推 main。不需要 feature branch 或等待 review。
 - 有行为变更时补或更新 checks，宣称完成前必须跑验证（verification-before-completion）。
 
 ## 已安装 Skills（按需触发）
