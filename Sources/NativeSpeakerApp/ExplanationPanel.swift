@@ -673,7 +673,7 @@ private struct HistoryDetailView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 8) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("History Detail")
                         .font(.headline)
@@ -685,8 +685,11 @@ private struct HistoryDetailView: View {
                         .foregroundStyle(isSourceMissing ? .orange : .secondary)
                         .lineLimit(1)
                 }
-                Spacer()
-                headerActions
+                HistoryHeaderActionsLayout(spacing: 8) {
+                    backButton
+                    favoriteButton
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             ExplanationSection(title: "Selected", text: item.selectedText)
@@ -707,20 +710,6 @@ private struct HistoryDetailView: View {
     }
 
     @ViewBuilder
-    private var headerActions: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) {
-                backButton
-                favoriteButton
-            }
-
-            VStack(alignment: .trailing, spacing: 8) {
-                backButton
-                favoriteButton
-            }
-        }
-    }
-
     private var backButton: some View {
         Button(action: onBack) {
             Label("Back to Current", systemImage: "arrow.uturn.backward")
@@ -734,6 +723,95 @@ private struct HistoryDetailView: View {
             Label(item.isFavorite ? "Favorited" : "Favorite", systemImage: item.isFavorite ? "star.fill" : "star")
         }
         .buttonStyle(.bordered)
+    }
+}
+
+private struct HistoryHeaderActionsLayout: Layout {
+    let spacing: CGFloat
+
+    func sizeThatFits(
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout ()
+    ) -> CGSize {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        guard !sizes.isEmpty else {
+            return .zero
+        }
+
+        let availableWidth = proposal.width
+        if usesHorizontalLayout(availableWidth: availableWidth, sizes: sizes) {
+            let width = availableWidth ?? horizontalWidth(for: sizes)
+            return CGSize(width: width, height: horizontalHeight(for: sizes))
+        }
+
+        let width = availableWidth ?? verticalWidth(for: sizes)
+        return CGSize(width: width, height: verticalHeight(for: sizes))
+    }
+
+    func placeSubviews(
+        in bounds: CGRect,
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout ()
+    ) {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        guard !sizes.isEmpty else {
+            return
+        }
+
+        if usesHorizontalLayout(availableWidth: bounds.width, sizes: sizes) {
+            var x = bounds.minX
+            for (index, subview) in subviews.enumerated() {
+                let size = sizes[index]
+                let y = bounds.minY + (bounds.height - size.height) / 2
+                subview.place(
+                    at: CGPoint(x: x, y: y),
+                    anchor: .topLeading,
+                    proposal: ProposedViewSize(size)
+                )
+                x += size.width + spacing
+            }
+            return
+        }
+
+        var y = bounds.minY
+        for (index, subview) in subviews.enumerated() {
+            let size = sizes[index]
+            subview.place(
+                at: CGPoint(x: bounds.minX, y: y),
+                anchor: .topLeading,
+                proposal: ProposedViewSize(size)
+            )
+            y += size.height + spacing
+        }
+    }
+
+    private func usesHorizontalLayout(availableWidth: CGFloat?, sizes: [CGSize]) -> Bool {
+        guard let availableWidth else {
+            return true
+        }
+        return horizontalWidth(for: sizes) <= availableWidth
+    }
+
+    private func horizontalWidth(for sizes: [CGSize]) -> CGFloat {
+        sizes.reduce(0) { $0 + $1.width } + totalSpacing(for: sizes.count)
+    }
+
+    private func horizontalHeight(for sizes: [CGSize]) -> CGFloat {
+        sizes.map(\.height).max() ?? 0
+    }
+
+    private func verticalWidth(for sizes: [CGSize]) -> CGFloat {
+        sizes.map(\.width).max() ?? 0
+    }
+
+    private func verticalHeight(for sizes: [CGSize]) -> CGFloat {
+        sizes.reduce(0) { $0 + $1.height } + totalSpacing(for: sizes.count)
+    }
+
+    private func totalSpacing(for count: Int) -> CGFloat {
+        CGFloat(max(count - 1, 0)) * spacing
     }
 }
 

@@ -6,6 +6,37 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R65 - History Detail Header Fit Pass
+
+Date: 2026-06-16
+
+Tag: `r65-history-detail-header-fit-pass`
+
+Purpose: finish the History Detail header fit pass with a deterministic layout so `Back to Current` stays readable in narrow Explain columns.
+
+Implemented:
+
+- Replaced the unreliable `ViewThatFits` wrapper around bordered header buttons with a small custom SwiftUI `Layout`.
+- Kept the clearer header structure: title, timestamp, and source summary on top; `Back to Current` and Favorite/Favorited grouped below.
+- The action group measures button intrinsic sizes, keeps actions side by side when space allows, and stacks them vertically before the return action can truncate.
+- Preserved the existing `Back to Current` behavior and favorite toggle behavior.
+
+User value:
+
+- Users reviewing saved explanations can always see the return action clearly, even after narrowing the Explain column.
+- The two History Detail actions still read as a quiet, related group instead of competing with the title/source metadata.
+
+Verification:
+
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `Scripts/verify-round.sh --no-ai-validation`
+- Attempted local visual check with `NSR_DEMO=1 swift run NativeSpeakerApp`; the process launched but exposed no capturable window in this environment, so real click-through UI confirmation remains a manual app check.
+
+Reusable lesson:
+
+- `ViewThatFits` can misjudge macOS bordered buttons in constrained SwiftUI headers. For small fixed action groups, measuring intrinsic sizes in a custom `Layout` gives a more predictable fit decision.
+
 ## R64 - PDF Source Anchor Page Jump
 
 Date: 2026-06-16

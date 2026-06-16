@@ -1,13 +1,13 @@
 # MurMur Reader State
 
-Last updated: 2026-06-15
+Last updated: 2026-06-16
 
 ## Current Snapshot
 
-- Latest round: R64 PDF Source Anchor Page Jump.
-- Latest tag target: `r64-pdf-source-anchor-page-jump`.
-- Previous round: R63 Text Source Anchor Jump.
-- Previous tag: `r63-text-source-anchor-jump`.
+- Latest round: R65 History Detail Header Fit Pass.
+- Latest tag target: `r65-history-detail-header-fit-pass`.
+- Previous round: R64 PDF Source Anchor Page Jump.
+- Previous tag: `r64-pdf-source-anchor-page-jump`.
 - App display name: `MurMur Reader`.
 - Internal package/product, bundle id, Keychain service, UserDefaults keys, and Application Support directory still use `NativeSpeakerReader`.
 - Current double-click app path: `/Users/elriclee/Documents/native-speaker-reader/dist/MurMur Reader.app`.
@@ -78,12 +78,12 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 - In live-ready mode, the Explain panel uses the compact top pill for provider status and keeps the main panel focused on selection, action, explanation, and History.
 - History rows show clearer scan metadata: selected rows get a `Viewing` marker, favorited rows show `Favorite`, and `History Detail` returns with `Back to Current`.
 - Sidebar Favorites are clickable review entries. Clicking one opens the saved explanation in the right Explain panel, switches to the source document when available, and shows a missing-source hint when the original document is gone.
-- History Detail header actions use adaptive fitting so `Back to Current` remains readable in narrower Explain columns.
+- History Detail header actions use deterministic intrinsic-size layout so `Back to Current` remains readable: actions stay side by side when space allows and stack in narrower Explain columns. Do not wrap these bordered buttons in `ViewThatFits`.
 - R62 documents a phased source-anchor plan in `Docs/source-anchor-design-note.md`.
 - New Text History/Favorite records save an optional source anchor. Opening an anchored Text item switches to the source document, scrolls to the saved range, and briefly highlights it.
 - Old History records remain compatible with `sourceAnchor == nil` and keep the existing saved-explanation behavior.
 - Text anchors are validated against the current document before jumping; stale or mismatched anchors fall back to saved-explanation review.
-- PDF source anchors should come later as page index plus best-effort text search; do not promise exact PDF geometry yet.
+- PDF source anchors now support page-level return for new PDF History/Favorite records. Page-internal text search or exact PDF geometry remains deferred.
 - Screenshot/OCR precise coordinates remain deferred because imported images currently become cleaned text without stored OCR bounding boxes.
 - Reading position persists across document switches: PDF saves page index, text documents save scroll fraction (both via UserDefaults). Position restores silently on switch-back.
 - PDF import deduplication uses original filename slug + file size matching. Duplicate imports switch to existing document with a status message.
@@ -100,22 +100,14 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 
 - Text source-anchor manual app pass: all six steps verified (select, explain, favorite, sidebar jump+highlight, history detail, back to current, old history compatibility). Issue found was stale app binary predating R63 commit; repackaged and retested successfully.
 - PDF source-anchor implementation: new PDF History/Favorite records save the selection page index. Clicking a PDF Favorite or History item jumps to the saved page. No page-internal text highlight (deferred). Verified with manual app pass.
+- History Detail header fit pass: replaced the unreliable `ViewThatFits` action group with a small deterministic SwiftUI layout that measures the two bordered buttons and stacks them before `Back to Current` can truncate.
 - Library sidebar click selection: replaced broken `List(selection:)` with explicit `onTapGesture` per row. Root cause was SwiftUI's selection binding failing with class (reference type) models on macOS.
 - PDF import duplicate detection: imports with matching filename slug + file size switch to existing document instead of creating duplicates. Automated test added.
 - Reading position persistence: text documents save scroll fraction, PDF documents save page index. Both survive document switching reliably. Fixed Coordinator callback binding bug where `onPageChange` was permanently bound to the first loaded document.
 
 ## Next Candidate Tasks
 
-1. History Detail header fit pass in the app.
-
-Create or reuse a favorite explanation and verify:
-
-- Clicking a left sidebar favorite opens `History Detail`.
-- `Back to Current` remains readable in the normal right column width.
-- If the Explain column is narrowed, the header action buttons stack instead of truncating the return action.
-- `Back to Current` still returns to the current explanation.
-
-4. Favorites navigation pass in the app.
+1. Favorites navigation pass in the app.
 
 Create or reuse at least two saved explanations and verify:
 
@@ -125,7 +117,7 @@ Create or reuse at least two saved explanations and verify:
 - If the favorite belongs to another document, the Library selection switches to that source document.
 - Delete confirmation still names the selected text.
 
-5. Explain panel focus pass in the app.
+2. Explain panel focus pass in the app.
 
 Use the same real PDF sample or any imported text and verify:
 
@@ -133,7 +125,7 @@ Use the same real PDF sample or any imported text and verify:
 - The compact top pill still shows the live provider path.
 - After explaining a selection, the saved notice says the current explanation is shown below and saved in History.
 
-6. Real PDF regression spot-check.
+3. Real PDF regression spot-check.
 
 Use the same real PDF sample in the app and verify:
 
@@ -148,11 +140,11 @@ Use the same real PDF sample in the app and verify:
 - The explanation context stays near the selected paragraph, not the start of the PDF.
 - Accidental `Command + A` or very large selection shows `Selection Too Large`.
 
-7. Reader / Explain polish.
+4. Reader / Explain polish.
 
-Continue with button feedback, compact review flow, or future source-location planning if the R61 header fit feels better.
+Continue with button feedback, compact review flow, or future source-location planning if the R65 header fit feels better.
 
-8. Settings information hierarchy polish.
+5. Settings information hierarchy polish.
 
 Keep Settings preset-first and user-facing. Avoid turning it into a technical provider form.
 

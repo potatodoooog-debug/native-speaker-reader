@@ -66,7 +66,7 @@ Expected purpose: verify the learning loop without any OpenAI API key.
 9. Confirm the Reader header shows `Selection ready` and the Explain selection card shows `Selection Ready`.
 10. Confirm `Saved to History` appears above the result.
 11. Confirm the newest History row is selected without duplicating the full explanation detail below the current result.
-12. Click the History row to open `History Detail`, then click `Current` to return to the current explanation.
+12. Click the History row to open `History Detail`, then click `Back to Current` to return to the current explanation.
 13. Click the star button and confirm the item can be favorited.
 14. Open the toolbar `Layout` menu and switch between `Reading Focus`, `Balanced`, `Review Mode`, and `Split Screen`.
 15. Confirm the Reader and Explain columns resize in a useful way, then restart the app and confirm the selected layout is remembered.
@@ -127,7 +127,7 @@ Expected purpose: verify History stays manageable as saved explanations grow.
 9. Confirm the left favorite row shows `Viewing in Explain`.
 10. If the favorite belongs to another document, confirm the Library selection switches to that source document.
 11. If the source document was deleted, confirm the saved explanation still opens and shows a missing-source hint.
-12. Narrow the Explain column and confirm `Back to Current` stays readable, with header actions stacking instead of truncating the return button.
+12. Narrow the Explain column and confirm `Back to Current` stays readable. The header actions should stay grouped on one row when there is enough room, then stack vertically before the return button truncates.
 13. Click `Back to Current` and confirm the current explanation returns.
 14. Click the trash button on a row.
 15. Confirm the delete dialog names the selected history text.

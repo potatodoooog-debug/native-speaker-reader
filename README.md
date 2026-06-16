@@ -102,7 +102,7 @@ New text selections save an optional source anchor with the History item. When t
 
 Anchors are validated against the current document text before jumping. If an old History item has no anchor, the source document is missing, or the saved range no longer matches the selected text, the app keeps the saved explanation open and falls back to the existing source summary behavior.
 
-PDF source anchors are still deferred. PDFs keep page-level reading memory, but Favorites and History do not yet jump to the original PDF page or exact text location. Screenshot/OCR coordinate anchors are also deferred; imported images are currently reviewed as cleaned OCR text.
+New PDF selections save a page-level source anchor. When a newly saved PDF History item or Favorite is reopened, MurMur Reader switches to the source PDF and returns to the saved page. Exact page-internal PDF geometry and screenshot/OCR coordinate anchors are still deferred; imported images are currently reviewed as cleaned OCR text.
 
 ## PDF Import Feedback
 
