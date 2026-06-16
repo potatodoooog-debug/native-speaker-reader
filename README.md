@@ -244,6 +244,8 @@ Focus mode is not a saved layout preset. It is a temporary way to get a near ful
 
 When `History Detail` is open in Explain Focus, MurMur Reader treats it as a review surface: the empty selection prompt and disabled explain action are hidden, and the explanation content uses a constrained reading width instead of stretching across the whole window.
 
+Saved History Detail explanations use a review-oriented reading treatment: the original selection is shown as a quiet quote block, explanation sections have clearer spacing, and reusable phrases are presented as short review lines.
+
 Toolbar controls show an in-app hover hint. Hover over `Demo`, `Layout`, `Focus`, `Paste Text`, `Import`, or `Settings` to see the control name and purpose without relying on delayed macOS system tooltips.
 
 ## AI Validation

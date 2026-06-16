@@ -6,6 +6,39 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R68 - History Detail Reading Typography Pass
+
+Date: 2026-06-16
+
+Tag: `r68-history-detail-reading-typography-pass`
+
+Purpose: improve the saved explanation reading rhythm inside History Detail after the R67 Explain Focus layout pass.
+
+Implemented:
+
+- Changed the saved `Selected` text into a quiet quote block with a subtle accent rule.
+- Added a History Detail-specific explanation section style with more comfortable body line spacing.
+- Rendered `场景与语气` as a compact bullet list when saved as newline-separated review points.
+- Rendered `可复用表达` as short review lines instead of a dense paragraph.
+- Kept the existing History data model, source-anchor behavior, header actions, and deterministic button layout unchanged.
+
+User value:
+
+- Saved explanations now scan more like review notes and less like raw text output.
+- The original English selection is visually distinct from the Chinese explanation.
+- Reusable phrases are easier to pick out during review without adding noisy chips or new controls.
+
+Verification:
+
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `Scripts/verify-round.sh --no-ai-validation`
+- `NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh`
+
+Reusable lesson:
+
+- Once the workspace hierarchy is right, small typography choices carry a lot of perceived quality. For reading tools, quote treatment, line spacing, and list rhythm can improve polish more than additional chrome.
+
 ## R67 - Explain Focus / History Detail Hierarchy Pass
 
 Date: 2026-06-16

@@ -75,9 +75,10 @@ Expected purpose: verify the learning loop without any OpenAI API key.
 18. From `Split Screen`, switch directly back to `Reading Focus` and confirm the workspace visibly refreshes.
 19. Open the toolbar `Focus` menu, choose `Reader Focus`, and confirm Explain is hidden while Library and Reader remain.
 20. Choose `Explain Focus` and confirm the Explain panel becomes the main workspace. If `History Detail` is open, confirm the saved explanation sits in a readable-width review column and no empty `No Selection` card or disabled `Explain Selection` button appears above it.
-21. Choose `Standard` or any `Layout` preset and confirm the normal workspace returns.
+21. Confirm the saved `Selected` text appears as a quiet source quote and the explanation sections have clear spacing for review.
+22. Choose `Standard` or any `Layout` preset and confirm the normal workspace returns.
 
-Pass criteria: demo explanation, history save feedback, history selection, favorite toggle, layout preset persistence, layout refresh, Focus mode, and History Detail review hierarchy all work.
+Pass criteria: demo explanation, history save feedback, history selection, favorite toggle, layout preset persistence, layout refresh, Focus mode, History Detail review hierarchy, and History Detail typography all work.
 
 Fallback: if the app launches in normal mode or the Library is empty, click `Load Demo Article` in the empty Reader screen. Without a saved API key, the app should switch to `Preview Mode`, so `Explain Selection` works without an API key.
 
@@ -129,19 +130,20 @@ Expected purpose: verify History stays manageable as saved explanations grow.
 11. If the source document was deleted, confirm the saved explanation still opens and shows a missing-source hint.
 12. Narrow the Explain column and confirm `Back to Current` stays fully readable, never `Back to...`. The header actions should stay grouped on one row when full labels fit, then stack vertically before the return button truncates.
 13. Switch to `Explain Focus` while `History Detail` is open and confirm the review content stays in a readable-width column without an empty selection prompt or disabled explain button above it.
-14. Click `Back to Current` and confirm the current explanation returns.
-15. Click the trash button on a row.
-16. Confirm the delete dialog names the selected history text.
-17. Click `Cancel` and confirm the row remains.
-18. Click the trash button again, confirm deletion, and verify the row disappears.
-19. If more than ten history items exist, confirm only one page is shown at a time.
-20. Use the left/right page buttons and the Page menu to jump between pages.
-21. Confirm the document scope switch is labeled `Only This Document`.
-22. Confirm the switch shows a count like `1 here · 2 total`.
-23. Turn it on and confirm History only shows saved explanations from the current document.
-24. Turn it off and confirm History returns to the broader list.
+14. Confirm `Selected` reads as a source quote, `场景与语气` scans as short points, and `可复用表达` reads as compact phrase lines.
+15. Click `Back to Current` and confirm the current explanation returns.
+16. Click the trash button on a row.
+17. Confirm the delete dialog names the selected history text.
+18. Click `Cancel` and confirm the row remains.
+19. Click the trash button again, confirm deletion, and verify the row disappears.
+20. If more than ten history items exist, confirm only one page is shown at a time.
+21. Use the left/right page buttons and the Page menu to jump between pages.
+22. Confirm the document scope switch is labeled `Only This Document`.
+23. Confirm the switch shows a count like `1 here · 2 total`.
+24. Turn it on and confirm History only shows saved explanations from the current document.
+25. Turn it off and confirm History returns to the broader list.
 
-Pass criteria: users can see which history item is open, reopen favorites from the sidebar, return to the current explanation, jump back to newly anchored Text passages, keep the return action readable in narrow widths, review saved explanations without empty selection clutter, mark useful items, delete unwanted history with confirmation, and navigate long history lists without crowding the Explain panel.
+Pass criteria: users can see which history item is open, reopen favorites from the sidebar, return to the current explanation, jump back to newly anchored Text passages, keep the return action readable in narrow widths, review saved explanations without empty selection clutter, read saved explanation sections comfortably, mark useful items, delete unwanted history with confirmation, and navigate long history lists without crowding the Explain panel.
 
 ## OpenAI-Compatible Provider Check
 
@@ -309,7 +311,7 @@ Expected purpose: test near full-screen reading and explanation review without c
 3. Choose `Reader Focus`.
 4. Confirm the Reader becomes the main workspace and Explain is hidden.
 5. Choose `Explain Focus`.
-6. Confirm the Explain panel becomes the main workspace for review, with open `History Detail` content constrained to a calm reading width.
+6. Confirm the Explain panel becomes the main workspace for review, with open `History Detail` content constrained to a calm reading width and formatted with quote/list review rhythm.
 7. Choose `Standard`.
 8. Confirm the normal three-column workspace returns.
 9. Choose `Split Screen` from `Layout`, then choose `Reading Focus`.

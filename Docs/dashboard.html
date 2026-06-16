@@ -920,7 +920,7 @@
       <strong>MurMur Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R67 Explain Focus / History Detail Hierarchy Pass</div>
+    <div class="status">当前轮次：R68 History Detail Reading Typography Pass</div>
   </header>
 
   <main>
@@ -929,7 +929,7 @@
       <div class="metric"><span>Demo</span><strong>可体验</strong></div>
       <div class="metric"><span>Build</span><strong>通过</strong></div>
       <div class="metric"><span>Checks</span><strong>通过</strong></div>
-      <div class="metric"><span>Review UI</span><strong>层级完成</strong></div>
+      <div class="metric"><span>Review UI</span><strong>排版完成</strong></div>
       <div class="metric"><span>GitHub</span><strong>已推送</strong></div>
     </section>
 
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R67 Explain Focus / History Detail Hierarchy Pass</span>
-          <h1 id="pageTitle">History Detail 更像复习面板</h1>
-          <p class="lead">R67 让 History Detail 在 Explain Focus 中保持可读宽度，并在查看保存解释时隐藏空选择和禁用解释按钮。</p>
+          <span class="eyebrow">R68 History Detail Reading Typography Pass</span>
+          <h1 id="pageTitle">保存解释更像复习笔记</h1>
+          <p class="lead">R68 继续打磨 History Detail：原文选区变成安静引用块，解释段落更舒展，可复用表达更容易扫读。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && Scripts/verify-round.sh --no-ai-validation</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>宽屏 Explain Focus 使用可读宽度，不让长解释铺满整窗。</span></li>
-            <li><strong>2</strong><span>History Detail 打开时隐藏空选择卡和禁用解释按钮。</span></li>
-            <li><strong>3</strong><span>GitHub SwiftUI/design skills 记录为按需启用的辅助工具。</span></li>
+            <li><strong>1</strong><span>Selected 使用引用样式，和解释正文区分清楚。</span></li>
+            <li><strong>2</strong><span>中文解释和语法段落增加行距与区块节奏。</span></li>
+            <li><strong>3</strong><span>场景和短语用轻量列表呈现，便于复习。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R67 修复截图中 Explain Focus 和 Balanced review 怪感的主要来源：保存解释打开后，上方仍显示当前选择工作流，宽屏又让长文本横向铺满。</p>
+          <p>R68 接着处理截图里剩下的内容密度问题：布局已经稳定，接下来让保存解释读起来更像复习笔记，而不是原始文本堆叠。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>复习态优先</h3>
-          <p>打开 `History Detail` 时先呈现保存解释，不再让 `No Selection` 和禁用按钮抢主任务。</p>
+          <h3>原文引用</h3>
+          <p>`Selected` 变成轻量 quote block，用户一眼知道这是原文摘录。</p>
         </article>
         <article class="panel">
-          <h3>阅读宽度</h3>
-          <p>Explain Focus 的正文列限制最大宽度，宽屏下更像阅读和复习，而不是拉满的表单。</p>
+          <h3>段落呼吸</h3>
+          <p>解释正文使用更舒服的行距和区块间距，减少大段文字压迫感。</p>
         </article>
         <article class="panel">
-          <h3>技能策略</h3>
-          <p>高星 GitHub skills 只作为候选；是否安装由当前 UI 轮次是否真的需要额外设计判断决定。</p>
+          <h3>短语复习</h3>
+          <p>场景和可复用表达保留克制样式，但更容易扫读。</p>
         </article>
       </div>
     </section>
@@ -1062,21 +1062,21 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>R67 已收敛 History Detail 复习态；下一步建议用真实 App 对比 Explain Focus、Balanced 和 Reading Focus 的整体观感。</p>
+          <p>R68 已完成 History Detail 内容排版 polish；下一步建议用真实 App 确认 Explain Focus 下的复习阅读节奏。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
           <h3>App 手测</h3>
-          <p>创建或复用 favorite，打开 History Detail，确认 Explain Focus 下内容居中可读且没有空选择卡。</p>
+          <p>创建或复用 favorite，打开 History Detail，确认引用块、段落行距和短语列表都舒服。</p>
         </article>
         <article class="panel">
-          <h3>Balanced 观感</h3>
-          <p>复查三栏模式里 Reader、Library、Explain 的视觉权重，判断是否还需要更大的层级 pass。</p>
+          <h3>返回动作</h3>
+          <p>确认 Back to Current 和 Favorited 仍成组、完整可读，排版改动没有影响操作。</p>
         </article>
         <article class="panel">
-          <h3>Skills 判断</h3>
-          <p>如果下一轮 UI 判断仍分歧明显，再由 Agent 选择是否安装 SwiftUI/design skill 辅助。</p>
+          <h3>下一步 polish</h3>
+          <p>若复习阅读节奏满意，下一轮可回到 Favorites 导航或真实 PDF 回归检查。</p>
         </article>
       </div>
     </section>
@@ -1122,6 +1122,7 @@
           <p><strong>History Detail Header Fit Pass</strong>：R65 用 deterministic SwiftUI Layout 替换 ViewThatFits 包按钮的方案，让返回和收藏按钮在窄 Explain 栏稳定堆叠。</p>
           <p><strong>History Detail Button Truncation Hotfix</strong>：R66 修复 bordered button 仍把 `Back to Current` 压成 `Back to...` 的问题，关键 action label 不再横向压缩。</p>
           <p><strong>Explain Focus / History Detail Hierarchy Pass</strong>：R67 让保存解释打开时进入复习态，隐藏空选择工作流，并把宽屏 Explain Focus 的内容限制到更适合阅读的宽度。</p>
+          <p><strong>History Detail Reading Typography Pass</strong>：R68 让保存解释更像复习笔记：Selected 是引用块，解释正文行距更舒展，场景和短语更容易扫读。</p>
           <p><strong>GitHub Skills Candidate Rule</strong>：高星 SwiftUI/design skills 只作为候选；安装由当前轮次是否需要额外设计判断决定，不由星数单独决定。</p>
           <p><strong>PDF Selection Context Alignment</strong>：R51 先用原始 PDFKit 选区定位上下文，再清理选区和上下文，避免 Explain 使用错误段落。</p>
           <p><strong>NativeSpeakerPDFRegression</strong>：R53 新增的可选本地真实 PDF 探针，检查 artifact 计数、上下文对齐、负例和 size guard，不打印 PDF 正文。</p>
@@ -1985,18 +1986,29 @@
       {
         id: "R67",
         title: "Explain Focus / History Detail Hierarchy Pass",
-        date: "当前轮次",
+        date: "2026-06-16",
         status: "已落地",
         modules: ["Explain", "History", "Focus", "UI", "Docs", "Skills", "Verification"],
         purpose: "让 Explain Focus 中的 History Detail 更像安静的复习面板，而不是铺满宽屏的空选择工作流。",
         features: ["readable-width Explain content", "hide current workflow while reviewing history", "two-line source summary", "quiet header divider", "GitHub skills decision rule"],
         files: ["ExplanationPanel.swift", "README.md", "LOOP.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
         checks: ["swift build", "CoreChecks", "verify-round --no-ai-validation", "package app"]
+      },
+      {
+        id: "R68",
+        title: "History Detail Reading Typography Pass",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["Explain", "History", "Focus", "UI", "Docs", "Verification"],
+        purpose: "让保存解释读起来更像复习笔记，而不是原始文本堆叠。",
+        features: ["Selected quote block", "more comfortable line spacing", "scenario bullet list", "phrase review lines", "preserve history behavior"],
+        files: ["ExplanationPanel.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
+        checks: ["swift build", "CoreChecks", "verify-round --no-ai-validation", "package app"]
       }
     ];
 
     const state = {
-      selectedRound: "R67",
+      selectedRound: "R68",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -2185,7 +2197,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R67" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R68" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>

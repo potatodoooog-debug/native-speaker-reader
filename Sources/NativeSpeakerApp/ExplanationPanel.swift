@@ -686,42 +686,46 @@ private struct HistoryDetailView: View {
     let onFavorite: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 8) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("History Detail")
-                        .font(.headline)
-                    Text(item.createdAt.formatted(date: .abbreviated, time: .shortened))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Label(sourceSummary, systemImage: isSourceMissing ? "exclamationmark.triangle" : "doc.text")
-                        .font(.caption)
-                        .foregroundStyle(isSourceMissing ? .orange : .secondary)
-                        .lineLimit(2)
-                }
-                HistoryHeaderActionsLayout(spacing: 8) {
-                    backButton
-                    favoriteButton
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
+        VStack(alignment: .leading, spacing: 18) {
+            header
 
             Divider()
 
-            ExplanationSection(title: "Selected", text: item.selectedText)
-            ExplanationSection(title: "中文精讲", text: item.explanationSummary)
-            ExplanationSection(title: "语法解析", text: item.grammarNotes)
-            ExplanationSection(title: "场景与语气", text: item.usageScenarios)
-            ExplanationSection(title: "可复用表达", text: item.keyPhrases)
-            ExplanationSection(title: "自然表达提示", text: item.naturalExpressionNotes)
+            HistorySelectedQuote(text: item.selectedText)
+            HistoryDetailExplanationSection(title: "中文精讲", text: item.explanationSummary)
+            HistoryDetailExplanationSection(title: "语法解析", text: item.grammarNotes)
+            HistoryDetailExplanationSection(title: "场景与语气", text: item.usageScenarios, style: .list)
+            HistoryDetailExplanationSection(title: "可复用表达", text: item.keyPhrases, style: .phraseList)
+            HistoryDetailExplanationSection(title: "自然表达提示", text: item.naturalExpressionNotes)
         }
-        .padding(12)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.background)
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .overlay {
             RoundedRectangle(cornerRadius: 8)
                 .stroke(.quaternary)
+        }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("History Detail")
+                    .font(.headline)
+                Text(item.createdAt.formatted(date: .abbreviated, time: .shortened))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Label(sourceSummary, systemImage: isSourceMissing ? "exclamationmark.triangle" : "doc.text")
+                    .font(.caption)
+                    .foregroundStyle(isSourceMissing ? .orange : .secondary)
+                    .lineLimit(2)
+            }
+            HistoryHeaderActionsLayout(spacing: 8) {
+                backButton
+                favoriteButton
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -745,6 +749,120 @@ private struct HistoryDetailView: View {
         }
         .buttonStyle(.bordered)
         .fixedSize(horizontal: true, vertical: false)
+    }
+}
+
+private struct HistorySelectedQuote: View {
+    let text: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Selected")
+                .font(.headline)
+            HStack(alignment: .top, spacing: 12) {
+                Rectangle()
+                    .fill(Color.accentColor.opacity(0.55))
+                    .frame(width: 2)
+                    .clipShape(Capsule())
+                Text(displayText)
+                    .font(.body)
+                    .lineSpacing(3)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(12)
+            .background(Color.secondary.opacity(0.06), in: RoundedRectangle(cornerRadius: 7))
+        }
+    }
+
+    private var displayText: String {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? "No selected text saved." : trimmed
+    }
+}
+
+private enum HistoryDetailExplanationSectionStyle {
+    case paragraph
+    case list
+    case phraseList
+}
+
+private struct HistoryDetailExplanationSection: View {
+    let title: String
+    let text: String
+    var style: HistoryDetailExplanationSectionStyle = .paragraph
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text(title)
+                .font(.headline)
+                .foregroundStyle(.primary)
+            content
+        }
+        .padding(.top, 2)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch style {
+        case .paragraph:
+            Text(displayText)
+                .font(.body)
+                .foregroundStyle(.primary)
+                .lineSpacing(4)
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        case .list:
+            bulletList
+        case .phraseList:
+            phraseList
+        }
+    }
+
+    private var bulletList: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            ForEach(Array(displayLines.enumerated()), id: \.offset) { _, line in
+                HStack(alignment: .top, spacing: 8) {
+                    Circle()
+                        .fill(Color.secondary.opacity(0.5))
+                        .frame(width: 4, height: 4)
+                        .padding(.top, 8)
+                    Text(line)
+                        .font(.body)
+                        .lineSpacing(3)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var phraseList: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(Array(displayLines.enumerated()), id: \.offset) { _, phrase in
+                Text(phrase)
+                    .font(.callout)
+                    .foregroundStyle(.primary)
+                    .textSelection(.enabled)
+                    .padding(.vertical, 2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    private var displayText: String {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? "No details returned." : trimmed
+    }
+
+    private var displayLines: [String] {
+        let lines = text
+            .components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        return lines.isEmpty ? ["No details returned."] : lines
     }
 }
 
