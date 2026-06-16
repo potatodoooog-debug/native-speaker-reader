@@ -166,6 +166,8 @@ swift run NativeSpeakerPDFRegression
 
 This probe checks the local PDF text layer for known artifact patterns, verifies conservative cleanup and context alignment, and confirms a full-document selection would trigger the size guard. It prints counts and pass/fail status, not book text. It is not part of the default round harness because it depends on local user-imported PDF samples.
 
+Latest local spot-check: on 2026-06-16 the probe passed against the imported Revolutionary Road sample, covering quoted `T said`, quoted `IT mean`, the multi-line longshoreman artifact, ordinary leading `a` negative cases, context alignment, and the full-document size guard. Mouse selection and `Command + A` still remain manual app checks.
+
 ## Screenshot Text Cleanup
 
 Image and screenshot imports run local Vision OCR, then apply a conservative cleanup pass before saving the document. The cleanup is designed for social and video-platform screenshots such as X/Twitter posts and YouTube comments: it removes obvious navigation labels, action buttons, standalone interaction counts, view counts, short timestamps, repeated lines, username metadata, and short OCR interaction noise while preserving the post body, comment text, video title, readable description text, hashtags, and links for reading.

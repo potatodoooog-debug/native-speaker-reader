@@ -920,7 +920,7 @@
       <strong>MurMur Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R69 Favorites Navigation Pass</div>
+    <div class="status">当前轮次：R70 Real PDF Regression Spot Check</div>
   </header>
 
   <main>
@@ -929,7 +929,7 @@
       <div class="metric"><span>Demo</span><strong>可体验</strong></div>
       <div class="metric"><span>Build</span><strong>通过</strong></div>
       <div class="metric"><span>Checks</span><strong>通过</strong></div>
-      <div class="metric"><span>Favorites</span><strong>检查完成</strong></div>
+      <div class="metric"><span>PDF Check</span><strong>通过</strong></div>
       <div class="metric"><span>GitHub</span><strong>已推送</strong></div>
     </section>
 
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R69 Favorites Navigation Pass</span>
-          <h1 id="pageTitle">收藏复习路径更稳</h1>
-          <p class="lead">R69 回到学习闭环：确认左侧 Favorites 是保存解释的复习入口，并用 CoreChecks 锁住 favorite 状态持久化。</p>
+          <span class="eyebrow">R70 Real PDF Regression Spot Check</span>
+          <h1 id="pageTitle">真实 PDF 探针通过</h1>
+          <p class="lead">R70 用本机导入的真实 PDF 跑过回归探针，确认已知 text-layer artifact 清理、上下文对齐和超大选区保护。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && Scripts/verify-round.sh --no-ai-validation</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>复查 Favorites -> History Detail -> source document 路径。</span></li>
-            <li><strong>2</strong><span>新增 favorite toggle 持久化 CoreChecks。</span></li>
-            <li><strong>3</strong><span>手测清单聚焦 Viewing in Explain 和跨文档切换。</span></li>
+            <li><strong>1</strong><span>`NativeSpeakerPDFRegression` 在真实样本上通过。</span></li>
+            <li><strong>2</strong><span>覆盖 quoted T said、IT mean、longshoreman artifact 和负例。</span></li>
+            <li><strong>3</strong><span>鼠标选择和 Command+A 仍保留为真实 App 手动 gate。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R69 不继续抠视觉细节，而是回到学习闭环：收藏保存解释，稍后从左侧 Favorites 重新打开，复习并回到原文。</p>
+          <p>R70 不改 UI，而是用真实 PDF 样本确认最容易受 text-layer 差异影响的清理路径和 Selection Size Guard。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>收藏入口</h3>
-          <p>左侧 Favorites 是保存解释的复习快捷入口，不只是状态展示。</p>
+          <h3>真实样本</h3>
+          <p>探针使用本机已导入 PDF，不把用户 PDF 正文放入仓库或日志。</p>
         </article>
         <article class="panel">
-          <h3>持久化检查</h3>
-          <p>CoreChecks 覆盖 favorite toggle 跨 repository reload 仍保持正确。</p>
+          <h3>清理回归</h3>
+          <p>确认已知 `T said`、`IT mean`、`T’m` 和 standalone `a` 场景仍按预期处理。</p>
         </article>
         <article class="panel">
-          <h3>真实手测</h3>
-          <p>下一步重点复查 Viewing in Explain、跨文档切换和返回当前解释。</p>
+          <h3>手动 gate</h3>
+          <p>鼠标 selection、PDF Selection Ready、Explain/Favorite 和 Command+A 仍需真实 App 复查。</p>
         </article>
       </div>
     </section>
@@ -1062,21 +1062,21 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>R69 已锁住 Favorites 数据基础；下一步建议用真实 App 完整走一遍 Favorites 导航。</p>
+          <p>R70 自动探针已通过；下一步建议做真实 App PDF mouse-selection gate。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
           <h3>App 手测</h3>
-          <p>创建或复用两个 saved explanations，favorite 后从左侧 Favorites 打开。</p>
+          <p>在真实 PDF 中鼠标选择已知 artifact passage，确认 Selected text 清理后再 Explain。</p>
         </article>
         <article class="panel">
-          <h3>状态确认</h3>
-          <p>确认 favorite row 显示 Viewing in Explain，跨文档 favorite 会切换 Library 选中项。</p>
+          <h3>PDF 收藏</h3>
+          <p>解释后 favorite，从左侧 Favorites 打开，确认 PDF 返回保存页。</p>
         </article>
         <article class="panel">
-          <h3>后续回归</h3>
-          <p>Favorites 路径确认后，下一轮建议做真实 PDF regression spot-check。</p>
+          <h3>大选区</h3>
+          <p>按 Command+A 或做超大选区，确认 UI 显示 Selection Too Large。</p>
         </article>
       </div>
     </section>
@@ -1124,6 +1124,7 @@
           <p><strong>Explain Focus / History Detail Hierarchy Pass</strong>：R67 让保存解释打开时进入复习态，隐藏空选择工作流，并把宽屏 Explain Focus 的内容限制到更适合阅读的宽度。</p>
           <p><strong>History Detail Reading Typography Pass</strong>：R68 让保存解释更像复习笔记：Selected 是引用块，解释正文行距更舒展，场景和短语更容易扫读。</p>
           <p><strong>Favorites Navigation Pass</strong>：R69 复查左侧 Favorites 作为复习入口的状态流，并用 CoreChecks 锁住 favorite toggle 持久化。</p>
+          <p><strong>Real PDF Regression Spot Check</strong>：R70 用本机真实 PDF 样本确认已知 text-layer artifact 清理、上下文对齐和 full-document size guard。</p>
           <p><strong>GitHub Skills Candidate Rule</strong>：高星 SwiftUI/design skills 只作为候选；安装由当前轮次是否需要额外设计判断决定，不由星数单独决定。</p>
           <p><strong>PDF Selection Context Alignment</strong>：R51 先用原始 PDFKit 选区定位上下文，再清理选区和上下文，避免 Explain 使用错误段落。</p>
           <p><strong>NativeSpeakerPDFRegression</strong>：R53 新增的可选本地真实 PDF 探针，检查 artifact 计数、上下文对齐、负例和 size guard，不打印 PDF 正文。</p>
@@ -2009,18 +2010,29 @@
       {
         id: "R69",
         title: "Favorites Navigation Pass",
-        date: "当前轮次",
+        date: "2026-06-16",
         status: "已落地",
         modules: ["Favorites", "History", "Sidebar", "Docs", "Verification"],
         purpose: "确认左侧 Favorites 是稳定的保存解释复习入口。",
         features: ["favorite persistence check", "sidebar review shortcut docs", "History Detail handoff checklist", "Viewing in Explain manual check"],
         files: ["NativeSpeakerCoreChecks/main.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
         checks: ["CoreChecks", "swift build", "verify-round --no-ai-validation", "package app"]
+      },
+      {
+        id: "R70",
+        title: "Real PDF Regression Spot Check",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["PDF", "Reader", "Selection", "Docs", "Verification"],
+        purpose: "用本机真实 PDF 样本确认已知 text-layer 清理和 size guard 没有回退。",
+        features: ["NativeSpeakerPDFRegression pass", "quoted T said artifact", "quoted IT mean artifact", "longshoreman multiline artifact", "ordinary leading a negative case", "manual mouse-selection gate"],
+        files: ["README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
+        checks: ["PDFRegression", "swift build", "CoreChecks", "verify-round --no-ai-validation", "package app"]
       }
     ];
 
     const state = {
-      selectedRound: "R69",
+      selectedRound: "R70",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -2209,7 +2221,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R69" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R70" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>

@@ -6,6 +6,39 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R70 - Real PDF Regression Spot Check
+
+Date: 2026-06-16
+
+Tag: `r70-real-pdf-regression-spot-check`
+
+Purpose: run the local real-PDF regression probe before final polish, without printing or committing user PDF text.
+
+Implemented:
+
+- Ran `swift run NativeSpeakerPDFRegression` against the local imported Revolutionary Road sample.
+- Confirmed the probe found the expected text-layer patterns: quoted `T said`, quoted `IT mean`, the multi-line longshoreman artifact, and ordinary leading `a` negative cases.
+- Confirmed the probe passed cleanup/context checks and full-document `Selection Too Large` guard.
+- Updated project memory to keep mouse selection and `Command + A` as explicit manual app gates.
+
+User value:
+
+- The highest-risk real PDF text-layer cleanup path is checked against an actual imported PDF, not only synthetic fixtures.
+- The probe reports counts and pass/fail status without exposing book text.
+- The remaining manual work is clear: real mouse selection, Explain/History/Favorite flow, and oversize selection behavior in the app.
+
+Verification:
+
+- `swift run NativeSpeakerPDFRegression`
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `Scripts/verify-round.sh --no-ai-validation`
+- `NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh`
+
+Reusable lesson:
+
+- Real PDF regression should stay sample-aware and privacy-preserving. Use counts and pass/fail status for automation, then keep UI gestures such as mouse selection and `Command + A` as manual gates.
+
 ## R69 - Favorites Navigation Pass
 
 Date: 2026-06-16
