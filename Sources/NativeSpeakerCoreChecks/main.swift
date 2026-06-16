@@ -42,6 +42,7 @@ struct NativeSpeakerCoreChecks {
         try readingStateStorePersistsPDFPageIndex()
         try sourceAnchorCodableRoundTrip()
         try sourceAnchorRejectsInvalidTextRanges()
+        try pdfSourceAnchorRoundTrip()
         try await pdfTextExtractorReportsTextLayer()
         try await pdfTextExtractorReportsOCRFallback()
         try await openAIClientRedactsAPIKeysInErrorMessages()
@@ -903,6 +904,21 @@ struct NativeSpeakerCoreChecks {
             ) == nil,
             "Mismatched source anchor should be rejected."
         )
+    }
+
+    private static func pdfSourceAnchorRoundTrip() throws {
+        let selectedText = "Hello world"
+        let anchor = SourceAnchor.pdfPage(3, selectedText: selectedText)
+
+        try check(anchor.kind == .pdfPageSearch, "PDF anchor kind should be pdfPageSearch.")
+        try check(anchor.pdfPage?.pageIndex == 3, "PDF anchor page index should be 3.")
+        try check(anchor.selectedTextFingerprint != nil, "PDF anchor should have a fingerprint.")
+
+        let encoded = try JSONEncoder().encode(anchor)
+        let decoded = try JSONDecoder().decode(SourceAnchor.self, from: encoded)
+        try check(decoded == anchor, "PDF source anchor should survive JSON round trip.")
+        try check(decoded.pdfPage?.pageIndex == 3, "Decoded PDF page index should be 3.")
+        try check(decoded.kind == .pdfPageSearch, "Decoded kind should be pdfPageSearch.")
     }
 
     private static func pdfTextExtractorReportsTextLayer() async throws {

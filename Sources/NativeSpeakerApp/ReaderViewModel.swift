@@ -28,6 +28,7 @@ final class ReaderViewModel: ObservableObject {
     @Published var selectedProviderPresetID: String
     @Published var isImporting = false
     @Published var pendingTextReveal: TextRevealRequest?
+    @Published var pendingPDFPageReveal: PDFPageRevealRequest?
     @Published private(set) var historyDetailItemID: UUID?
     @Published private(set) var historyDetailPrefersFavoritesFilter = false
     @Published private(set) var latestSavedLookup: LookupHistoryItem?
@@ -211,6 +212,7 @@ final class ReaderViewModel: ObservableObject {
         surroundingContext = context
         currentSourceAnchor = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : sourceAnchor
         pendingTextReveal = nil
+        pendingPDFPageReveal = nil
         explanationFailure = nil
         if didChangeSelection {
             explanation = nil
@@ -224,6 +226,7 @@ final class ReaderViewModel: ObservableObject {
         surroundingContext = ""
         currentSourceAnchor = nil
         pendingTextReveal = nil
+        pendingPDFPageReveal = nil
         explanation = nil
         latestSavedLookup = nil
         explanationFailure = ExplanationFailure(
@@ -267,6 +270,10 @@ final class ReaderViewModel: ObservableObject {
             ) {
                 pendingTextReveal = TextRevealRequest(documentID: document.id, range: range)
                 showStatus("Source passage highlighted in Reader.", systemImage: "text.magnifyingglass")
+            } else if let pageIndex = item.sourceAnchor?.pdfPage?.pageIndex,
+                      item.sourceAnchor?.kind == .pdfPageSearch {
+                pendingPDFPageReveal = PDFPageRevealRequest(documentID: document.id, pageIndex: pageIndex)
+                showStatus("Returned to saved page.", systemImage: "book.pages")
             } else if item.sourceAnchor?.kind == .textRange {
                 showStatus("Saved source position could not be matched. Showing saved explanation.", systemImage: "text.magnifyingglass")
             }
@@ -466,6 +473,7 @@ final class ReaderViewModel: ObservableObject {
         surroundingContext = ""
         currentSourceAnchor = nil
         pendingTextReveal = nil
+        pendingPDFPageReveal = nil
         explanation = nil
         explanationFailure = nil
         historyDetailPrefersFavoritesFilter = false
@@ -627,4 +635,10 @@ struct TextRevealRequest: Equatable, Identifiable {
     let id = UUID()
     var documentID: UUID
     var range: TextSourceRange
+}
+
+struct PDFPageRevealRequest: Equatable, Identifiable {
+    let id = UUID()
+    var documentID: UUID
+    var pageIndex: Int
 }

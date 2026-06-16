@@ -6,6 +6,40 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R64 - PDF Source Anchor Page Jump
+
+Date: 2026-06-16
+
+Tag: `r64-pdf-source-anchor-page-jump`
+
+Purpose: implement PDF page-level source anchors so new PDF Favorites and History items can return readers to the original page.
+
+Implemented:
+
+- Added `SourceAnchor.pdfPage(pageIndex:selectedText:)` factory method using the existing `PDFSourcePage` model and `.pdfPageSearch` enum case.
+- Captured the selection page index in `ReaderPane` when PDF text is selected, passing it as a source anchor to `updateSelection`.
+- Added `PDFPageRevealRequest` state and handling in `openHistoryItem` for `.pdfPageSearch` anchors.
+- Added `revealPage` method in `PDFKitReadingView.Coordinator` with UUID-based deduplication to allow repeated jumps to the same page.
+- Updated both macOS and iOS `PDFKitReadingView` to accept and execute page reveal requests.
+- Old History records without anchors remain compatible.
+
+User value:
+
+- Newly saved PDF favorites now return to the page where the selection happened, not the last-read page.
+- Repeated clicks on the same Favorite reliably jump back each time.
+- No misleading page-internal highlight is promised.
+
+Verification:
+
+- `swift build`
+- `swift run NativeSpeakerCoreChecks` (including new PDF anchor round-trip check)
+- `Scripts/verify-round.sh --no-ai-validation`
+- Manual app pass: select on later PDF page, explain, favorite, scroll away, click favorite from sidebar and history, confirm page jump works repeatedly.
+
+Reusable lesson:
+
+- Deduplication for reveal requests should use unique IDs (UUID per request), not the target value (page index). Using the target value prevents repeated navigation to the same destination.
+
 ## R63 - Text Source Anchor Jump
 
 Date: 2026-06-15

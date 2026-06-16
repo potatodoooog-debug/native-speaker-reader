@@ -32,6 +32,7 @@ struct ReaderPane: View {
             PDFKitReadingView(
                 url: url,
                 initialPageIndex: viewModel.pdfPageIndex(for: document),
+                revealRequest: viewModel.pendingPDFPageReveal,
                 onPageChange: { pageIndex in
                     viewModel.updatePDFPageIndex(pageIndex, for: document)
                 },
@@ -46,9 +47,11 @@ struct ReaderPane: View {
                         rawSelection: selectedText,
                         documentText: document.textContent
                     )
+                    let pageIndex = viewModel.pdfPageIndex(for: document)
                     viewModel.updateSelection(
                         text: payload.selectedText,
-                        context: payload.surroundingContext
+                        context: payload.surroundingContext,
+                        sourceAnchor: SourceAnchor.pdfPage(pageIndex, selectedText: payload.selectedText)
                     )
                 },
                 onOversizedSelection: { guardResult in

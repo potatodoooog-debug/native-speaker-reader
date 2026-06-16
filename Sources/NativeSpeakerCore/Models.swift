@@ -171,6 +171,14 @@ public struct SourceAnchor: Codable, Equatable, Sendable {
         )
     }
 
+    public static func pdfPage(_ pageIndex: Int, selectedText: String) -> SourceAnchor {
+        SourceAnchor(
+            kind: .pdfPageSearch,
+            pdfPage: PDFSourcePage(pageIndex: pageIndex),
+            selectedTextFingerprint: fingerprint(for: selectedText)
+        )
+    }
+
     public static func fingerprint(for text: String) -> String? {
         let normalized = normalizedText(text)
         guard !normalized.isEmpty else {

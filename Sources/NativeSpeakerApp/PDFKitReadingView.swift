@@ -10,6 +10,7 @@ import AppKit
 struct PDFKitReadingView: NSViewRepresentable {
     let url: URL
     let initialPageIndex: Int
+    let revealRequest: PDFPageRevealRequest?
     let onPageChange: (Int) -> Void
     let onSelectionChange: (String) -> Void
     let onOversizedSelection: (SelectionSizeGuardResult) -> Void
@@ -40,12 +41,16 @@ struct PDFKitReadingView: NSViewRepresentable {
             context.coordinator.observe(pdfView)
             context.coordinator.goToInitialPage(in: pdfView)
         }
+        if let revealRequest {
+            context.coordinator.revealPage(revealRequest, in: pdfView)
+        }
     }
 }
 #elseif os(iOS)
 struct PDFKitReadingView: UIViewRepresentable {
     let url: URL
     let initialPageIndex: Int
+    let revealRequest: PDFPageRevealRequest?
     let onPageChange: (Int) -> Void
     let onSelectionChange: (String) -> Void
     let onOversizedSelection: (SelectionSizeGuardResult) -> Void
@@ -76,6 +81,9 @@ struct PDFKitReadingView: UIViewRepresentable {
             context.coordinator.observe(pdfView)
             context.coordinator.goToInitialPage(in: pdfView)
         }
+        if let revealRequest {
+            context.coordinator.revealPage(revealRequest, in: pdfView)
+        }
     }
 }
 #endif
@@ -88,6 +96,7 @@ extension PDFKitReadingView {
         private let onSelectionChange: (String) -> Void
         private let onOversizedSelection: (SelectionSizeGuardResult) -> Void
         private weak var observedView: PDFView?
+        private var lastRevealedRequestID: UUID?
         #if os(macOS)
         private weak var observedScrollView: NSScrollView?
         private var scrollViewLookupRetryCount = 0
@@ -152,6 +161,19 @@ extension PDFKitReadingView {
                   let page = pdfView.document?.page(at: initialPageIndex) else {
                 return
             }
+            pdfView.go(to: page)
+            saveCurrentPage(in: pdfView)
+        }
+
+        @MainActor
+        func revealPage(_ request: PDFPageRevealRequest, in pdfView: PDFView) {
+            guard lastRevealedRequestID != request.id else {
+                return
+            }
+            guard let page = pdfView.document?.page(at: request.pageIndex) else {
+                return
+            }
+            lastRevealedRequestID = request.id
             pdfView.go(to: page)
             saveCurrentPage(in: pdfView)
         }

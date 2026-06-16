@@ -4,10 +4,10 @@ Last updated: 2026-06-15
 
 ## Current Snapshot
 
-- Latest round: R63 Text Source Anchor Jump.
-- Latest tag target: `r63-text-source-anchor-jump`.
-- Previous planning round: R62 Source Anchor Design Note.
-- Previous planning tag: `r62-source-anchor-design-note`.
+- Latest round: R64 PDF Source Anchor Page Jump.
+- Latest tag target: `r64-pdf-source-anchor-page-jump`.
+- Previous round: R63 Text Source Anchor Jump.
+- Previous tag: `r63-text-source-anchor-jump`.
 - App display name: `MurMur Reader`.
 - Internal package/product, bundle id, Keychain service, UserDefaults keys, and Application Support directory still use `NativeSpeakerReader`.
 - Current double-click app path: `/Users/elriclee/Documents/native-speaker-reader/dist/MurMur Reader.app`.
@@ -93,29 +93,21 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 - Visual evidence is not enough when a bug depends on one character, quote mark, apostrophe style, or stray line. Convert the observed UI text into an exact string regression before calling the fix verified.
 - Harness commands are the loop's verification layer. Skills are optional expert tools for specific round types.
 
+## Completed This Session
+
+- Text source-anchor manual app pass: all six steps verified (select, explain, favorite, sidebar jump+highlight, history detail, back to current, old history compatibility). Issue found was stale app binary predating R63 commit; repackaged and retested successfully.
+- PDF source-anchor implementation: new PDF History/Favorite records save the selection page index. Clicking a PDF Favorite or History item jumps to the saved page. No page-internal text highlight (deferred). Verified with manual app pass.
+
 ## Next Candidate Tasks
 
-1. Text source-anchor manual app pass.
+1. Library selection and duplicate document investigation.
 
-Create or reuse a newly saved Text explanation and verify:
+Diagnose and fix:
 
-- Select text from an imported text document or demo article.
-- Explain the selection and favorite the saved History item.
-- Click the favorite from the left sidebar.
-- Confirm the source document opens and the original text range briefly highlights in the Reader.
-- Confirm the History Detail still opens in Explain and `Back to Current` still returns to the current explanation.
-- Confirm old History items without anchors still open saved explanation details without jump wording.
+- Library sidebar documents may not respond to click selection in some cases.
+- Repeated imports of the same PDF create duplicate entries instead of reopening the existing document.
 
-2. PDF source-anchor design pass.
-
-Use `Docs/source-anchor-design-note.md` Phase 2 to decide the smallest PDF page/search implementation:
-
-- Capture selection page index from PDFKit selection pages.
-- Store optional `pdfPage.pageIndex` only for new PDF History records.
-- On open, navigate to page first, then attempt best-effort search.
-- Keep failure behavior honest: stay on saved page or saved explanation, no exact highlight promise.
-
-3. History Detail header fit pass in the app.
+2. History Detail header fit pass in the app.
 
 Create or reuse a favorite explanation and verify:
 
