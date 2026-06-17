@@ -920,7 +920,7 @@
       <strong>MurMur Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R71 PDF Manual Gate Page Hints</div>
+    <div class="status">当前轮次：R72 PDF Manual Gate Confirmed</div>
   </header>
 
   <main>
@@ -929,7 +929,7 @@
       <div class="metric"><span>Demo</span><strong>可体验</strong></div>
       <div class="metric"><span>Build</span><strong>通过</strong></div>
       <div class="metric"><span>Checks</span><strong>通过</strong></div>
-      <div class="metric"><span>PDF Gate</span><strong>手测就绪</strong></div>
+      <div class="metric"><span>PDF Gate</span><strong>手测通过</strong></div>
       <div class="metric"><span>GitHub</span><strong>已推送</strong></div>
     </section>
 
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R71 PDF Manual Gate Page Hints</span>
-          <h1 id="pageTitle">PDF 手测定位更快</h1>
-          <p class="lead">R71 不假装自动化替代 PDFKit 鼠标手势，而是让真实 PDF 探针输出页码提示，方便下一次桌面 App 手测快速定位目标段落。</p>
-          <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && swift run NativeSpeakerPDFRegression</div>
+          <span class="eyebrow">R72 PDF Manual Gate Confirmed</span>
+          <h1 id="pageTitle">真实 PDF 手测通过</h1>
+          <p class="lead">R72 关闭 PDF 真实 App gate：鼠标选区清理、PDF Selection Ready、Explain/Favorite/History 返回页、Back to Current 和 Selection Too Large 都已确认。</p>
+          <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && Scripts/verify-round.sh --no-ai-validation</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>探针通过后输出 known artifact 的页码提示。</span></li>
-            <li><strong>2</strong><span>只打印文件名、计数和页码，不打印 PDF 正文。</span></li>
-            <li><strong>3</strong><span>鼠标选择、PDF Selection Ready 和 Command+A 仍由真实 App 手测确认。</span></li>
+            <li><strong>1</strong><span>PDF mouse selection 真实 App 手测通过。</span></li>
+            <li><strong>2</strong><span>known artifact 清理和大选区保护均可见。</span></li>
+            <li><strong>3</strong><span>截图不入库，避免保存 PDF 正文。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R71 不改产品 UI，而是减少真实 PDF 手测前的定位成本，让剩余 manual gate 更容易稳定执行。</p>
+          <p>R72 不改产品 UI，而是把 R70/R71 留下的真实 App PDF gate 正式确认并记录到项目记忆。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>页码提示</h3>
-          <p>探针会输出 quoted `T said`、quoted `IT mean` 和 longshoreman artifact 的首个匹配页码。</p>
+          <h3>选区清理</h3>
+          <p>真实 PDF 鼠标选区会显示 `PDF Selection Ready`，并把 known artifact 清成可解释文本。</p>
         </article>
         <article class="panel">
-          <h3>隐私边界</h3>
-          <p>输出仍限制在文件名、计数、页码和 pass/fail，不把 PDF 正文放进日志或文档。</p>
+          <h3>复习闭环</h3>
+          <p>Explain 后 favorite，从左侧 Favorites 打开能回到保存页，`Back to Current` 正常。</p>
         </article>
         <article class="panel">
-          <h3>诚实 gate</h3>
-          <p>坐标级 synthetic dragging 不能作为 PDFKit 真实鼠标选择证据，下一步仍做桌面手测。</p>
+          <h3>保护反馈</h3>
+          <p>`Command+A` 或超大选区显示 `Selection Too Large`，不会把整本 PDF 塞进 Explain。</p>
         </article>
       </div>
     </section>
@@ -1062,21 +1062,21 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>R71 已把目标页码提示加入探针；下一步建议按这些页码做真实 App PDF mouse-selection gate。</p>
+          <p>R72 关闭 PDF manual gate；下一步建议做 Reader / Explain final polish。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>App 手测</h3>
-          <p>先跑 `swift run NativeSpeakerPDFRegression`，再按页码提示到真实 PDF 中鼠标选择 artifact passage。</p>
+          <h3>反馈层级</h3>
+          <p>检查按钮反馈、状态消息和历史提示是否足够清楚、克制、及时。</p>
         </article>
         <article class="panel">
-          <h3>PDF 收藏</h3>
-          <p>确认 `PDF Selection Ready` 后解释并 favorite，从左侧 Favorites 打开，确认 PDF 返回保存页。</p>
+          <h3>复习流</h3>
+          <p>Current explanation、History Detail、Favorites review 应继续像一个连续学习闭环。</p>
         </article>
         <article class="panel">
-          <h3>大选区</h3>
-          <p>按 Command+A 或做超大选区，确认 UI 显示 Selection Too Large。</p>
+          <h3>视觉收束</h3>
+          <p>保留当前安静风格，优先微调密度、对齐、文案和状态，而不是做大改版。</p>
         </article>
       </div>
     </section>
@@ -1126,6 +1126,7 @@
           <p><strong>Favorites Navigation Pass</strong>：R69 复查左侧 Favorites 作为复习入口的状态流，并用 CoreChecks 锁住 favorite toggle 持久化。</p>
           <p><strong>Real PDF Regression Spot Check</strong>：R70 用本机真实 PDF 样本确认已知 text-layer artifact 清理、上下文对齐和 full-document size guard。</p>
           <p><strong>PDF Manual Gate Page Hints</strong>：R71 让真实 PDF 探针输出 known artifact 页码，降低桌面鼠标选择手测成本，同时不打印 PDF 正文。</p>
+          <p><strong>PDF Manual Gate Confirmed</strong>：R72 由用户真实 App 手测确认 PDF 选区清理、Explain/Favorite/History 返回页、Back to Current 和大选区保护。</p>
           <p><strong>GitHub Skills Candidate Rule</strong>：高星 SwiftUI/design skills 只作为候选；安装由当前轮次是否需要额外设计判断决定，不由星数单独决定。</p>
           <p><strong>PDF Selection Context Alignment</strong>：R51 先用原始 PDFKit 选区定位上下文，再清理选区和上下文，避免 Explain 使用错误段落。</p>
           <p><strong>NativeSpeakerPDFRegression</strong>：R53 新增的可选本地真实 PDF 探针，检查 artifact 计数、上下文对齐、负例和 size guard，不打印 PDF 正文。</p>
@@ -2033,18 +2034,29 @@
       {
         id: "R71",
         title: "PDF Manual Gate Page Hints",
-        date: "当前轮次",
+        date: "2026-06-16",
         status: "已落地",
         modules: ["PDF", "Harness", "Manual Gate", "Docs", "Verification"],
         purpose: "让真实 PDF 探针输出页码提示，降低桌面鼠标选择手测成本。",
         features: ["manual page hints", "quoted T said page", "quoted IT mean page", "longshoreman page", "privacy-preserving output", "manual PDFKit gate"],
         files: ["NativeSpeakerPDFRegression/main.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
         checks: ["PDFRegression", "swift build", "CoreChecks", "verify-round --no-ai-validation", "package app"]
+      },
+      {
+        id: "R72",
+        title: "PDF Manual Gate Confirmed",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["PDF", "Reader", "Explain", "Favorites", "Manual Gate", "Docs", "Verification"],
+        purpose: "记录真实桌面 App PDF 手测通过，关闭 PDF mouse-selection manual gate。",
+        features: ["PDF Selection Ready confirmed", "known artifact cleanup confirmed", "Explain Favorite History return", "Back to Current confirmed", "Selection Too Large confirmed", "no PDF screenshots committed"],
+        files: ["README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
+        checks: ["manual app pass", "PDFRegression", "swift build", "CoreChecks", "verify-round --no-ai-validation", "package app"]
       }
     ];
 
     const state = {
-      selectedRound: "R71",
+      selectedRound: "R72",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -2233,7 +2245,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R71" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R72" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>

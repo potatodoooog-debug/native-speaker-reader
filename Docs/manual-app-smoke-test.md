@@ -240,7 +240,7 @@ swift run NativeSpeakerPDFRegression
 
 This checks the local imported PDF text layer for known cleanup patterns and Selection Size Guard behavior. It does not replace mouse selection, Explain, History, or `Command + A` app testing.
 
-Latest local probe note: R71 prints page hints for the first quoted `T said`, quoted `IT mean`, and multi-line longshoreman matches after the probe passes. Manual app verification is still required for mouse selection gestures, the visible `PDF Selection Ready` state, Explain/History/Favorite flow, PDF saved-page return, and `Command + A` / large-selection UI behavior.
+Latest local probe note: R71 prints page hints for the first quoted `T said`, quoted `IT mean`, and multi-line longshoreman matches after the probe passes. R72 user testing confirmed the real desktop app gate: mouse selection gestures, visible `PDF Selection Ready`, PDF cleanup in Selected text, Explain/History/Favorite flow, PDF saved-page return, `Back to Current`, and `Command + A` / large-selection `Selection Too Large` behavior.
 
 ## Dashboard Check
 

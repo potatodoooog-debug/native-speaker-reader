@@ -166,7 +166,7 @@ swift run NativeSpeakerPDFRegression
 
 This probe checks the local PDF text layer for known artifact patterns, verifies conservative cleanup and context alignment, and confirms a full-document selection would trigger the size guard. It prints counts and pass/fail status, not book text. It is not part of the default round harness because it depends on local user-imported PDF samples.
 
-Latest local spot-check: on 2026-06-16 the probe passed against the imported Revolutionary Road sample, covering quoted `T said`, quoted `IT mean`, the multi-line longshoreman artifact, ordinary leading `a` negative cases, context alignment, and the full-document size guard. Mouse selection and `Command + A` still remain manual app checks.
+Latest local spot-check: on 2026-06-16 the probe passed against the imported Revolutionary Road sample, covering quoted `T said`, quoted `IT mean`, the multi-line longshoreman artifact, ordinary leading `a` negative cases, context alignment, and the full-document size guard. On 2026-06-17, the real desktop app manual gate also passed for mouse selection cleanup, `PDF Selection Ready`, Explain/Favorite/History saved-page return, `Back to Current`, and `Selection Too Large`.
 
 ## Screenshot Text Cleanup
 

@@ -1,13 +1,13 @@
 # MurMur Reader State
 
-Last updated: 2026-06-16
+Last updated: 2026-06-17
 
 ## Current Snapshot
 
-- Latest round: R71 PDF Manual Gate Page Hints.
-- Latest tag target: `r71-pdf-manual-gate-page-hints`.
-- Previous round: R70 Real PDF Regression Spot Check.
-- Previous tag: `r70-real-pdf-regression-spot-check`.
+- Latest round: R72 PDF Manual Gate Confirmed.
+- Latest tag target: `r72-pdf-manual-gate-confirmed`.
+- Previous round: R71 PDF Manual Gate Page Hints.
+- Previous tag: `r71-pdf-manual-gate-page-hints`.
 - App display name: `MurMur Reader`.
 - Internal package/product, bundle id, Keychain service, UserDefaults keys, and Application Support directory still use `NativeSpeakerReader`.
 - Current double-click app path: `/Users/elriclee/Documents/native-speaker-reader/dist/MurMur Reader.app`.
@@ -74,6 +74,7 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 - `NativeSpeakerPDFRegression` checks local real PDF text-layer artifacts without printing PDF text and stays outside the default harness because it depends on local user-imported samples.
 - R70 local run passed against the imported Revolutionary Road sample: quoted `T said`, quoted `IT mean`, the multi-line longshoreman artifact, ordinary leading `a` negative cases, context alignment, and full-document size guard were covered. Mouse selection and `Command + A` remain manual app gates.
 - R71 keeps that privacy-preserving probe but now prints page hints for the first quoted `T said`, quoted `IT mean`, and multi-line longshoreman matches so the desktop mouse-selection gate is faster to run.
+- R72 real desktop app manual pass is confirmed by user testing: PDF mouse selections show `PDF Selection Ready`, known artifacts clean correctly in Selected text, Explain/Favorite/History return to the saved PDF page, `Back to Current` works, and `Command + A` / large selection shows `Selection Too Large`.
 - Oversized selections are blocked before they enter Selection, Explain prompts, or History.
 - Demo/sample content can use Preview explanations without an API key.
 - User-imported text, screenshots, and PDFs require a live provider before Explain.
@@ -113,30 +114,22 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 - Favorites navigation pass: reviewed the sidebar Favorites -> History Detail -> source document path and added a CoreChecks persistence check for favorite toggles.
 - Real PDF regression spot-check: `swift run NativeSpeakerPDFRegression` passed on the local imported Revolutionary Road sample, confirming the known artifact cleanup and size guard without printing PDF text.
 - PDF manual gate page hints: `NativeSpeakerPDFRegression` now prints page numbers for the first known artifact matches, making the remaining desktop mouse-selection pass easier without exposing PDF text.
+- PDF manual gate confirmed: user verified the real desktop App PDF selection cleanup, Favorite saved-page return, `Back to Current`, and `Selection Too Large` flows with screenshots and direct use.
 - Library sidebar click selection: replaced broken `List(selection:)` with explicit `onTapGesture` per row. Root cause was SwiftUI's selection binding failing with class (reference type) models on macOS.
 - PDF import duplicate detection: imports with matching filename slug + file size switch to existing document instead of creating duplicates. Automated test added.
 - Reading position persistence: text documents save scroll fraction, PDF documents save page index. Both survive document switching reliably. Fixed Coordinator callback binding bug where `onPageChange` was permanently bound to the first loaded document.
 
 ## Next Candidate Tasks
 
-1. Manual PDF mouse-selection gate.
+1. Reader / Explain final polish.
 
-Use the same real PDF sample in the desktop app. Run `swift run NativeSpeakerPDFRegression` first and use its page hints to verify:
-
-- Mouse-select the known quoted artifact passage and confirm the Selected text is cleaned.
-- Select the multi-line longshoreman passage and confirm the standalone `a` line does not appear.
-- Press `Command + A` or make a very large selection and confirm `Selection Too Large`.
-- Explain a PDF selection, favorite it, open it from the sidebar, and confirm the PDF returns to the saved page.
-
-2. Reader / Explain final polish.
-
-Look for small rough edges after R70:
+Look for small rough edges after R72:
 
 - Button feedback and status messages should be understandable.
 - The compact live provider pill should stay out of the way.
 - Current explanation, History Detail, and Favorites review should feel like one loop.
 
-3. Real app Favorites navigation check.
+2. Real app Favorites navigation check.
 
 Use the desktop app with two saved explanations and verify:
 
@@ -146,7 +139,7 @@ Use the desktop app with two saved explanations and verify:
 - If the favorite belongs to another document, the Library selection switches to that source document.
 - `Back to Current`, Favorite/Favorited, and delete confirmation still work.
 
-4. Real app typography pass check.
+3. Real app typography pass check.
 
 Reopen the desktop app, open the same saved `History Detail`, and verify:
 
@@ -156,7 +149,7 @@ Reopen the desktop app, open the same saved `History Detail`, and verify:
 - `可复用表达` reads as a compact phrase list.
 - `Back to Current` and Favorite/Favorited remain grouped and fully readable.
 
-5. Cross-document source-anchor review.
+4. Cross-document source-anchor review.
 
 Create or reuse at least two saved explanations and verify:
 
@@ -166,7 +159,7 @@ Create or reuse at least two saved explanations and verify:
 - If the favorite belongs to another document, the Library selection switches to that source document.
 - Delete confirmation still names the selected text.
 
-6. Explain Focus / Balanced hierarchy pass in the app.
+5. Explain Focus / Balanced hierarchy pass in the app.
 
 Reopen the desktop app and verify the same History Detail / Reading Focus / Explain Focus flow in a wider window:
 
@@ -175,7 +168,7 @@ Reopen the desktop app and verify the same History Detail / Reading Focus / Expl
 - The long explanation body should stay inside a readable-width column in `Explain Focus`.
 - `Balanced` should still feel calm and not show extra visual noise above history review.
 
-7. Explain panel focus pass in the app.
+6. Explain panel focus pass in the app.
 
 Use the same real PDF sample or any imported text and verify:
 
@@ -183,7 +176,7 @@ Use the same real PDF sample or any imported text and verify:
 - The compact top pill still shows the live provider path.
 - After explaining a selection, the saved notice says the current explanation is shown below and saved in History.
 
-8. Real PDF regression spot-check.
+7. Future real PDF regression spot-check.
 
 Use the same real PDF sample in the app and verify:
 
@@ -198,15 +191,15 @@ Use the same real PDF sample in the app and verify:
 - The explanation context stays near the selected paragraph, not the start of the PDF.
 - Accidental `Command + A` or very large selection shows `Selection Too Large`.
 
-9. Reader / Explain polish.
+8. Reader / Explain polish.
 
-Continue with button feedback, compact review flow, or future source-location planning after the R71 PDF manual gate is confirmed.
+Continue with button feedback, compact review flow, or future source-location planning after the R72 PDF manual gate confirmation.
 
-10. Settings information hierarchy polish.
+9. Settings information hierarchy polish.
 
 Keep Settings preset-first and user-facing. Avoid turning it into a technical provider form.
 
-11. GitHub skills decision point.
+10. GitHub skills decision point.
 
 If a future visual round feels harder to judge than current SwiftUI/layout work, consider enabling one external GitHub skill before editing:
 

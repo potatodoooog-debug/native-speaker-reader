@@ -6,6 +6,42 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R72 - PDF Manual Gate Confirmed
+
+Date: 2026-06-17
+
+Tag: `r72-pdf-manual-gate-confirmed`
+
+Purpose: close the remaining real desktop PDF manual gate after the R70 regression probe and R71 page hints.
+
+Implemented:
+
+- Recorded user-confirmed real App testing for the imported Revolutionary Road PDF.
+- Confirmed PDF mouse selections show `PDF Selection Ready` in the Reader header and Explain selection card.
+- Confirmed the known PDF text-layer artifacts clean correctly in Selected text: multi-line longshoreman selection removes the standalone `a`, `T’m` cleans to `I’m`, and `IT mean` cleans to `I mean`.
+- Confirmed Explain/Favorite/History saved-page return and `Back to Current` work smoothly in the real App.
+- Confirmed accidental `Command + A` / large selection shows `Selection Too Large` instead of filling the Explain panel with the PDF text.
+- Did not commit the user screenshots because they contain book page text; this log records only behavior-level evidence.
+
+User value:
+
+- The riskiest PDF reading loop is now verified end to end in the real desktop App, not only by harnesses.
+- Users can select messy PDF text, get clean explanation input, save/favorite it, return to the source page, and recover from accidental large selections.
+- The project memory now clearly separates harness coverage from confirmed manual App behavior.
+
+Verification:
+
+- User manual App pass with screenshot evidence.
+- `swift run NativeSpeakerPDFRegression`
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `Scripts/verify-round.sh --no-ai-validation`
+- `NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh`
+
+Reusable lesson:
+
+- Real App screenshots are valuable verification evidence, but do not commit them when they contain copyrighted or private reading content. Record behavior-level facts and keep the exact text-layer regressions in local harnesses.
+
 ## R71 - PDF Manual Gate Page Hints
 
 Date: 2026-06-16
