@@ -920,7 +920,7 @@
       <strong>MurMur Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R74 Reader Explain Polish App Check</div>
+    <div class="status">当前轮次：R75 Button Toast Header Polish Check</div>
   </header>
 
   <main>
@@ -943,13 +943,13 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R74 Reader Explain Polish App Check</span>
-          <h1 id="pageTitle">复习区真实观感通过</h1>
-          <p class="lead">R74 复查 R73 的 History/Favorites polish：Balanced、Reading Focus、Explain Focus 下的 scope 文案、badge 和窄 Explain 宽度都保持清楚不拥挤。</p>
+          <span class="eyebrow">R75 Button Toast Header Polish Check</span>
+          <h1 id="pageTitle">按钮与状态反馈复查通过</h1>
+          <p class="lead">R75 复查按钮反馈、toast 状态和 History Detail header：当前体验保持安静、清楚，没有必要继续叠加 UI chrome。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && Scripts/verify-round.sh --no-ai-validation</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>用户确认三种布局观感都很好。</span></li>
-            <li><strong>2</strong><span>Codex 临时截图复查未发现拥挤。</span></li>
+            <li><strong>1</strong><span>用户确认当前按钮和状态体验不错。</span></li>
+            <li><strong>2</strong><span>Codex 复查桌面 App 与相关 SwiftUI 源码。</span></li>
             <li><strong>3</strong><span>截图不入库，避免保存 PDF 正文。</span></li>
           </ul>
         </div>
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R74 不继续叠 UI，而是确认 R73 polish 在真实桌面 App 里成立，再把下一步收窄到按钮和状态反馈。</p>
+          <p>R75 不做源码改动，而是确认按钮、toast 和 History Detail header 已经符合当前克制的 App 风格。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>布局复查</h3>
-          <p>Balanced、Reading Focus、Explain Focus 下的复习区都保持可读。</p>
+          <h3>按钮反馈</h3>
+          <p>禁用 Explain、Back to Current、Favorite/Favorited 和行内操作保持可理解。</p>
         </article>
         <article class="panel">
-          <h3>密度确认</h3>
-          <p>scope 文案、计数、Favorite badge 和分页区域没有压迫感。</p>
+          <h3>Toast 状态</h3>
+          <p>保存、返回页、source missing、删除等状态继续使用底部轻量 toast。</p>
         </article>
         <article class="panel">
-          <h3>继续小步</h3>
-          <p>下一步只看按钮反馈、toast 状态和 History Detail header 是否还需要微调。</p>
+          <h3>Header 稳定</h3>
+          <p>History Detail header 仍使用确定性布局，避免回到不可靠的 ViewThatFits 按钮包裹。</p>
         </article>
       </div>
     </section>
@@ -1062,21 +1062,21 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>R74 已确认复习区观感；下一步建议做按钮、toast 和 History Detail header 的轻量复查。</p>
+          <p>R75 已确认按钮和状态反馈；下一步建议转向更窄的真实使用路径复查。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>按钮反馈</h3>
-          <p>确认 Explain、Back to Current、Favorite/Favorited、删除按钮的状态足够明确。</p>
+          <h3>Favorites 跨文档复查</h3>
+          <p>用两个 saved explanations 再走一次左侧 Favorites、跨文档切换、Back to Current 和删除确认。</p>
         </article>
         <article class="panel">
-          <h3>Toast 状态</h3>
-          <p>确认保存、返回保存页、source missing、删除等 toast 不吵但能被看见。</p>
+          <h3>真实长历史分页</h3>
+          <p>当 History 超过一页时，再检查 Page menu、上一页/下一页和当前文档过滤组合。</p>
         </article>
         <article class="panel">
-          <h3>Header Fit</h3>
-          <p>再次看 History Detail header 在窄 Explain 宽度下是否保持稳定。</p>
+          <h3>设置层级</h3>
+          <p>后续可看 Settings 是否继续保持 preset-first，而不是变成技术配置表。</p>
         </article>
       </div>
     </section>
@@ -2069,18 +2069,29 @@
       {
         id: "R74",
         title: "Reader Explain Polish App Check",
-        date: "当前轮次",
+        date: "2026-06-17",
         status: "已落地",
         modules: ["SwiftUI", "Reader", "Explain", "History", "Favorites", "UX", "Docs", "Verification"],
         purpose: "确认 R73 复习区 polish 在真实桌面 App 的多种布局下观感良好。",
         features: ["Balanced visual pass", "Reading Focus visual pass", "Explain Focus visual pass", "scope copy readable", "Favorite badge readable", "no screenshots committed"],
         files: ["README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
         checks: ["manual app pass", "desktop screenshot inspection", "swift build", "CoreChecks", "verify-round --no-ai-validation", "package app"]
+      },
+      {
+        id: "R75",
+        title: "Button Toast Header Polish Check",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["SwiftUI", "Reader", "Explain", "History", "Favorites", "UX", "Docs", "Verification"],
+        purpose: "确认按钮反馈、toast 状态和 History Detail header 已经足够清楚克制，不需要继续加 UI。",
+        features: ["disabled Explain state reviewed", "toast style reviewed", "History header layout reviewed", "Favorite button reviewed", "row actions reviewed", "no SwiftUI source change"],
+        files: ["Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
+        checks: ["user app feedback", "desktop screenshot inspection", "source review", "swift build", "CoreChecks", "verify-round --no-ai-validation", "package app"]
       }
     ];
 
     const state = {
-      selectedRound: "R74",
+      selectedRound: "R75",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -2269,7 +2280,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R74" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R75" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>

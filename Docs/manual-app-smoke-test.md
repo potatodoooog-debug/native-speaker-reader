@@ -139,8 +139,8 @@ Expected purpose: verify History stays manageable as saved explanations grow.
 20. Click the trash button again, confirm deletion, and verify the row disappears.
 21. If more than ten history items exist, confirm only one page is shown at a time.
 22. Use the left/right page buttons and the Page menu to jump between pages.
-23. Confirm the document scope switch is labeled `Only This Document`.
-24. Confirm the switch shows a count like `1 here · 2 total`.
+23. Confirm the document scope switch is labeled `Current Document`.
+24. Confirm the switch shows a count like `1 here · 2 available`.
 25. Turn it on and confirm History only shows saved explanations from the current document.
 26. Turn it off and confirm History returns to the broader list.
 
@@ -210,7 +210,7 @@ Pass criteria: text import, selection, explanation, history persistence, and tex
 
 Pass criteria: History/Favorites review remains dense but readable, active review state is visible, and the current-document scope is understandable without extra instruction.
 
-Latest local note: R74 user review confirmed Balanced, Reading Focus, and Explain Focus all looked good after the R73 review polish. Codex also inspected a desktop screenshot and found the scope text, counts, and `Favorite` badges readable without crowding the narrow Explain panel.
+Latest local note: R75 user review confirmed the current button and status experience feels good after the R73/R74 polish. Codex also inspected the desktop App and relevant source paths for disabled Explain state, History/Favorites density, toast styling, and deterministic History Detail header layout; no extra UI change was needed.
 
 ## Screenshot Or Image Import
 

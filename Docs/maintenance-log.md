@@ -6,6 +6,43 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R75 - Button Toast Header Polish Check
+
+Date: 2026-06-17
+
+Tag: `r75-button-toast-header-polish-check`
+
+Purpose: verify the remaining button feedback, toast/status messages, and History Detail header polish after the R74 layout pass.
+
+Implemented:
+
+- Recorded the user-confirmed impression that the current button and status experience feels good.
+- Inspected the real desktop App in Balanced layout: disabled `Explain Selection`, History scope copy, `Favorite` badges, row action icons, and left Favorites remained readable without crowding.
+- Re-read the relevant SwiftUI paths for `Back to Current`, Favorite/Favorited, History row favorite/delete buttons, disabled Explain state, and bottom toast styling.
+- Confirmed the History Detail header still uses deterministic `HistoryHeaderActionsLayout` with non-compressing labels, not `ViewThatFits`.
+- Kept screenshots out of the repository because the real App view included imported PDF text.
+- Made no SwiftUI source changes because the current UI already fits MurMur Reader's quiet review style.
+
+User value:
+
+- The app avoids another visual churn pass when the current experience is already calm.
+- Buttons, badges, and toast feedback now have a recorded real-App/source review before the next feature round.
+- Future work can move to narrower product risks instead of reopening the same History/Favorites density question.
+
+Verification:
+
+- User real App feedback.
+- Codex desktop screenshot inspection.
+- Source review of `ExplanationPanel.swift`, `ContentView.swift`, `ReaderViewModel.swift`, and `LibrarySidebar.swift`.
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `Scripts/verify-round.sh --no-ai-validation`
+- `NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh`
+
+Reusable lesson:
+
+- When a visual polish candidate already passes the Product Design Gate, the best change can be documentation: preserve the evidence, do not add more chrome, and spend the next round on a higher-value risk.
+
 ## R74 - Reader Explain Polish App Check
 
 Date: 2026-06-17
