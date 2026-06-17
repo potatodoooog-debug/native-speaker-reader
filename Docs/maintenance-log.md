@@ -6,6 +6,43 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R77 - History Detail Typography App Check
+
+Date: 2026-06-17
+
+Tag: `r77-history-detail-typography-app-check`
+
+Purpose: confirm the saved-explanation reading typography in Balanced and Explain Focus before moving on to Settings.
+
+Implemented:
+
+- Recorded the user-confirmed real App review that Balanced mode feels comfortable for `Selected`, `中文精讲`, `语法解析`, `场景与语气`, `可复用表达`, and `自然表达提示`.
+- Recorded the user-confirmed real App review that Explain Focus also keeps the same saved explanation readable, with a calm column width and good section rhythm.
+- Reviewed the screenshots with the Product Design Gate and local `frontend-skill`: the quote block, section spacing, bullet rhythm, phrase list, and action header all support review without extra chrome.
+- Decided not to install additional GitHub SwiftUI/design skills for this round because the current design question is already resolved by real App evidence and local design gates.
+- Did not commit screenshots because the visible App state includes imported PDF text.
+- Made no SwiftUI source changes.
+
+User value:
+
+- The saved explanation review surface now has recorded real App evidence instead of relying on implementation intent.
+- The app avoids unnecessary typography churn after the user-visible experience already feels comfortable.
+- The next product risk is clearer: Settings hierarchy can be reviewed without reopening the History Detail typography question.
+
+Verification:
+
+- User real App visual pass in Balanced.
+- User real App visual pass in Explain Focus.
+- Codex screenshot/design review using Product Design Gate and local `frontend-skill`.
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `Scripts/verify-round.sh --no-ai-validation`
+- `NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh`
+
+Reusable lesson:
+
+- A typography pass is complete when real reading feels calm across the target layouts. Do not keep tuning line spacing, cards, or accents just because more micro-options exist.
+
 ## R76 - History Pagination Label Polish
 
 Date: 2026-06-17

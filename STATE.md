@@ -4,10 +4,10 @@ Last updated: 2026-06-17
 
 ## Current Snapshot
 
-- Latest round: R76 History Pagination Label Polish.
-- Latest tag target: `r76-history-pagination-label-polish`.
-- Previous round: R75 Button Toast Header Polish Check.
-- Previous tag: `r75-button-toast-header-polish-check`.
+- Latest round: R77 History Detail Typography App Check.
+- Latest tag target: `r77-history-detail-typography-app-check`.
+- Previous round: R76 History Pagination Label Polish.
+- Previous tag: `r76-history-pagination-label-polish`.
 - App display name: `MurMur Reader`.
 - Internal package/product, bundle id, Keychain service, UserDefaults keys, and Application Support directory still use `NativeSpeakerReader`.
 - Current double-click app path: `/Users/elriclee/Documents/native-speaker-reader/dist/MurMur Reader.app`.
@@ -86,6 +86,7 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 - R74 real desktop app review confirmed the R73 polish looks good in Balanced, Reading Focus, and Explain Focus: scope text, badges, pagination, and narrow Explain widths are not crowded.
 - R75 real desktop app and source review confirmed the button feedback, toast style, disabled Explain state, and History/Favorites visual density remain calm enough; no SwiftUI source change was needed.
 - R76 long-History manual pass confirmed pagination, Page menu jump, previous/next page buttons, Current Document filtering, All/Favorites switching, left-sidebar Favorite review, `Back to Current`, and delete confirmation. The Page menu label now reads `Page X / Y` without the decorative number symbol.
+- R77 real desktop app review confirmed History Detail typography feels comfortable in both Balanced and Explain Focus: the selected source quote, Chinese explanation, grammar section, scenario list, phrase list, and natural expression notes all scan well. No additional SwiftUI polish or external GitHub skill installation is needed for this surface right now.
 - Sidebar Favorites are clickable review entries. Clicking one opens the saved explanation in the right Explain panel, switches to the source document when available, and shows a missing-source hint when the original document is gone.
 - Favorite state is covered by CoreChecks for local persistence across repository reloads, protecting the left sidebar Favorites data source.
 - History Detail header actions use non-compressing labels inside a deterministic layout so `Back to Current` remains readable: actions stay side by side when full labels fit and stack in narrower Explain columns. Do not wrap these actions in `ViewThatFits`.
@@ -123,21 +124,16 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 - Reader / Explain polish app check: user confirmed Balanced, Reading Focus, and Explain Focus all look good after R73; Codex also inspected a desktop screenshot and found scope copy, counts, and `Favorite` badges readable without adding visual noise.
 - Button / toast / header polish check: user confirmed current button/status experience feels good; Codex inspected the desktop app and source paths for disabled Explain, History rows, Favorites, toast messages, and deterministic History Detail header layout. No extra UI chrome was added.
 - History pagination label polish: user confirmed long-History pagination, Page menu, previous/next, Current Document, All/Favorites, left-sidebar Favorites, `Back to Current`, and delete confirmation. Removed the decorative number icon from the Page menu trigger so it reads more calmly.
+- History Detail typography app check: user confirmed Balanced and Explain Focus both feel comfortable for saved explanation review. Codex reviewed the screenshots with the Product Design Gate and local `frontend-skill`; current typography, width, quote treatment, and list rhythm pass without code changes or external skill installation.
 - Library sidebar click selection: replaced broken `List(selection:)` with explicit `onTapGesture` per row. Root cause was SwiftUI's selection binding failing with class (reference type) models on macOS.
 - PDF import duplicate detection: imports with matching filename slug + file size switch to existing document instead of creating duplicates. Automated test added.
 - Reading position persistence: text documents save scroll fraction, PDF documents save page index. Both survive document switching reliably. Fixed Coordinator callback binding bug where `onPageChange` was permanently bound to the first loaded document.
 
 ## Next Candidate Tasks
 
-1. Real app typography pass check.
+1. Settings information hierarchy polish.
 
-Reopen the desktop app, open the same saved `History Detail`, and verify:
-
-- The saved selection reads as a source quote, not just another explanation paragraph.
-- Chinese explanation and grammar sections have more comfortable line spacing.
-- `场景与语气` scans as short review points.
-- `可复用表达` reads as a compact phrase list.
-- `Back to Current` and Favorite/Favorited remain grouped and fully readable.
+Keep Settings preset-first and user-facing. Avoid turning it into a technical provider form.
 
 2. Cross-document source-anchor review.
 
@@ -183,13 +179,9 @@ Use the same real PDF sample in the app and verify:
 
 6. Reader / Explain polish.
 
-Continue with compact review flow or future source-location planning after the R76 long-History pass.
+Continue with Settings hierarchy polish or future source-location planning after the R77 typography pass.
 
-7. Settings information hierarchy polish.
-
-Keep Settings preset-first and user-facing. Avoid turning it into a technical provider form.
-
-8. GitHub skills decision point.
+7. GitHub skills decision point.
 
 If a future visual round feels harder to judge than current SwiftUI/layout work, consider enabling one external GitHub skill before editing:
 

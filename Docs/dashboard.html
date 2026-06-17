@@ -920,7 +920,7 @@
       <strong>MurMur Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R76 History Pagination Label Polish</div>
+    <div class="status">当前轮次：R77 History Detail Typography App Check</div>
   </header>
 
   <main>
@@ -943,13 +943,13 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R76 History Pagination Label Polish</span>
-          <h1 id="pageTitle">长历史分页复查通过</h1>
-          <p class="lead">R76 记录真实长 History 复习流通过，并把分页菜单从带符号的 `# Page X / Y` 简化为更安静的 `Page X / Y`。</p>
+          <span class="eyebrow">R77 History Detail Typography App Check</span>
+          <h1 id="pageTitle">保存解释阅读节奏通过</h1>
+          <p class="lead">R77 记录 Balanced 与 Explain Focus 下的 History Detail typography 真实体验通过：引用、正文、列表和短语都保持安静可读。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && Scripts/verify-round.sh --no-ai-validation</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>用户确认分页、Page menu 和左右翻页都正常。</span></li>
-            <li><strong>2</strong><span>Favorites、Back to Current、删除确认也通过真实 App 验证。</span></li>
+            <li><strong>1</strong><span>Balanced 下保存解释阅读节奏舒服。</span></li>
+            <li><strong>2</strong><span>Explain Focus 下宽屏阅读列仍然克制。</span></li>
             <li><strong>3</strong><span>截图不入库，避免保存 PDF 正文。</span></li>
           </ul>
         </div>
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R76 只做一个小的分页标签 polish，同时记录长 History 真实使用路径已通过。</p>
+          <p>R77 不改 UI，而是确认保存解释详情已经达到当前阅读体验目标。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>分页可用</h3>
-          <p>超过 10 条 History 时出现分页，Page menu 和上一页/下一页都可用。</p>
+          <h3>引用清楚</h3>
+          <p>`Selected` 作为源文引用可识别，不会和中文解释正文混在一起。</p>
         </article>
         <article class="panel">
-          <h3>标签更静</h3>
-          <p>分页菜单按钮改为 `Page X / Y`，去掉信息量不高的数字符号。</p>
+          <h3>正文舒服</h3>
+          <p>中文解释和语法段落在 Balanced 与 Explain Focus 下都保持可读行长。</p>
         </article>
         <article class="panel">
-          <h3>复习流通过</h3>
-          <p>左侧 Favorites、跨文档打开、Back to Current、删除确认都已真实验证。</p>
+          <h3>列表易扫</h3>
+          <p>场景列表和可复用短语保持短行节奏，适合复习。</p>
         </article>
       </div>
     </section>
@@ -1062,21 +1062,21 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>R76 已确认长 History 复习流；下一步建议继续看保存解释详情的阅读体验。</p>
+          <p>R77 已确认保存解释阅读节奏；下一步建议转向 Settings 信息层级。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>详情阅读节奏</h3>
-          <p>打开同一个 History Detail，检查 Selected 引用、中文解释、语法、场景和短语的扫读节奏。</p>
+          <h3>Settings 层级</h3>
+          <p>复查 Settings 是否仍然 preset-first、用户友好，而不是技术配置表。</p>
         </article>
         <article class="panel">
-          <h3>Explain Focus 复查</h3>
-          <p>在 Explain Focus 中看同一条 History Detail，确认宽屏阅读列仍然克制。</p>
+          <h3>连接状态</h3>
+          <p>检查 provider summary、Check Connection、错误诊断是否清楚且不暴露密钥。</p>
         </article>
         <article class="panel">
-          <h3>设置层级</h3>
-          <p>后续可看 Settings 是否继续保持 preset-first，而不是变成技术配置表。</p>
+          <h3>继续克制</h3>
+          <p>只在真实 Settings 体验有摩擦时再考虑 SwiftUI/design skills。</p>
         </article>
       </div>
     </section>
@@ -2091,18 +2091,29 @@
       {
         id: "R76",
         title: "History Pagination Label Polish",
-        date: "当前轮次",
+        date: "2026-06-17",
         status: "已落地",
         modules: ["SwiftUI", "Reader", "Explain", "History", "Favorites", "UX", "Docs", "Verification"],
         purpose: "记录长 History 复习流通过，并去掉分页菜单触发器前的信息量不高的数字符号。",
         features: ["long History manual pass", "Page menu pass", "previous next pass", "Current Document filter pass", "Favorites review pass", "plain Page label"],
         files: ["ExplanationPanel.swift", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
         checks: ["user app feedback", "swift build", "CoreChecks", "verify-round --no-ai-validation", "package app", "desktop visual check"]
+      },
+      {
+        id: "R77",
+        title: "History Detail Typography App Check",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["SwiftUI", "Reader", "Explain", "History", "Favorites", "UX", "Docs", "Verification"],
+        purpose: "确认保存解释详情在 Balanced 与 Explain Focus 下的阅读节奏已经舒适，不再继续微调 typography。",
+        features: ["Balanced typography pass", "Explain Focus typography pass", "Selected quote pass", "section rhythm pass", "no external skill install", "no SwiftUI source change"],
+        files: ["Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
+        checks: ["user app visual pass", "Product Design Gate", "frontend-skill review", "swift build", "CoreChecks", "verify-round --no-ai-validation", "package app"]
       }
     ];
 
     const state = {
-      selectedRound: "R76",
+      selectedRound: "R77",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -2291,7 +2302,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R76" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R77" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>

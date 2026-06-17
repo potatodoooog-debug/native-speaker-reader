@@ -210,7 +210,7 @@ Pass criteria: text import, selection, explanation, history persistence, and tex
 
 Pass criteria: History/Favorites review remains dense but readable, active review state is visible, and the current-document scope is understandable without extra instruction.
 
-Latest local note: R76 user review confirmed long-History pagination appears, Page menu and previous/next navigation work, Current Document and All/Favorites filtering work, left-sidebar Favorites open History Detail with `Viewing in Explain`, `Back to Current` returns normally, and delete confirmation stays clear without scrambling the list. The Page menu trigger should read `Page X / Y` without a leading number symbol.
+Latest local note: R77 user review confirmed History Detail typography feels comfortable in both Balanced and Explain Focus. `Selected` reads as a source quote, Chinese explanation and grammar sections scan well, `场景与语气` works as short review points, `可复用表达` reads as compact phrase lines, and no extra GitHub SwiftUI/design skill was needed for this surface.
 
 ## Screenshot Or Image Import
 
