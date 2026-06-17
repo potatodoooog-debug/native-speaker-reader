@@ -8,6 +8,7 @@ Use this guide for the first small macOS friend test. This is a private beta, no
 - Target tester count: 1 trusted macOS friend first.
 - Primary goal: learn whether a non-developer can install, open, configure, read, explain, save, and review without hand-holding.
 - Supported platform for this pass: macOS 14+ on Apple Silicon.
+- First tester profile: technical user / full-stack engineer with their own provider API key, so live provider setup and UI/interaction critique are in scope.
 - Not promised yet: Intel Mac support, iOS/iPadOS app, Windows app, Mac App Store distribution, public direct download, automatic updates, or notarized installation.
 
 ## What To Send
@@ -16,6 +17,7 @@ For the first friend test, prefer a small manual handoff instead of a public dow
 
 - The generated `MurMur Reader.app` bundle or a zipped copy of it.
 - This test guide or a shorter plain-language version of it.
+- The short handoff message in `Docs/friend-beta-handoff-message.md`.
 - A short note that the app is not notarized yet and may require extra macOS security steps to open.
 - A reminder that the tester should use their own provider API key only if they are comfortable doing so.
 
@@ -84,6 +86,7 @@ Ask for plain observations, not polished bug reports:
 - Did they know what to select before clicking Explain?
 - Did PDF selection work if they tried a PDF?
 - Did History and Favorites feel useful?
+- As a front-end engineer, what UI hierarchy, density, wording, or interaction details felt off?
 - Did anything feel slow, broken, crowded, or scary?
 
 If they share screenshots, remind them to avoid exposing API keys, private text, or account pages.
@@ -105,11 +108,16 @@ Run from the repo root:
 ```sh
 Scripts/verify-round.sh --no-ai-validation
 NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh
+xattr -cr "dist/MurMur Reader.app"
+ditto -c -k --keepParent --norsrc --noextattr --noqtn --noacl \
+  "dist/MurMur Reader.app" \
+  "dist/MurMur Reader-0.40.0-friend-beta.1-macos-arm64.zip"
 ```
 
 Then confirm:
 
 - `dist/MurMur Reader.app` opens locally.
+- The zip package, if created, contains only the `.app` bundle and optional docs, not local app data.
 - Version and known limits are communicated.
 - No secrets or private imported reading data are included in the handoff.
 - The tester knows this is a private beta and can stop at any point.

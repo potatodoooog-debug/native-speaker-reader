@@ -12,6 +12,7 @@ MurMur Reader is currently a macOS-first private beta.
 - Current local app version: `0.40.0` build `40`.
 - Current distribution state: local ad-hoc signed `.app` for owner/developer testing.
 - Friend beta scope: one trusted macOS tester first, using the guide in `Docs/friend-beta-test-guide.md`.
+- Current friend beta package target: `MurMur Reader-0.40.0-friend-beta.1-macos-arm64.zip`.
 - Not public-release ready yet: Developer ID signing, notarization, a DMG or zip release flow, automatic updates, Intel Mac validation, and Mac App Store distribution are still deferred.
 - iOS/iPadOS: shared SwiftUI/Core code is declared for iOS 17+, but tester installation and touch-first UI validation are not ready yet.
 - Windows: out of scope for the current SwiftUI/PDFKit/Vision/Keychain architecture.
@@ -87,7 +88,7 @@ NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh
 
 `NSR_CREATE_DESKTOP_ALIAS=1` creates a Desktop launcher that points to the generated app bundle. The generated `.app` is for local use. It is ad-hoc signed so it opens on this Mac, but it is not a notarized public distribution build. API keys are not stored in the app bundle; they stay in Keychain.
 
-For private friend testing, see `Docs/friend-beta-test-guide.md`. Do not send API keys, local app data, imported documents, `.env` files, Keychain values, or Application Support data with the app bundle.
+For private friend testing, see `Docs/friend-beta-test-guide.md` and `Docs/friend-beta-handoff-message.md`. Do not send API keys, local app data, imported documents, `.env` files, Keychain values, or Application Support data with the app bundle.
 
 The packaging script removes the older local `Native Speaker Reader.app` bundle name when creating `MurMur Reader.app`; this only cleans generated app bundles and does not touch Application Support data or Keychain items.
 

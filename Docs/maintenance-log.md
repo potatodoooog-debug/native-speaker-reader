@@ -6,6 +6,43 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R80 - Friend Beta Package Prep
+
+Date: 2026-06-17
+
+Tag: `r80-friend-beta-package-prep`
+
+Purpose: prepare the first manual friend beta handoff for a technical macOS tester with their own provider API key.
+
+Implemented:
+
+- Added `Docs/friend-beta-handoff-message.md`, a short copy/paste message for the tester.
+- Updated `Docs/friend-beta-test-guide.md` to reflect the first tester profile: Apple Silicon Mac, macOS 14+, full-stack/front-end background, and their own provider API key.
+- Added feedback prompts for live provider setup, Settings trust, first-run flow, and front-end hierarchy/density/copy/interaction critique.
+- Produced a local package named `MurMur Reader-0.40.0-friend-beta.1-macos-arm64.zip` for manual handoff.
+- Kept the zip package in `dist/` only; the binary package is not committed.
+- Made no app feature, bundle id, Keychain, storage, provider, or network changes.
+
+User value:
+
+- The first friend tester can receive a concise, honest package and know exactly what to test.
+- The handoff separates private testing from public distribution while still allowing real API-key testing.
+- Feedback can include both ordinary first-run friction and professional UI/interaction critique.
+
+Verification:
+
+- Local app bundle rebuilt.
+- Zip package contents inspected.
+- App version, minimum macOS, architecture, and ad-hoc signing posture checked.
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `Scripts/verify-round.sh --no-ai-validation`
+- `NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh`
+
+Reusable lesson:
+
+- For a technical first tester, send a short handoff message plus a structured guide. Let them test live provider setup with their own key, but keep privacy and unsupported-platform boundaries explicit.
+
 ## R79 - Friend Beta Readiness Audit
 
 Date: 2026-06-17

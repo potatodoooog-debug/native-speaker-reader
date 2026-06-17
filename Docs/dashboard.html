@@ -920,7 +920,7 @@
       <strong>MurMur Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R79 Friend Beta Readiness Audit</div>
+    <div class="status">当前轮次：R80 Friend Beta Package Prep</div>
   </header>
 
   <main>
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R79 Friend Beta Readiness Audit</span>
-          <h1 id="pageTitle">朋友小范围测试边界已明确</h1>
-          <p class="lead">R79 把 MurMur Reader 定位为 macOS 14+ Apple Silicon private friend beta，先服务 1 位可信测试者，不冒充公开发布版。</p>
+          <span class="eyebrow">R80 Friend Beta Package Prep</span>
+          <h1 id="pageTitle">第一个朋友测试包已准备</h1>
+          <p class="lead">R80 为一位技术 macOS tester 准备短消息、测试指南和本地 arm64 zip 包，重点收集安装、Settings、live provider 和交互反馈。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && Scripts/verify-round.sh --no-ai-validation</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>新增朋友测试指南。</span></li>
-            <li><strong>2</strong><span>当前支持 macOS 14+ Apple Silicon。</span></li>
-            <li><strong>3</strong><span>公证、DMG、iOS、Windows 均后置。</span></li>
+            <li><strong>1</strong><span>新增 copy/paste handoff message。</span></li>
+            <li><strong>2</strong><span>测试者可用自己的 API key 测 live provider。</span></li>
+            <li><strong>3</strong><span>zip 包只本地生成，不入库。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R79 不改 App 功能，而是明确第一个外部测试者的安装、平台和反馈边界。</p>
+          <p>R80 不改 App 功能，而是把第一个朋友测试包和反馈方式准备好。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>范围诚实</h3>
-          <p>当前是 private friend beta，不是公开稳定版，也不是公证分发包。</p>
+          <h3>消息可发</h3>
+          <p>`friend-beta-handoff-message.md` 可直接复制给这位工程师 tester。</p>
         </article>
         <article class="panel">
-          <h3>平台明确</h3>
-          <p>先面向 macOS 14+ Apple Silicon，iOS/iPadOS 只作为后续验证方向。</p>
+          <h3>Live 可测</h3>
+          <p>朋友有自己的 API key，可以测 Settings、Check Connection 和真实文本/PDF Explain。</p>
         </article>
         <article class="panel">
-          <h3>反馈可执行</h3>
-          <p>朋友测试关注安装、Settings 信任、选区解释、History/Favorites 和 PDF 问题。</p>
+          <h3>交互可评</h3>
+          <p>测试问题加入前端层级、密度、文案和交互细节反馈。</p>
         </article>
       </div>
     </section>
@@ -1062,21 +1062,21 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>R79 已明确 private friend beta 边界；下一步建议准备第一个可发送测试包。</p>
+          <p>R80 已准备第一个测试包；下一步就是发送并收集反馈。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>本机复查</h3>
-          <p>重新打包并打开 `dist/MurMur Reader.app`，确认版本、启动和 Settings 正常。</p>
+          <h3>发送给朋友</h3>
+          <p>发送 zip 包和 handoff message，提醒未 notarized，首次可右键 Open。</p>
         </article>
         <article class="panel">
-          <h3>测试包选择</h3>
-          <p>决定先手动发送 zipped `.app`，还是先补 Developer ID signing 和 notarization。</p>
+          <h3>收集结果</h3>
+          <p>记录安装阻碍、Settings、API key、导入、Explain、History/Favorites 和 PDF 体验。</p>
         </article>
         <article class="panel">
-          <h3>反馈回路</h3>
-          <p>让朋友按 guide 记录安装阻碍、第一次困惑、Settings 和阅读复习流体验。</p>
+          <h3>决定 R81</h3>
+          <p>根据反馈决定先修阻碍，还是推进 notarization / packaging。</p>
         </article>
       </div>
     </section>
@@ -2124,18 +2124,29 @@
       {
         id: "R79",
         title: "Friend Beta Readiness Audit",
-        date: "当前轮次",
+        date: "2026-06-17",
         status: "已落地",
         modules: ["Release", "Packaging", "macOS", "Docs", "UX", "Privacy", "Verification"],
         purpose: "定义第一个 macOS 朋友小范围测试边界，先准备 private beta，而不是公开发布。",
         features: ["friend beta guide", "macOS 14 Apple Silicon scope", "private beta posture", "notarization deferred", "iOS deferred", "Windows out of scope", "no app source change"],
         files: ["README.md", "Docs/friend-beta-test-guide.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
         checks: ["Apple distribution guidance review", "platform scope review", "swift build", "CoreChecks", "verify-round --no-ai-validation", "package app"]
+      },
+      {
+        id: "R80",
+        title: "Friend Beta Package Prep",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["Release", "Packaging", "macOS", "Docs", "UX", "Privacy", "Verification"],
+        purpose: "准备第一个可手动发送的朋友测试包，并给技术 tester 一份短消息和测试重点。",
+        features: ["handoff message", "technical tester scope", "live provider test scope", "frontend feedback prompts", "arm64 zip package", "no app source change"],
+        files: ["README.md", "Docs/friend-beta-handoff-message.md", "Docs/friend-beta-test-guide.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
+        checks: ["app package rebuild", "zip contents check", "version check", "architecture check", "codesign posture check", "swift build", "CoreChecks", "verify-round --no-ai-validation"]
       }
     ];
 
     const state = {
-      selectedRound: "R79",
+      selectedRound: "R80",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -2324,7 +2335,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R79" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R80" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>

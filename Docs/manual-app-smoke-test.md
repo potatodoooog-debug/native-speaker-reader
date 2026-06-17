@@ -64,6 +64,8 @@ Expected purpose: prepare one trusted macOS friend to test the private beta with
 7. Confirm the app bundle does not include API keys, imported reading files, `.env` files, Keychain values, or Application Support data.
 8. If sending a zipped `.app`, include the friend beta guide and warn that macOS may show an unidentified-developer prompt because the app is not notarized yet.
 9. Ask the tester to report the exact install/open message, first confusing moment, Settings clarity, API key status clarity, selection/explain success, History/Favorites usefulness, and any PDF issues.
+10. For the first technical tester, include `Docs/friend-beta-handoff-message.md` and ask for front-end hierarchy, density, copy, and interaction feedback.
+11. If the tester has their own API key, ask them to run `Check Connection` and explain one short real text or PDF selection.
 
 Pass criteria: the friend beta is scoped as private testing, not public release, and the tester receives a clear path without secrets.
 
@@ -226,7 +228,7 @@ Pass criteria: text import, selection, explanation, history persistence, and tex
 
 Pass criteria: History/Favorites review remains dense but readable, active review state is visible, and the current-document scope is understandable without extra instruction.
 
-Latest local note: R79 records friend beta readiness. Current external-testing scope is one trusted macOS 14+ Apple Silicon tester, with a private guide and no public-release claims. Developer ID signing, notarization, installer packaging, broader architecture validation, iOS/iPadOS tester builds, and Windows are deferred.
+Latest local note: R80 prepares the first friend beta package for a technical macOS tester with their own API key. Use `Docs/friend-beta-handoff-message.md`, send the local arm64 zip from `dist/`, and collect install/open, Settings, live provider, reading loop, History/Favorites, PDF, and front-end interaction feedback.
 
 ## Screenshot Or Image Import
 
