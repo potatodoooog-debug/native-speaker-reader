@@ -920,7 +920,7 @@
       <strong>MurMur Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R75 Button Toast Header Polish Check</div>
+    <div class="status">当前轮次：R76 History Pagination Label Polish</div>
   </header>
 
   <main>
@@ -943,13 +943,13 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R75 Button Toast Header Polish Check</span>
-          <h1 id="pageTitle">按钮与状态反馈复查通过</h1>
-          <p class="lead">R75 复查按钮反馈、toast 状态和 History Detail header：当前体验保持安静、清楚，没有必要继续叠加 UI chrome。</p>
+          <span class="eyebrow">R76 History Pagination Label Polish</span>
+          <h1 id="pageTitle">长历史分页复查通过</h1>
+          <p class="lead">R76 记录真实长 History 复习流通过，并把分页菜单从带符号的 `# Page X / Y` 简化为更安静的 `Page X / Y`。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && Scripts/verify-round.sh --no-ai-validation</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>用户确认当前按钮和状态体验不错。</span></li>
-            <li><strong>2</strong><span>Codex 复查桌面 App 与相关 SwiftUI 源码。</span></li>
+            <li><strong>1</strong><span>用户确认分页、Page menu 和左右翻页都正常。</span></li>
+            <li><strong>2</strong><span>Favorites、Back to Current、删除确认也通过真实 App 验证。</span></li>
             <li><strong>3</strong><span>截图不入库，避免保存 PDF 正文。</span></li>
           </ul>
         </div>
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R75 不做源码改动，而是确认按钮、toast 和 History Detail header 已经符合当前克制的 App 风格。</p>
+          <p>R76 只做一个小的分页标签 polish，同时记录长 History 真实使用路径已通过。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>按钮反馈</h3>
-          <p>禁用 Explain、Back to Current、Favorite/Favorited 和行内操作保持可理解。</p>
+          <h3>分页可用</h3>
+          <p>超过 10 条 History 时出现分页，Page menu 和上一页/下一页都可用。</p>
         </article>
         <article class="panel">
-          <h3>Toast 状态</h3>
-          <p>保存、返回页、source missing、删除等状态继续使用底部轻量 toast。</p>
+          <h3>标签更静</h3>
+          <p>分页菜单按钮改为 `Page X / Y`，去掉信息量不高的数字符号。</p>
         </article>
         <article class="panel">
-          <h3>Header 稳定</h3>
-          <p>History Detail header 仍使用确定性布局，避免回到不可靠的 ViewThatFits 按钮包裹。</p>
+          <h3>复习流通过</h3>
+          <p>左侧 Favorites、跨文档打开、Back to Current、删除确认都已真实验证。</p>
         </article>
       </div>
     </section>
@@ -1062,17 +1062,17 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>R75 已确认按钮和状态反馈；下一步建议转向更窄的真实使用路径复查。</p>
+          <p>R76 已确认长 History 复习流；下一步建议继续看保存解释详情的阅读体验。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>Favorites 跨文档复查</h3>
-          <p>用两个 saved explanations 再走一次左侧 Favorites、跨文档切换、Back to Current 和删除确认。</p>
+          <h3>详情阅读节奏</h3>
+          <p>打开同一个 History Detail，检查 Selected 引用、中文解释、语法、场景和短语的扫读节奏。</p>
         </article>
         <article class="panel">
-          <h3>真实长历史分页</h3>
-          <p>当 History 超过一页时，再检查 Page menu、上一页/下一页和当前文档过滤组合。</p>
+          <h3>Explain Focus 复查</h3>
+          <p>在 Explain Focus 中看同一条 History Detail，确认宽屏阅读列仍然克制。</p>
         </article>
         <article class="panel">
           <h3>设置层级</h3>
@@ -2080,18 +2080,29 @@
       {
         id: "R75",
         title: "Button Toast Header Polish Check",
-        date: "当前轮次",
+        date: "2026-06-17",
         status: "已落地",
         modules: ["SwiftUI", "Reader", "Explain", "History", "Favorites", "UX", "Docs", "Verification"],
         purpose: "确认按钮反馈、toast 状态和 History Detail header 已经足够清楚克制，不需要继续加 UI。",
         features: ["disabled Explain state reviewed", "toast style reviewed", "History header layout reviewed", "Favorite button reviewed", "row actions reviewed", "no SwiftUI source change"],
         files: ["Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
         checks: ["user app feedback", "desktop screenshot inspection", "source review", "swift build", "CoreChecks", "verify-round --no-ai-validation", "package app"]
+      },
+      {
+        id: "R76",
+        title: "History Pagination Label Polish",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["SwiftUI", "Reader", "Explain", "History", "Favorites", "UX", "Docs", "Verification"],
+        purpose: "记录长 History 复习流通过，并去掉分页菜单触发器前的信息量不高的数字符号。",
+        features: ["long History manual pass", "Page menu pass", "previous next pass", "Current Document filter pass", "Favorites review pass", "plain Page label"],
+        files: ["ExplanationPanel.swift", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
+        checks: ["user app feedback", "swift build", "CoreChecks", "verify-round --no-ai-validation", "package app", "desktop visual check"]
       }
     ];
 
     const state = {
-      selectedRound: "R75",
+      selectedRound: "R76",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -2280,7 +2291,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R75" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R76" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>

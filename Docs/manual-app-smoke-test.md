@@ -138,7 +138,7 @@ Expected purpose: verify History stays manageable as saved explanations grow.
 19. Click `Cancel` and confirm the row remains.
 20. Click the trash button again, confirm deletion, and verify the row disappears.
 21. If more than ten history items exist, confirm only one page is shown at a time.
-22. Use the left/right page buttons and the Page menu to jump between pages.
+22. Use the left/right page buttons and the `Page X / Y` menu to jump between pages.
 23. Confirm the document scope switch is labeled `Current Document`.
 24. Confirm the switch shows a count like `1 here · 2 available`.
 25. Turn it on and confirm History only shows saved explanations from the current document.
@@ -210,7 +210,7 @@ Pass criteria: text import, selection, explanation, history persistence, and tex
 
 Pass criteria: History/Favorites review remains dense but readable, active review state is visible, and the current-document scope is understandable without extra instruction.
 
-Latest local note: R75 user review confirmed the current button and status experience feels good after the R73/R74 polish. Codex also inspected the desktop App and relevant source paths for disabled Explain state, History/Favorites density, toast styling, and deterministic History Detail header layout; no extra UI change was needed.
+Latest local note: R76 user review confirmed long-History pagination appears, Page menu and previous/next navigation work, Current Document and All/Favorites filtering work, left-sidebar Favorites open History Detail with `Viewing in Explain`, `Back to Current` returns normally, and delete confirmation stays clear without scrambling the list. The Page menu trigger should read `Page X / Y` without a leading number symbol.
 
 ## Screenshot Or Image Import
 

@@ -479,8 +479,7 @@ struct ExplanationPanel: View {
                         }
                     }
                 } label: {
-                    Label("Page \(historyPage) / \(historyPageCount)", systemImage: "number")
-                        .labelStyle(.titleAndIcon)
+                    Text("Page \(historyPage) / \(historyPageCount)")
                 }
                 .menuStyle(.button)
                 .help("Jump to history page")

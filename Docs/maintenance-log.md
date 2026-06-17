@@ -6,6 +6,40 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R76 - History Pagination Label Polish
+
+Date: 2026-06-17
+
+Tag: `r76-history-pagination-label-polish`
+
+Purpose: remove the decorative number symbol from the History Page menu trigger after the long-History manual pass.
+
+Implemented:
+
+- Changed the History pagination menu trigger from an icon-and-text `Label` to plain text, so it reads `Page X / Y` instead of showing a leading number symbol.
+- Kept the previous/next buttons, Page menu items, page count logic, disabled boundary states, and total count unchanged.
+- Recorded the user-confirmed long-History manual pass: pagination appears, page jumps work, previous/next works, Current Document and All/Favorites filters work, left-sidebar Favorites open History Detail, `Viewing in Explain` appears, source switching and `Back to Current` work, and delete confirmation is clear without scrambling the list.
+- Did not commit screenshots because the visible App state includes imported PDF text.
+
+User value:
+
+- The pagination control looks calmer and less technical while keeping the same discoverable page-jump workflow.
+- The long-History review path now has real desktop evidence behind it, including filters, favorites, and deletion.
+- The right Explain panel keeps enough control for review without adding visual noise.
+
+Verification:
+
+- User real App manual pass with screenshot evidence.
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `Scripts/verify-round.sh --no-ai-validation`
+- `NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh`
+- Desktop App visual check after packaging.
+
+Reusable lesson:
+
+- Icons inside compact controls should earn their space. If the text already explains the control, removing a generic symbol can make the UI feel more native and less cluttered.
+
 ## R75 - Button Toast Header Polish Check
 
 Date: 2026-06-17
