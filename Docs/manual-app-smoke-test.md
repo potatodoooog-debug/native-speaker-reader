@@ -210,7 +210,7 @@ Pass criteria: text import, selection, explanation, history persistence, and tex
 
 Pass criteria: History/Favorites review remains dense but readable, active review state is visible, and the current-document scope is understandable without extra instruction.
 
-Latest local note: R77 user review confirmed History Detail typography feels comfortable in both Balanced and Explain Focus. `Selected` reads as a source quote, Chinese explanation and grammar sections scan well, `场景与语气` works as short review points, `可复用表达` reads as compact phrase lines, and no extra GitHub SwiftUI/design skill was needed for this surface.
+Latest local note: R78 user review confirmed Settings function and layout feel strong as-is. The screen remains preset-first and user-facing: AI status, provider presets, safe provider summary, `Check Connection`, diagnostics, replacement-only API key handling, and Privacy notes are clear enough without extra SwiftUI changes or external GitHub design skills.
 
 ## Screenshot Or Image Import
 

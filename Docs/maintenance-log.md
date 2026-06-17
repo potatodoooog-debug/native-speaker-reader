@@ -6,6 +6,44 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R78 - Settings Information Hierarchy App Check
+
+Date: 2026-06-17
+
+Tag: `r78-settings-hierarchy-app-check`
+
+Purpose: confirm the Settings information hierarchy before moving from polish rounds toward reusable loop and skills extraction prep.
+
+Implemented:
+
+- Recorded the user-confirmed real App review that the Settings function and layout now feel strong after the step-by-step provider setup work.
+- Re-read `SettingsSheet.swift` and confirmed the screen remains preset-first and user-facing: AI status appears first, provider presets are the primary path, advanced connection details are disclosed separately, API key handling is replacement-only, and Privacy notes stay visible.
+- Confirmed provider summary, `Check Connection`, diagnostics, and API key replace/keep/remove states do not need more front-end polish right now.
+- Reviewed the decision against the Product Design Gate and local `frontend-skill`: Settings supports orientation, status, action, recovery, and safety without becoming a raw technical form.
+- Decided not to install additional GitHub SwiftUI/design skills for this round. The current experience is already user-approved; external skills remain candidates only for future unfamiliar SwiftUI/platform design work.
+- Made no SwiftUI source changes.
+
+User value:
+
+- The provider setup surface now has recorded real App evidence that it feels clear and safe.
+- The app avoids unnecessary Settings churn after the user-visible experience already works well.
+- The next product step can shift from surface polish to reusable process/skill extraction planning.
+
+Verification:
+
+- User real App Settings pass.
+- Codex source/design review of `SettingsSheet.swift`.
+- Product Design Gate.
+- Local `frontend-skill` review.
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `Scripts/verify-round.sh --no-ai-validation`
+- `NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh`
+
+Reusable lesson:
+
+- Settings polish is complete when ordinary users can understand status, choose a preset, manage secrets safely, validate the connection, and recover from errors without reading a provider configuration manual.
+
 ## R77 - History Detail Typography App Check
 
 Date: 2026-06-17

@@ -4,10 +4,10 @@ Last updated: 2026-06-17
 
 ## Current Snapshot
 
-- Latest round: R77 History Detail Typography App Check.
-- Latest tag target: `r77-history-detail-typography-app-check`.
-- Previous round: R76 History Pagination Label Polish.
-- Previous tag: `r76-history-pagination-label-polish`.
+- Latest round: R78 Settings Information Hierarchy App Check.
+- Latest tag target: `r78-settings-hierarchy-app-check`.
+- Previous round: R77 History Detail Typography App Check.
+- Previous tag: `r77-history-detail-typography-app-check`.
 - App display name: `MurMur Reader`.
 - Internal package/product, bundle id, Keychain service, UserDefaults keys, and Application Support directory still use `NativeSpeakerReader`.
 - Current double-click app path: `/Users/elriclee/Documents/native-speaker-reader/dist/MurMur Reader.app`.
@@ -87,6 +87,7 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 - R75 real desktop app and source review confirmed the button feedback, toast style, disabled Explain state, and History/Favorites visual density remain calm enough; no SwiftUI source change was needed.
 - R76 long-History manual pass confirmed pagination, Page menu jump, previous/next page buttons, Current Document filtering, All/Favorites switching, left-sidebar Favorite review, `Back to Current`, and delete confirmation. The Page menu label now reads `Page X / Y` without the decorative number symbol.
 - R77 real desktop app review confirmed History Detail typography feels comfortable in both Balanced and Explain Focus: the selected source quote, Chinese explanation, grammar section, scenario list, phrase list, and natural expression notes all scan well. No additional SwiftUI polish or external GitHub skill installation is needed for this surface right now.
+- R78 real desktop app review confirmed Settings function and layout feel strong as-is: AI status, provider presets, safe provider summary, Check Connection, diagnostics, replacement-only API key handling, and Privacy notes remain preset-first and user-facing. No SwiftUI source change or external GitHub skill installation is needed for Settings right now.
 - Sidebar Favorites are clickable review entries. Clicking one opens the saved explanation in the right Explain panel, switches to the source document when available, and shows a missing-source hint when the original document is gone.
 - Favorite state is covered by CoreChecks for local persistence across repository reloads, protecting the left sidebar Favorites data source.
 - History Detail header actions use non-compressing labels inside a deterministic layout so `Back to Current` remains readable: actions stay side by side when full labels fit and stack in narrower Explain columns. Do not wrap these actions in `ViewThatFits`.
@@ -125,15 +126,21 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 - Button / toast / header polish check: user confirmed current button/status experience feels good; Codex inspected the desktop app and source paths for disabled Explain, History rows, Favorites, toast messages, and deterministic History Detail header layout. No extra UI chrome was added.
 - History pagination label polish: user confirmed long-History pagination, Page menu, previous/next, Current Document, All/Favorites, left-sidebar Favorites, `Back to Current`, and delete confirmation. Removed the decorative number icon from the Page menu trigger so it reads more calmly.
 - History Detail typography app check: user confirmed Balanced and Explain Focus both feel comfortable for saved explanation review. Codex reviewed the screenshots with the Product Design Gate and local `frontend-skill`; current typography, width, quote treatment, and list rhythm pass without code changes or external skill installation.
+- Settings information hierarchy app check: user confirmed the Settings screen's function and layout now feel strong. Codex reviewed `SettingsSheet.swift` against the Product Design Gate and local `frontend-skill`: the flow remains status first, preset-first, advanced details disclosed, key handling replacement-only, and diagnostics repair-oriented without exposing secrets. No source change or external GitHub skill installation was needed.
 - Library sidebar click selection: replaced broken `List(selection:)` with explicit `onTapGesture` per row. Root cause was SwiftUI's selection binding failing with class (reference type) models on macOS.
 - PDF import duplicate detection: imports with matching filename slug + file size switch to existing document instead of creating duplicates. Automated test added.
 - Reading position persistence: text documents save scroll fraction, PDF documents save page index. Both survive document switching reliably. Fixed Coordinator callback binding bug where `onPageChange` was permanently bound to the first loaded document.
 
 ## Next Candidate Tasks
 
-1. Settings information hierarchy polish.
+1. Reusable loop and skills extraction prep.
 
-Keep Settings preset-first and user-facing. Avoid turning it into a technical provider form.
+Start preparing the eventual open-source learning from this project after a few more stable rounds:
+
+- Identify which parts of `LOOP.md`, `AGENTS.md`, and maintenance-log patterns are project-specific.
+- Draft a neutral loop template without MurMur Reader commands.
+- Draft candidate skill topics such as SwiftUI app polish review, real-app manual gate recording, privacy-preserving PDF regression notes, and small-round handoff discipline.
+- Do not publish or install anything yet; keep this as a local planning pass until the app is closer to formal completion.
 
 2. Cross-document source-anchor review.
 
@@ -179,7 +186,7 @@ Use the same real PDF sample in the app and verify:
 
 6. Reader / Explain polish.
 
-Continue with Settings hierarchy polish or future source-location planning after the R77 typography pass.
+Continue with reusable loop/skills extraction prep or future source-location planning after the R78 Settings pass.
 
 7. GitHub skills decision point.
 
