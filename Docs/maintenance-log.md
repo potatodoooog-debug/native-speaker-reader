@@ -6,6 +6,44 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R79 - Friend Beta Readiness Audit
+
+Date: 2026-06-17
+
+Tag: `r79-friend-beta-readiness-audit`
+
+Purpose: define the first small macOS friend beta boundary before extracting reusable loop or skills.
+
+Implemented:
+
+- Added `Docs/friend-beta-test-guide.md` for the first trusted macOS tester.
+- Recorded the current release posture as private friend beta planning, not public release.
+- Defined the current verified tester target as macOS 14+ on Apple Silicon.
+- Clarified that iOS/iPadOS remains a later validation path and Windows is out of scope for the current SwiftUI/PDFKit/Vision/Keychain architecture.
+- Updated README with platform status, local version, friend beta scope, and public-distribution gaps.
+- Updated project memory so release/platform readiness outranks reusable loop/skills extraction for the next step.
+- Kept Developer ID signing, notarization, DMG/zip release automation, automatic updates, Intel Mac validation, Mac App Store distribution, and public direct download deferred.
+- Made no app feature, bundle id, Keychain, storage, or network changes.
+
+User value:
+
+- The first external tester can be guided without pretending the app is a public stable release.
+- The project now distinguishes local stability from public distribution readiness.
+- Friend feedback can focus on installation, first-run clarity, Settings trust, and the reading-learning loop.
+
+Verification:
+
+- Apple platform distribution guidance reviewed: outside-Mac-App-Store distribution should move toward Developer ID signing and notarization before broad sharing.
+- Local project state, package platform declarations, app bundle version, and ad-hoc signing posture reviewed.
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `Scripts/verify-round.sh --no-ai-validation`
+- `NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh`
+
+Reusable lesson:
+
+- A small friend beta is not a public launch. Define tester count, supported OS/architecture, install caveats, privacy boundaries, and feedback goals before optimizing packaging or extracting process skills.
+
 ## R78 - Settings Information Hierarchy App Check
 
 Date: 2026-06-17

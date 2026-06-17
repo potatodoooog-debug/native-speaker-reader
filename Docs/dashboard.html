@@ -920,7 +920,7 @@
       <strong>MurMur Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R78 Settings Information Hierarchy App Check</div>
+    <div class="status">当前轮次：R79 Friend Beta Readiness Audit</div>
   </header>
 
   <main>
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R78 Settings Information Hierarchy App Check</span>
-          <h1 id="pageTitle">Settings 信息层级通过</h1>
-          <p class="lead">R78 记录真实 Settings 体验通过：状态、provider preset、连接检查、诊断和 API key 管理都保持清楚、安全、克制。</p>
+          <span class="eyebrow">R79 Friend Beta Readiness Audit</span>
+          <h1 id="pageTitle">朋友小范围测试边界已明确</h1>
+          <p class="lead">R79 把 MurMur Reader 定位为 macOS 14+ Apple Silicon private friend beta，先服务 1 位可信测试者，不冒充公开发布版。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && Scripts/verify-round.sh --no-ai-validation</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>Settings 继续保持 preset-first。</span></li>
-            <li><strong>2</strong><span>Keychain 状态、检查和诊断都清楚。</span></li>
-            <li><strong>3</strong><span>不安装外部 skills，避免过度设计。</span></li>
+            <li><strong>1</strong><span>新增朋友测试指南。</span></li>
+            <li><strong>2</strong><span>当前支持 macOS 14+ Apple Silicon。</span></li>
+            <li><strong>3</strong><span>公证、DMG、iOS、Windows 均后置。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R78 不改 UI，而是确认 Settings 已经达到当前设置体验目标。</p>
+          <p>R79 不改 App 功能，而是明确第一个外部测试者的安装、平台和反馈边界。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>状态清楚</h3>
-          <p>AI status、provider summary 和连接检查结果能快速说明当前解释路径。</p>
+          <h3>范围诚实</h3>
+          <p>当前是 private friend beta，不是公开稳定版，也不是公证分发包。</p>
         </article>
         <article class="panel">
-          <h3>预设优先</h3>
-          <p>Provider Preset 是主路径，高级连接字段收起，不像原始技术配置表。</p>
+          <h3>平台明确</h3>
+          <p>先面向 macOS 14+ Apple Silicon，iOS/iPadOS 只作为后续验证方向。</p>
         </article>
         <article class="panel">
-          <h3>密钥安全</h3>
-          <p>API key 只显示保存状态，输入框用于替换，Remove 才删除 Keychain 项。</p>
+          <h3>反馈可执行</h3>
+          <p>朋友测试关注安装、Settings 信任、选区解释、History/Favorites 和 PDF 问题。</p>
         </article>
       </div>
     </section>
@@ -1062,21 +1062,21 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>R78 已确认 Settings 信息层级；下一步建议开始整理可复用 loop 和 skills 经验。</p>
+          <p>R79 已明确 private friend beta 边界；下一步建议准备第一个可发送测试包。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>Loop 模板</h3>
-          <p>把 `LOOP.md` 中可复用的 round 节奏抽成项目无关模板。</p>
+          <h3>本机复查</h3>
+          <p>重新打包并打开 `dist/MurMur Reader.app`，确认版本、启动和 Settings 正常。</p>
         </article>
         <article class="panel">
-          <h3>Skill 候选</h3>
-          <p>整理 SwiftUI app polish、真实手测门禁、隐私保护回归记录等候选 skill。</p>
+          <h3>测试包选择</h3>
+          <p>决定先手动发送 zipped `.app`，还是先补 Developer ID signing 和 notarization。</p>
         </article>
         <article class="panel">
-          <h3>暂不发布</h3>
-          <p>先本地规划，等 App 更接近正式完成后再决定开源哪些经验。</p>
+          <h3>反馈回路</h3>
+          <p>让朋友按 guide 记录安装阻碍、第一次困惑、Settings 和阅读复习流体验。</p>
         </article>
       </div>
     </section>
@@ -2113,18 +2113,29 @@
       {
         id: "R78",
         title: "Settings Information Hierarchy App Check",
-        date: "当前轮次",
+        date: "2026-06-17",
         status: "已落地",
         modules: ["SwiftUI", "Settings", "AI Provider", "Keychain", "UX", "Docs", "Verification"],
         purpose: "确认 Settings 的状态、provider preset、连接检查、诊断和 API key 管理已经清楚安全，不再继续微调。",
         features: ["Settings app pass", "preset-first hierarchy pass", "provider summary pass", "Check Connection pass", "replacement-only key handling pass", "no external skill install", "no SwiftUI source change"],
         files: ["Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
         checks: ["user app Settings pass", "SettingsSheet source review", "Product Design Gate", "frontend-skill review", "swift build", "CoreChecks", "verify-round --no-ai-validation", "package app"]
+      },
+      {
+        id: "R79",
+        title: "Friend Beta Readiness Audit",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["Release", "Packaging", "macOS", "Docs", "UX", "Privacy", "Verification"],
+        purpose: "定义第一个 macOS 朋友小范围测试边界，先准备 private beta，而不是公开发布。",
+        features: ["friend beta guide", "macOS 14 Apple Silicon scope", "private beta posture", "notarization deferred", "iOS deferred", "Windows out of scope", "no app source change"],
+        files: ["README.md", "Docs/friend-beta-test-guide.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
+        checks: ["Apple distribution guidance review", "platform scope review", "swift build", "CoreChecks", "verify-round --no-ai-validation", "package app"]
       }
     ];
 
     const state = {
-      selectedRound: "R78",
+      selectedRound: "R79",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -2313,7 +2324,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R78" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R79" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>

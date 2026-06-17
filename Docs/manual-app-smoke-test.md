@@ -51,6 +51,22 @@ Optional local install checks:
 
 Pass criteria: the `.app` launches by double-click / `open`, shows the normal reader window, and does not require `swift run`.
 
+## Friend Beta Handoff Check
+
+Expected purpose: prepare one trusted macOS friend to test the private beta without exposing secrets or overstating platform support.
+
+1. Read `Docs/friend-beta-test-guide.md`.
+2. Confirm the tester target is macOS 14+ on Apple Silicon.
+3. Confirm the handoff does not promise Intel Mac, iOS/iPadOS, Windows, Mac App Store, automatic updates, or notarized public distribution yet.
+4. Run `Scripts/verify-round.sh --no-ai-validation`.
+5. Run `NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh`.
+6. Open `dist/MurMur Reader.app` locally.
+7. Confirm the app bundle does not include API keys, imported reading files, `.env` files, Keychain values, or Application Support data.
+8. If sending a zipped `.app`, include the friend beta guide and warn that macOS may show an unidentified-developer prompt because the app is not notarized yet.
+9. Ask the tester to report the exact install/open message, first confusing moment, Settings clarity, API key status clarity, selection/explain success, History/Favorites usefulness, and any PDF issues.
+
+Pass criteria: the friend beta is scoped as private testing, not public release, and the tester receives a clear path without secrets.
+
 ## Demo Path
 
 Expected purpose: verify the learning loop without any OpenAI API key.
@@ -210,7 +226,7 @@ Pass criteria: text import, selection, explanation, history persistence, and tex
 
 Pass criteria: History/Favorites review remains dense but readable, active review state is visible, and the current-document scope is understandable without extra instruction.
 
-Latest local note: R78 user review confirmed Settings function and layout feel strong as-is. The screen remains preset-first and user-facing: AI status, provider presets, safe provider summary, `Check Connection`, diagnostics, replacement-only API key handling, and Privacy notes are clear enough without extra SwiftUI changes or external GitHub design skills.
+Latest local note: R79 records friend beta readiness. Current external-testing scope is one trusted macOS 14+ Apple Silicon tester, with a private guide and no public-release claims. Developer ID signing, notarization, installer packaging, broader architecture validation, iOS/iPadOS tester builds, and Windows are deferred.
 
 ## Screenshot Or Image Import
 
