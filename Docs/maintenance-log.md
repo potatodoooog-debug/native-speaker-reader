@@ -6,6 +6,40 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R74 - Reader Explain Polish App Check
+
+Date: 2026-06-17
+
+Tag: `r74-reader-explain-polish-app-check`
+
+Purpose: confirm the R73 History/Favorites review polish in the real desktop App before continuing to more UI changes.
+
+Implemented:
+
+- Recorded user-confirmed visual review across Balanced, Reading Focus, and Explain Focus.
+- Confirmed the History scope text, `Favorite` / `Viewing` badges, pagination area, and narrow Explain widths do not feel crowded.
+- Performed an additional desktop screenshot inspection of the current app state; scope copy, counts, and `Favorite` badges were readable and visually restrained.
+- Did not commit screenshots because the visible app content includes imported PDF text.
+
+User value:
+
+- The app avoids unnecessary UI churn: the R73 polish is confirmed before moving on.
+- The History/Favorites review area now has real desktop evidence behind its current density and status hierarchy.
+- The next polish target is narrower: button feedback, toast/status messages, and History Detail header fit.
+
+Verification:
+
+- User real App visual pass.
+- Codex desktop screenshot inspection.
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `Scripts/verify-round.sh --no-ai-validation`
+- `NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh`
+
+Reusable lesson:
+
+- For visual polish, a pass confirmation is sometimes the right output. If the real app already feels calm and readable, record the evidence and move to the next smallest risk instead of layering on more UI.
+
 ## R73 - Reader Explain Review Polish
 
 Date: 2026-06-17

@@ -210,6 +210,8 @@ Pass criteria: text import, selection, explanation, history persistence, and tex
 
 Pass criteria: History/Favorites review remains dense but readable, active review state is visible, and the current-document scope is understandable without extra instruction.
 
+Latest local note: R74 user review confirmed Balanced, Reading Focus, and Explain Focus all looked good after the R73 review polish. Codex also inspected a desktop screenshot and found the scope text, counts, and `Favorite` badges readable without crowding the narrow Explain panel.
+
 ## Screenshot Or Image Import
 
 1. Create or choose an image that contains clear English text.

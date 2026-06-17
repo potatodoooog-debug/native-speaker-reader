@@ -4,10 +4,10 @@ Last updated: 2026-06-17
 
 ## Current Snapshot
 
-- Latest round: R73 Reader Explain Review Polish.
-- Latest tag target: `r73-reader-explain-review-polish`.
-- Previous round: R72 PDF Manual Gate Confirmed.
-- Previous tag: `r72-pdf-manual-gate-confirmed`.
+- Latest round: R74 Reader Explain Polish App Check.
+- Latest tag target: `r74-reader-explain-polish-app-check`.
+- Previous round: R73 Reader Explain Review Polish.
+- Previous tag: `r73-reader-explain-review-polish`.
 - App display name: `MurMur Reader`.
 - Internal package/product, bundle id, Keychain service, UserDefaults keys, and Application Support directory still use `NativeSpeakerReader`.
 - Current double-click app path: `/Users/elriclee/Documents/native-speaker-reader/dist/MurMur Reader.app`.
@@ -83,6 +83,7 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 - History Detail now uses review-oriented typography: the saved selection is a quiet quote block, explanation sections have clearer line spacing, and reusable phrases are shown as short review lines.
 - History rows show clearer scan metadata: selected rows get a `Viewing` marker, favorited rows show `Favorite`, and `History Detail` returns with `Back to Current`.
 - R73 tightens the History/Favorites review area: History scope copy is shorter, current-document counts are easier to scan, and `Favorite` / `Viewing` appear as compact status badges.
+- R74 real desktop app review confirmed the R73 polish looks good in Balanced, Reading Focus, and Explain Focus: scope text, badges, pagination, and narrow Explain widths are not crowded.
 - Sidebar Favorites are clickable review entries. Clicking one opens the saved explanation in the right Explain panel, switches to the source document when available, and shows a missing-source hint when the original document is gone.
 - Favorite state is covered by CoreChecks for local persistence across repository reloads, protecting the left sidebar Favorites data source.
 - History Detail header actions use non-compressing labels inside a deterministic layout so `Back to Current` remains readable: actions stay side by side when full labels fit and stack in narrower Explain columns. Do not wrap these actions in `ViewThatFits`.
@@ -117,20 +118,21 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 - PDF manual gate page hints: `NativeSpeakerPDFRegression` now prints page numbers for the first known artifact matches, making the remaining desktop mouse-selection pass easier without exposing PDF text.
 - PDF manual gate confirmed: user verified the real desktop App PDF selection cleanup, Favorite saved-page return, `Back to Current`, and `Selection Too Large` flows with screenshots and direct use.
 - Reader / Explain review polish: History scope copy is calmer, current-document filtering is easier to understand, and History rows use compact `Favorite` / `Viewing` badges for faster scanning.
+- Reader / Explain polish app check: user confirmed Balanced, Reading Focus, and Explain Focus all look good after R73; Codex also inspected a desktop screenshot and found scope copy, counts, and `Favorite` badges readable without adding visual noise.
 - Library sidebar click selection: replaced broken `List(selection:)` with explicit `onTapGesture` per row. Root cause was SwiftUI's selection binding failing with class (reference type) models on macOS.
 - PDF import duplicate detection: imports with matching filename slug + file size switch to existing document instead of creating duplicates. Automated test added.
 - Reading position persistence: text documents save scroll fraction, PDF documents save page index. Both survive document switching reliably. Fixed Coordinator callback binding bug where `onPageChange` was permanently bound to the first loaded document.
 
 ## Next Candidate Tasks
 
-1. Real app R73 review polish check.
+1. Button / toast / History Detail header polish check.
 
-Use the desktop app with several saved explanations and verify:
+Use the desktop app and verify:
 
-- History header copy clearly describes `All`, `Favorites`, and current-document scope.
-- `Favorite` and `Viewing` badges are compact and readable in normal and narrow Explain widths.
-- Current explanation, History Detail, and Favorites review still feel like one loop.
-- Button feedback and status messages remain understandable.
+- Import, source-jump, save, delete, and returned-page toast messages are understandable and not noisy.
+- `Back to Current`, Favorite/Favorited, row Favorite buttons, delete buttons, and disabled Explain states feel clear.
+- History Detail header actions still fit in Balanced, Reading Focus, and Explain Focus.
+- If everything already feels calm, record the pass instead of changing UI.
 
 2. Real app Favorites navigation check.
 

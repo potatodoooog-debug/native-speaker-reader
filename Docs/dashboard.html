@@ -920,7 +920,7 @@
       <strong>MurMur Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R73 Reader Explain Review Polish</div>
+    <div class="status">当前轮次：R74 Reader Explain Polish App Check</div>
   </header>
 
   <main>
@@ -929,7 +929,7 @@
       <div class="metric"><span>Demo</span><strong>可体验</strong></div>
       <div class="metric"><span>Build</span><strong>通过</strong></div>
       <div class="metric"><span>Checks</span><strong>通过</strong></div>
-      <div class="metric"><span>Review UI</span><strong>已微调</strong></div>
+      <div class="metric"><span>Review UI</span><strong>复查通过</strong></div>
       <div class="metric"><span>GitHub</span><strong>已推送</strong></div>
     </section>
 
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R73 Reader Explain Review Polish</span>
-          <h1 id="pageTitle">复习区更好扫读</h1>
-          <p class="lead">R73 聚焦右侧 Explain 的 History/Favorites 复习区：缩短 scope 文案，让 Favorite 和 Viewing 变成紧凑状态标签，保持安静但更清楚。</p>
+          <span class="eyebrow">R74 Reader Explain Polish App Check</span>
+          <h1 id="pageTitle">复习区真实观感通过</h1>
+          <p class="lead">R74 复查 R73 的 History/Favorites polish：Balanced、Reading Focus、Explain Focus 下的 scope 文案、badge 和窄 Explain 宽度都保持清楚不拥挤。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && Scripts/verify-round.sh --no-ai-validation</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>History header 说明当前 scope。</span></li>
-            <li><strong>2</strong><span>Favorite / Viewing 状态更容易扫读。</span></li>
-            <li><strong>3</strong><span>不改变 History、Favorites、source-anchor 行为。</span></li>
+            <li><strong>1</strong><span>用户确认三种布局观感都很好。</span></li>
+            <li><strong>2</strong><span>Codex 临时截图复查未发现拥挤。</span></li>
+            <li><strong>3</strong><span>截图不入库，避免保存 PDF 正文。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R73 是小范围 SwiftUI polish，不做大改版，只让复习区的信息层级更安静、更明确。</p>
+          <p>R74 不继续叠 UI，而是确认 R73 polish 在真实桌面 App 里成立，再把下一步收窄到按钮和状态反馈。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>Scope 文案</h3>
-          <p>History 顶部直接说明 All、Favorites 或 Current Document 的当前范围。</p>
+          <h3>布局复查</h3>
+          <p>Balanced、Reading Focus、Explain Focus 下的复习区都保持可读。</p>
         </article>
         <article class="panel">
-          <h3>状态标签</h3>
-          <p>`Favorite` 和 `Viewing` 现在以紧凑 badge 出现在 History row metadata。</p>
+          <h3>密度确认</h3>
+          <p>scope 文案、计数、Favorite badge 和分页区域没有压迫感。</p>
         </article>
         <article class="panel">
-          <h3>行为不变</h3>
-          <p>分页、删除、Favorite toggle、source jump 和 `Back to Current` 继续沿用现有流程。</p>
+          <h3>继续小步</h3>
+          <p>下一步只看按钮反馈、toast 状态和 History Detail header 是否还需要微调。</p>
         </article>
       </div>
     </section>
@@ -1062,21 +1062,21 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>R73 已完成第一轮复习区 polish；下一步建议真实 App 复查正常宽度和窄 Explain 宽度下的扫读效果。</p>
+          <p>R74 已确认复习区观感；下一步建议做按钮、toast 和 History Detail header 的轻量复查。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>宽度复查</h3>
-          <p>在 Balanced、Reading Focus、Explain Focus 下确认 badge、scope 文案和分页不拥挤。</p>
+          <h3>按钮反馈</h3>
+          <p>确认 Explain、Back to Current、Favorite/Favorited、删除按钮的状态足够明确。</p>
         </article>
         <article class="panel">
-          <h3>复习流</h3>
-          <p>从 History row 和左侧 Favorite 打开详情，确认 `Viewing` 状态和 source jump 仍顺畅。</p>
+          <h3>Toast 状态</h3>
+          <p>确认保存、返回保存页、source missing、删除等 toast 不吵但能被看见。</p>
         </article>
         <article class="panel">
-          <h3>下一处 polish</h3>
-          <p>若观感满意，再看按钮反馈、toast 状态和 History Detail header 是否还需要微调。</p>
+          <h3>Header Fit</h3>
+          <p>再次看 History Detail header 在窄 Explain 宽度下是否保持稳定。</p>
         </article>
       </div>
     </section>
@@ -1128,6 +1128,7 @@
           <p><strong>PDF Manual Gate Page Hints</strong>：R71 让真实 PDF 探针输出 known artifact 页码，降低桌面鼠标选择手测成本，同时不打印 PDF 正文。</p>
           <p><strong>PDF Manual Gate Confirmed</strong>：R72 由用户真实 App 手测确认 PDF 选区清理、Explain/Favorite/History 返回页、Back to Current 和大选区保护。</p>
           <p><strong>Reader Explain Review Polish</strong>：R73 缩短 History scope 文案，并把 Favorite / Viewing 改成紧凑状态标签，提升复习区扫读性。</p>
+          <p><strong>Reader Explain Polish App Check</strong>：R74 由用户和 Codex 临时截图复查确认 R73 在三种布局下观感良好，截图不入库。</p>
           <p><strong>GitHub Skills Candidate Rule</strong>：高星 SwiftUI/design skills 只作为候选；安装由当前轮次是否需要额外设计判断决定，不由星数单独决定。</p>
           <p><strong>PDF Selection Context Alignment</strong>：R51 先用原始 PDFKit 选区定位上下文，再清理选区和上下文，避免 Explain 使用错误段落。</p>
           <p><strong>NativeSpeakerPDFRegression</strong>：R53 新增的可选本地真实 PDF 探针，检查 artifact 计数、上下文对齐、负例和 size guard，不打印 PDF 正文。</p>
@@ -2057,18 +2058,29 @@
       {
         id: "R73",
         title: "Reader Explain Review Polish",
-        date: "当前轮次",
+        date: "2026-06-17",
         status: "已落地",
         modules: ["SwiftUI", "Reader", "Explain", "History", "Favorites", "UX", "Docs", "Verification"],
         purpose: "微调右侧 Explain 的 History/Favorites 复习区，让 scope 和状态更容易扫读。",
         features: ["History scope summary", "shorter current document copy", "Favorite badge", "Viewing badge", "review density polish", "no behavior change"],
         files: ["ExplanationPanel.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
         checks: ["swift build", "CoreChecks", "verify-round --no-ai-validation", "package app"]
+      },
+      {
+        id: "R74",
+        title: "Reader Explain Polish App Check",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["SwiftUI", "Reader", "Explain", "History", "Favorites", "UX", "Docs", "Verification"],
+        purpose: "确认 R73 复习区 polish 在真实桌面 App 的多种布局下观感良好。",
+        features: ["Balanced visual pass", "Reading Focus visual pass", "Explain Focus visual pass", "scope copy readable", "Favorite badge readable", "no screenshots committed"],
+        files: ["README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
+        checks: ["manual app pass", "desktop screenshot inspection", "swift build", "CoreChecks", "verify-round --no-ai-validation", "package app"]
       }
     ];
 
     const state = {
-      selectedRound: "R73",
+      selectedRound: "R74",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -2257,7 +2269,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R73" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R74" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>
