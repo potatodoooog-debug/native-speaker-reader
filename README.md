@@ -14,7 +14,7 @@ Display name: `MurMur Reader`. Internal package, storage, and Keychain identifie
 - Save lookup history automatically and mark useful items as favorites.
 - Reopen favorite explanations from the sidebar for later review.
 - Jump from newly saved text Favorites or History items back to the original passage with a temporary Reader highlight.
-- Filter history by all entries, favorites, or only the current document with visible scope counts.
+- Filter history by all entries, favorites, or only the current document with visible scope counts and compact status badges for favorite/currently viewed items.
 - Switch between saved layout presets for reading-focused, balanced, review, split-screen, or custom workflows.
 - Switch into temporary Reader Focus or Explain Focus workspaces.
 

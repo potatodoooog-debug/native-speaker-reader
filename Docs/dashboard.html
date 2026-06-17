@@ -920,7 +920,7 @@
       <strong>MurMur Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R72 PDF Manual Gate Confirmed</div>
+    <div class="status">当前轮次：R73 Reader Explain Review Polish</div>
   </header>
 
   <main>
@@ -929,7 +929,7 @@
       <div class="metric"><span>Demo</span><strong>可体验</strong></div>
       <div class="metric"><span>Build</span><strong>通过</strong></div>
       <div class="metric"><span>Checks</span><strong>通过</strong></div>
-      <div class="metric"><span>PDF Gate</span><strong>手测通过</strong></div>
+      <div class="metric"><span>Review UI</span><strong>已微调</strong></div>
       <div class="metric"><span>GitHub</span><strong>已推送</strong></div>
     </section>
 
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R72 PDF Manual Gate Confirmed</span>
-          <h1 id="pageTitle">真实 PDF 手测通过</h1>
-          <p class="lead">R72 关闭 PDF 真实 App gate：鼠标选区清理、PDF Selection Ready、Explain/Favorite/History 返回页、Back to Current 和 Selection Too Large 都已确认。</p>
+          <span class="eyebrow">R73 Reader Explain Review Polish</span>
+          <h1 id="pageTitle">复习区更好扫读</h1>
+          <p class="lead">R73 聚焦右侧 Explain 的 History/Favorites 复习区：缩短 scope 文案，让 Favorite 和 Viewing 变成紧凑状态标签，保持安静但更清楚。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && Scripts/verify-round.sh --no-ai-validation</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>PDF mouse selection 真实 App 手测通过。</span></li>
-            <li><strong>2</strong><span>known artifact 清理和大选区保护均可见。</span></li>
-            <li><strong>3</strong><span>截图不入库，避免保存 PDF 正文。</span></li>
+            <li><strong>1</strong><span>History header 说明当前 scope。</span></li>
+            <li><strong>2</strong><span>Favorite / Viewing 状态更容易扫读。</span></li>
+            <li><strong>3</strong><span>不改变 History、Favorites、source-anchor 行为。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R72 不改产品 UI，而是把 R70/R71 留下的真实 App PDF gate 正式确认并记录到项目记忆。</p>
+          <p>R73 是小范围 SwiftUI polish，不做大改版，只让复习区的信息层级更安静、更明确。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>选区清理</h3>
-          <p>真实 PDF 鼠标选区会显示 `PDF Selection Ready`，并把 known artifact 清成可解释文本。</p>
+          <h3>Scope 文案</h3>
+          <p>History 顶部直接说明 All、Favorites 或 Current Document 的当前范围。</p>
         </article>
         <article class="panel">
-          <h3>复习闭环</h3>
-          <p>Explain 后 favorite，从左侧 Favorites 打开能回到保存页，`Back to Current` 正常。</p>
+          <h3>状态标签</h3>
+          <p>`Favorite` 和 `Viewing` 现在以紧凑 badge 出现在 History row metadata。</p>
         </article>
         <article class="panel">
-          <h3>保护反馈</h3>
-          <p>`Command+A` 或超大选区显示 `Selection Too Large`，不会把整本 PDF 塞进 Explain。</p>
+          <h3>行为不变</h3>
+          <p>分页、删除、Favorite toggle、source jump 和 `Back to Current` 继续沿用现有流程。</p>
         </article>
       </div>
     </section>
@@ -1062,21 +1062,21 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>R72 关闭 PDF manual gate；下一步建议做 Reader / Explain final polish。</p>
+          <p>R73 已完成第一轮复习区 polish；下一步建议真实 App 复查正常宽度和窄 Explain 宽度下的扫读效果。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>反馈层级</h3>
-          <p>检查按钮反馈、状态消息和历史提示是否足够清楚、克制、及时。</p>
+          <h3>宽度复查</h3>
+          <p>在 Balanced、Reading Focus、Explain Focus 下确认 badge、scope 文案和分页不拥挤。</p>
         </article>
         <article class="panel">
           <h3>复习流</h3>
-          <p>Current explanation、History Detail、Favorites review 应继续像一个连续学习闭环。</p>
+          <p>从 History row 和左侧 Favorite 打开详情，确认 `Viewing` 状态和 source jump 仍顺畅。</p>
         </article>
         <article class="panel">
-          <h3>视觉收束</h3>
-          <p>保留当前安静风格，优先微调密度、对齐、文案和状态，而不是做大改版。</p>
+          <h3>下一处 polish</h3>
+          <p>若观感满意，再看按钮反馈、toast 状态和 History Detail header 是否还需要微调。</p>
         </article>
       </div>
     </section>
@@ -1127,6 +1127,7 @@
           <p><strong>Real PDF Regression Spot Check</strong>：R70 用本机真实 PDF 样本确认已知 text-layer artifact 清理、上下文对齐和 full-document size guard。</p>
           <p><strong>PDF Manual Gate Page Hints</strong>：R71 让真实 PDF 探针输出 known artifact 页码，降低桌面鼠标选择手测成本，同时不打印 PDF 正文。</p>
           <p><strong>PDF Manual Gate Confirmed</strong>：R72 由用户真实 App 手测确认 PDF 选区清理、Explain/Favorite/History 返回页、Back to Current 和大选区保护。</p>
+          <p><strong>Reader Explain Review Polish</strong>：R73 缩短 History scope 文案，并把 Favorite / Viewing 改成紧凑状态标签，提升复习区扫读性。</p>
           <p><strong>GitHub Skills Candidate Rule</strong>：高星 SwiftUI/design skills 只作为候选；安装由当前轮次是否需要额外设计判断决定，不由星数单独决定。</p>
           <p><strong>PDF Selection Context Alignment</strong>：R51 先用原始 PDFKit 选区定位上下文，再清理选区和上下文，避免 Explain 使用错误段落。</p>
           <p><strong>NativeSpeakerPDFRegression</strong>：R53 新增的可选本地真实 PDF 探针，检查 artifact 计数、上下文对齐、负例和 size guard，不打印 PDF 正文。</p>
@@ -2045,18 +2046,29 @@
       {
         id: "R72",
         title: "PDF Manual Gate Confirmed",
-        date: "当前轮次",
+        date: "2026-06-17",
         status: "已落地",
         modules: ["PDF", "Reader", "Explain", "Favorites", "Manual Gate", "Docs", "Verification"],
         purpose: "记录真实桌面 App PDF 手测通过，关闭 PDF mouse-selection manual gate。",
         features: ["PDF Selection Ready confirmed", "known artifact cleanup confirmed", "Explain Favorite History return", "Back to Current confirmed", "Selection Too Large confirmed", "no PDF screenshots committed"],
         files: ["README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
         checks: ["manual app pass", "PDFRegression", "swift build", "CoreChecks", "verify-round --no-ai-validation", "package app"]
+      },
+      {
+        id: "R73",
+        title: "Reader Explain Review Polish",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["SwiftUI", "Reader", "Explain", "History", "Favorites", "UX", "Docs", "Verification"],
+        purpose: "微调右侧 Explain 的 History/Favorites 复习区，让 scope 和状态更容易扫读。",
+        features: ["History scope summary", "shorter current document copy", "Favorite badge", "Viewing badge", "review density polish", "no behavior change"],
+        files: ["ExplanationPanel.swift", "README.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
+        checks: ["swift build", "CoreChecks", "verify-round --no-ai-validation", "package app"]
       }
     ];
 
     const state = {
-      selectedRound: "R72",
+      selectedRound: "R73",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -2245,7 +2257,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R72" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R73" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>

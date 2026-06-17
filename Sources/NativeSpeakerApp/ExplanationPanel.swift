@@ -401,9 +401,14 @@ struct ExplanationPanel: View {
     }
 
     private var historyHeader: some View {
-        HStack {
-            Text("History")
-                .font(.headline)
+        HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("History")
+                    .font(.headline)
+                Text(historyScopeSummary)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
             Spacer()
             Text("\(filteredHistory.count)")
                 .font(.caption)
@@ -430,7 +435,7 @@ struct ExplanationPanel: View {
         Toggle(isOn: $showCurrentDocumentOnly) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text("Only This Document")
+                    Text("Current Document")
                         .font(.caption)
                         .fontWeight(.medium)
                     Text(documentScopeCountText)
@@ -520,14 +525,24 @@ struct ExplanationPanel: View {
     }
 
     private var documentScopeCountText: String {
-        "\(currentDocumentHistoryCount) here · \(historyMatchingFilter.count) total"
+        "\(currentDocumentHistoryCount) here · \(historyMatchingFilter.count) available"
     }
 
     private var documentScopeDetailText: String {
         if showCurrentDocumentOnly {
-            return "History is scoped to the current reader document."
+            return "Showing saved explanations from this reader document."
         }
-        return "Turn on to hide history from other documents."
+        return "All documents visible."
+    }
+
+    private var historyScopeSummary: String {
+        if showCurrentDocumentOnly {
+            return "Current document only."
+        }
+        if historyFilter == .favorites {
+            return "Favorites across documents."
+        }
+        return "All saved explanations."
     }
 
     private var pagedHistory: [LookupHistoryItem] {
@@ -1000,14 +1015,10 @@ private struct HistoryRow: View {
         HStack(spacing: 6) {
             Text(item.createdAt.formatted(date: .abbreviated, time: .shortened))
             if item.isFavorite {
-                Label("Favorite", systemImage: "star.fill")
-                    .labelStyle(.titleAndIcon)
-                    .foregroundStyle(.yellow)
+                HistoryStatusBadge(title: "Favorite", systemImage: "star.fill", tint: .yellow)
             }
             if isSelected {
-                Label("Viewing", systemImage: "eye")
-                    .labelStyle(.titleAndIcon)
-                    .foregroundStyle(Color.accentColor)
+                HistoryStatusBadge(title: "Viewing", systemImage: "eye", tint: Color.accentColor)
             }
         }
         .font(.caption2)
@@ -1029,5 +1040,22 @@ private struct HistoryRow: View {
             .foregroundStyle(.secondary)
             .help("Delete history item")
         }
+    }
+}
+
+private struct HistoryStatusBadge: View {
+    let title: String
+    let systemImage: String
+    let tint: Color
+
+    var body: some View {
+        Label(title, systemImage: systemImage)
+            .labelStyle(.titleAndIcon)
+            .font(.caption2)
+            .fontWeight(.medium)
+            .foregroundStyle(tint)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(tint.opacity(0.12), in: Capsule())
     }
 }

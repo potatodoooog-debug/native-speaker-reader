@@ -200,6 +200,16 @@ Good reading practice is not about translating every word. It is about noticing 
 
 Pass criteria: text import, selection, explanation, history persistence, and text source-anchor highlight work.
 
+## History And Favorites Review
+
+1. Save at least two explanations from the same document and one from another document.
+2. Confirm the History header explains whether it is showing all saved explanations, favorites, or the current document only.
+3. Switch between `All` and `Favorites`; confirm favorite rows show a compact `Favorite` badge.
+4. Open a History row or a left-sidebar Favorite; confirm the active row shows a compact `Viewing` badge and the left-sidebar favorite says `Viewing in Explain`.
+5. Toggle `Current Document`; confirm the visible count and rows update without hiding the active review unexpectedly.
+
+Pass criteria: History/Favorites review remains dense but readable, active review state is visible, and the current-document scope is understandable without extra instruction.
+
 ## Screenshot Or Image Import
 
 1. Create or choose an image that contains clear English text.

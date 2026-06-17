@@ -6,6 +6,38 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R73 - Reader Explain Review Polish
+
+Date: 2026-06-17
+
+Tag: `r73-reader-explain-review-polish`
+
+Purpose: make the right-side History/Favorites review area calmer and easier to scan after the PDF manual gate was confirmed.
+
+Implemented:
+
+- Tightened the History header so it describes the active scope: all saved explanations, favorites across documents, or current document only.
+- Shortened the current-document toggle copy and kept the count visible as `here` plus available entries.
+- Replaced inline `Favorite` / `Viewing` metadata labels in History rows with compact status badges.
+- Kept the existing History, Favorites, source-anchor, pagination, delete, and favorite toggle behavior unchanged.
+
+User value:
+
+- The review surface is denser without feeling busier.
+- Users can see at a glance which history item is favorited and which one is currently open in Explain.
+- The current-document filter is easier to understand while staying consistent with MurMur Reader's quiet app style.
+
+Verification:
+
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `Scripts/verify-round.sh --no-ai-validation`
+- `NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh`
+
+Reusable lesson:
+
+- For app polish rounds, prefer copy and status hierarchy improvements before adding new controls or visual weight. Small badges and short scope text can improve scanning without changing the workflow.
+
 ## R72 - PDF Manual Gate Confirmed
 
 Date: 2026-06-17
