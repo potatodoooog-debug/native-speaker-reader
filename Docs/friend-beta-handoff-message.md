@@ -2,6 +2,8 @@
 
 Use this as the short message for the first technical macOS tester.
 
+## English Version
+
 ```text
 I have a private beta of MurMur Reader ready for a very small macOS test.
 
@@ -28,6 +30,36 @@ Known limits:
 - Not notarized yet.
 - iOS/iPadOS and Windows are not test targets yet.
 - PDF saved explanations return to the saved page, but exact page-internal highlighting is not implemented yet.
+```
+
+## Chinese Version
+
+```text
+我这边有一个 MurMur Reader 的 macOS private beta，想找你做一轮很小范围的真实测试。
+
+范围：
+- 目前只面向 macOS 14+ 的 Apple Silicon Mac。
+- 这是 private beta，不是公开发布版。
+- App 现在是 ad-hoc 签名，还没有 notarization，所以第一次打开时 macOS 可能需要右键 > Open。
+- 目前没有自动更新。
+
+想请你重点测试：
+1. 能不能解压并打开 App？
+2. 第一次打开后的流程是否直觉？
+3. 能不能加载 Demo Article，选中文本，解释，收藏，从 Favorites 重新打开，再用 Back to Current 返回？
+4. 如果你愿意用自己的 provider API key，可以打开 Settings，选择 provider preset，粘贴 key，运行 Check Connection，然后试着解释一段你自己的短文本或 PDF。
+5. 请帮我留意哪些 UI 让你觉得困惑、拥挤、太技术化，或者不够可信。
+
+隐私：
+- 不要把你的 API key 发给我。
+- API key 只需要在 App 的 Settings 里输入，会存到你自己的 macOS Keychain。
+- 如果你要发截图，请遮住 API key、账号页面、私人文档内容或其他敏感信息。
+
+已知限制：
+- 当前 build 只支持 Apple Silicon。
+- 还没有 notarized。
+- iOS/iPadOS 和 Windows 暂时不是这轮测试目标。
+- PDF 保存解释后可以回到保存时所在页，但还没有实现页内精确高亮。
 ```
 
 Suggested attachment:
