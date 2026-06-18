@@ -4,10 +4,10 @@ Last updated: 2026-06-17
 
 ## Current Snapshot
 
-- Latest round: R80 Friend Beta Package Prep.
-- Latest tag target: `r80-friend-beta-package-prep`.
-- Previous round: R79 Friend Beta Readiness Audit.
-- Previous tag: `r79-friend-beta-readiness-audit`.
+- Latest round: R81 Technical Tester Quickstart.
+- Latest tag target: `r81-technical-tester-quickstart`.
+- Previous round: R80 Friend Beta Package Prep.
+- Previous tag: `r80-friend-beta-package-prep`.
 - App display name: `MurMur Reader`.
 - Internal package/product, bundle id, Keychain service, UserDefaults keys, and Application Support directory still use `NativeSpeakerReader`.
 - Current double-click app path: `/Users/elriclee/Documents/native-speaker-reader/dist/MurMur Reader.app`.
@@ -16,6 +16,7 @@ Last updated: 2026-06-17
 - Current verified platform target: macOS 14+ on Apple Silicon first.
 - Current local app version: `0.40.0` build `40`.
 - Current friend beta package name: `MurMur Reader-0.40.0-friend-beta.1-macos-arm64.zip`.
+- Current technical tester path: GitHub clone + CLI/agent quickstart in `Docs/technical-tester-quickstart.md`.
 
 ## Standard Commands
 
@@ -94,6 +95,7 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 - R78 real desktop app review confirmed Settings function and layout feel strong as-is: AI status, provider presets, safe provider summary, Check Connection, diagnostics, replacement-only API key handling, and Privacy notes remain preset-first and user-facing. No SwiftUI source change or external GitHub skill installation is needed for Settings right now.
 - R79 defines the first friend beta boundary: one trusted macOS tester first, macOS 14+ Apple Silicon as the current supported target, local/ad-hoc app bundles only for now, and public distribution work deferred until Developer ID signing, notarization, release packaging, and broader compatibility are ready.
 - R80 prepares the first friend beta handoff for a technical macOS tester who has their own API key: short copy/paste message, live-provider test scope, front-end interaction feedback prompts, and a local arm64 zip package. The zip stays in `dist/` and is not committed.
+- R81 responds to the first tester's pre-install feedback: for technical testers, GitHub link + CLI/agent setup should be the preferred entry path, with the manual zip kept as a fallback. `Docs/technical-tester-quickstart.md` captures clone, verify, package, open, privacy rules, an agent prompt, and feedback format.
 - Sidebar Favorites are clickable review entries. Clicking one opens the saved explanation in the right Explain panel, switches to the source document when available, and shows a missing-source hint when the original document is gone.
 - Favorite state is covered by CoreChecks for local persistence across repository reloads, protecting the left sidebar Favorites data source.
 - History Detail header actions use non-compressing labels inside a deterministic layout so `Back to Current` remains readable: actions stay side by side when full labels fit and stack in narrower Explain columns. Do not wrap these actions in `ViewThatFits`.
@@ -135,20 +137,21 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 - Settings information hierarchy app check: user confirmed the Settings screen's function and layout now feel strong. Codex reviewed `SettingsSheet.swift` against the Product Design Gate and local `frontend-skill`: the flow remains status first, preset-first, advanced details disclosed, key handling replacement-only, and diagnostics repair-oriented without exposing secrets. No source change or external GitHub skill installation was needed.
 - Friend beta readiness audit: added a private friend beta guide and recorded the release/platform boundary. Current scope is one trusted macOS 14+ Apple Silicon tester, with iOS/iPadOS as later validation and Windows out of scope. Public distribution remains deferred until signing, notarization, packaging, and support expectations are clearer.
 - Friend beta package prep: prepared a short handoff message for the first technical macOS tester, expanded the guide for live provider testing and front-end/interaction critique, and produced a local zip package for manual handoff without committing the binary.
+- Technical tester quickstart: added a GitHub + command-line + agent-first path for the first engineer tester. The route runs `Scripts/verify-round.sh --no-ai-validation`, packages the app, opens it locally, and keeps API keys in Settings/Keychain only.
 - Library sidebar click selection: replaced broken `List(selection:)` with explicit `onTapGesture` per row. Root cause was SwiftUI's selection binding failing with class (reference type) models on macOS.
 - PDF import duplicate detection: imports with matching filename slug + file size switch to existing document instead of creating duplicates. Automated test added.
 - Reading position persistence: text documents save scroll fraction, PDF documents save page index. Both survive document switching reliably. Fixed Coordinator callback binding bug where `onPageChange` was permanently bound to the first loaded document.
 
 ## Next Candidate Tasks
 
-1. Send first friend beta and collect feedback.
+1. Send technical tester GitHub/CLI quickstart and collect feedback.
 
-Use the first tester's Apple Silicon Mac and provider API key to validate:
+Send the tester `Docs/technical-tester-quickstart.md` or the Chinese handoff message and validate:
 
-- Whether the zip opens after macOS security prompts.
+- Whether clone, verification, package, and open work on another Mac.
 - Whether Demo, Settings, Check Connection, real text/PDF Explain, History, Favorites, and `Back to Current` work on another Mac.
 - Whether the tester sees any front-end hierarchy, density, copy, or interaction issues.
-- Whether any feedback requires R81 fixes before a second tester.
+- Whether any feedback requires R82 fixes before a second tester.
 
 2. Cross-document source-anchor review.
 
@@ -194,7 +197,7 @@ Use the same real PDF sample in the app and verify:
 
 6. Reader / Explain polish.
 
-Continue with first friend beta feedback triage, release packaging, or future source-location planning after the R80 package prep.
+Continue with first technical tester feedback triage, release packaging, or future source-location planning after the R81 quickstart.
 
 7. GitHub skills decision point.
 

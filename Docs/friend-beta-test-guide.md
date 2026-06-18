@@ -16,6 +16,7 @@ Use this guide for the first small macOS friend test. This is a private beta, no
 For the first friend test, prefer a small manual handoff instead of a public download page:
 
 - The generated `MurMur Reader.app` bundle or a zipped copy of it.
+- For a technical tester, the GitHub + CLI path in `Docs/technical-tester-quickstart.md` is preferred.
 - This test guide or a shorter plain-language version of it.
 - The short handoff message in `Docs/friend-beta-handoff-message.md`.
 - A short note that the app is not notarized yet and may require extra macOS security steps to open.

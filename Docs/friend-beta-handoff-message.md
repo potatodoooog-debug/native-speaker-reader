@@ -37,6 +37,16 @@ Known limits:
 ```text
 我这边有一个 MurMur Reader 的 macOS private beta，想找你做一轮很小范围的真实测试。
 
+如果你更喜欢工程师路径，可以直接走 GitHub + 命令行：
+
+```sh
+git clone https://github.com/potatodoooog-debug/native-speaker-reader.git
+cd native-speaker-reader
+Scripts/verify-round.sh --no-ai-validation
+NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh
+open "dist/MurMur Reader.app"
+```
+
 范围：
 - 目前只面向 macOS 14+ 的 Apple Silicon Mac。
 - 这是 private beta，不是公开发布版。
@@ -66,3 +76,4 @@ Suggested attachment:
 
 - `MurMur Reader-0.40.0-friend-beta.1-macos-arm64.zip`
 - Optional: `Docs/friend-beta-test-guide.md`
+- Optional for technical testers: `Docs/technical-tester-quickstart.md`

@@ -6,6 +6,40 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R81 - Technical Tester Quickstart
+
+Date: 2026-06-18
+
+Tag: `r81-technical-tester-quickstart`
+
+Purpose: respond to the first tester's pre-install feedback by adding a GitHub + CLI/agent-first path.
+
+Implemented:
+
+- Added `Docs/technical-tester-quickstart.md` with clone, verify, package, and open commands.
+- Added an agent prompt that helps a tester use Claude/Codex without exposing API keys, `.env`, Keychain values, private documents, or sensitive screenshots.
+- Added a structured feedback format covering install/open, Settings/API key, Demo, real text/PDF Explain, History/Favorites, UI/interaction, performance, and privacy concerns.
+- Updated README, friend beta guide, and handoff message so technical testers can use GitHub + command line as the preferred route, while the manual zip remains available as a fallback.
+- Made no app feature, bundle id, Keychain, storage, provider, or network changes.
+
+User value:
+
+- The first engineer tester no longer needs to start from a manual zip.
+- Testing can be agent-assisted and reproducible with commands the project already trusts.
+- Feedback can arrive categorized enough to become an actionable R82 triage instead of scattered chat notes.
+
+Verification:
+
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `Scripts/verify-round.sh --no-ai-validation`
+- `NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh`
+- First package attempt hit the known local File Provider/xattr issue; clearing bundle xattrs and rerunning the same command succeeded.
+
+Reusable lesson:
+
+- For technical testers, GitHub + CLI/agent setup is often a better beta entry than a binary attachment. Keep GUI installation for ordinary users, but let engineers test through reproducible commands.
+
 ## R80 - Friend Beta Package Prep
 
 Date: 2026-06-17

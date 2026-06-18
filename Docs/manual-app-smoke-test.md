@@ -69,6 +69,18 @@ Expected purpose: prepare one trusted macOS friend to test the private beta with
 
 Pass criteria: the friend beta is scoped as private testing, not public release, and the tester receives a clear path without secrets.
 
+## Technical Tester Quickstart Check
+
+Expected purpose: support a technical friend who prefers GitHub, terminal commands, or an agent workflow.
+
+1. Read `Docs/technical-tester-quickstart.md`.
+2. Confirm the GitHub clone path, local verification command, package command, and open command are present.
+3. Confirm the agent prompt tells the tester not to read, print, log, or expose API keys, `.env`, Keychain values, account pages, private documents, or sensitive screenshots.
+4. Confirm the feedback format covers install/open, Settings/API key, Demo flow, real text/PDF Explain, History/Favorites, UI/interaction, performance, and privacy concerns.
+5. Confirm the manual zip remains a fallback, not the only beta route.
+
+Pass criteria: a technical tester can start from a GitHub link and produce categorized feedback without secrets.
+
 ## Demo Path
 
 Expected purpose: verify the learning loop without any OpenAI API key.
@@ -228,7 +240,7 @@ Pass criteria: text import, selection, explanation, history persistence, and tex
 
 Pass criteria: History/Favorites review remains dense but readable, active review state is visible, and the current-document scope is understandable without extra instruction.
 
-Latest local note: R80 prepares the first friend beta package for a technical macOS tester with their own API key. Use `Docs/friend-beta-handoff-message.md`, send the local arm64 zip from `dist/`, and collect install/open, Settings, live provider, reading loop, History/Favorites, PDF, and front-end interaction feedback.
+Latest local note: R81 adds a GitHub + CLI/agent-first route for the first technical tester. Use `Docs/technical-tester-quickstart.md` when the tester prefers a link and commands over a zip, then collect categorized feedback before deciding R82.
 
 ## Screenshot Or Image Import
 

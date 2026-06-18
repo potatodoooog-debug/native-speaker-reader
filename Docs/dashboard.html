@@ -920,7 +920,7 @@
       <strong>MurMur Reader</strong>
       <span>项目驾驶舱</span>
     </div>
-    <div class="status">当前轮次：R80 Friend Beta Package Prep</div>
+    <div class="status">当前轮次：R81 Technical Tester Quickstart</div>
   </header>
 
   <main>
@@ -943,14 +943,14 @@
 
       <aside class="hero-panel">
         <div>
-          <span class="eyebrow">R80 Friend Beta Package Prep</span>
-          <h1 id="pageTitle">第一个朋友测试包已准备</h1>
-          <p class="lead">R80 为一位技术 macOS tester 准备短消息、测试指南和本地 arm64 zip 包，重点收集安装、Settings、live provider 和交互反馈。</p>
+          <span class="eyebrow">R81 Technical Tester Quickstart</span>
+          <h1 id="pageTitle">工程师测试入口已补齐</h1>
+          <p class="lead">R81 回应第一位 tester 的预安装反馈：技术用户优先 GitHub link + CLI/Agent 路线，zip 作为备用。</p>
           <div class="command">cd /Users/elriclee/Documents/native-speaker-reader && Scripts/verify-round.sh --no-ai-validation</div>
           <ul class="quick-list">
-            <li><strong>1</strong><span>新增 copy/paste handoff message。</span></li>
-            <li><strong>2</strong><span>测试者可用自己的 API key 测 live provider。</span></li>
-            <li><strong>3</strong><span>zip 包只本地生成，不入库。</span></li>
+            <li><strong>1</strong><span>新增 technical tester quickstart。</span></li>
+            <li><strong>2</strong><span>提供可复制 Agent prompt。</span></li>
+            <li><strong>3</strong><span>反馈格式可直接进入 R82 triage。</span></li>
           </ul>
         </div>
         <div class="hero-actions">
@@ -965,21 +965,21 @@
       <div class="section-head">
         <div>
           <h2 id="currentTitle">本轮解决什么</h2>
-          <p>R80 不改 App 功能，而是把第一个朋友测试包和反馈方式准备好。</p>
+          <p>R81 不改 App 功能，而是把工程师测试入口从 zip 扩展到 GitHub + 命令行 + Agent。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>消息可发</h3>
-          <p>`friend-beta-handoff-message.md` 可直接复制给这位工程师 tester。</p>
+          <h3>链接可跑</h3>
+          <p>`technical-tester-quickstart.md` 给出 clone、verify、package、open 的最短路径。</p>
         </article>
         <article class="panel">
-          <h3>Live 可测</h3>
-          <p>朋友有自己的 API key，可以测 Settings、Check Connection 和真实文本/PDF Explain。</p>
+          <h3>Agent 可用</h3>
+          <p>内置 prompt 帮 tester 用 Claude/Codex 跑流程，同时禁止读取或输出 secrets。</p>
         </article>
         <article class="panel">
-          <h3>交互可评</h3>
-          <p>测试问题加入前端层级、密度、文案和交互细节反馈。</p>
+          <h3>反馈可分拣</h3>
+          <p>反馈模板覆盖安装、Settings、Demo、真实文本/PDF、History、UI、性能和隐私。</p>
         </article>
       </div>
     </section>
@@ -1062,21 +1062,21 @@
       <div class="section-head">
         <div>
           <h2 id="nextTitle">下一步建议</h2>
-          <p>R80 已准备第一个测试包；下一步就是发送并收集反馈。</p>
+          <p>R81 已补齐工程师入口；下一步就是发 GitHub/quickstart 给朋友并收集反馈。</p>
         </div>
       </div>
       <div class="panel-grid">
         <article class="panel">
-          <h3>发送给朋友</h3>
-          <p>发送 zip 包和 handoff message，提醒未 notarized，首次可右键 Open。</p>
+          <h3>发 GitHub 路线</h3>
+          <p>优先发送 repo link、quickstart 和 Agent prompt；zip 只作为备用。</p>
         </article>
         <article class="panel">
-          <h3>收集结果</h3>
-          <p>记录安装阻碍、Settings、API key、导入、Explain、History/Favorites 和 PDF 体验。</p>
+          <h3>收集分类反馈</h3>
+          <p>让 tester 按模板记录安装、Settings、Explain、History、UI、性能和隐私问题。</p>
         </article>
         <article class="panel">
-          <h3>决定 R81</h3>
-          <p>根据反馈决定先修阻碍，还是推进 notarization / packaging。</p>
+          <h3>决定 R82</h3>
+          <p>根据真实运行反馈决定修 bug、改说明，还是推进 notarization / packaging。</p>
         </article>
       </div>
     </section>
@@ -2135,18 +2135,29 @@
       {
         id: "R80",
         title: "Friend Beta Package Prep",
-        date: "当前轮次",
+        date: "2026-06-17",
         status: "已落地",
         modules: ["Release", "Packaging", "macOS", "Docs", "UX", "Privacy", "Verification"],
         purpose: "准备第一个可手动发送的朋友测试包，并给技术 tester 一份短消息和测试重点。",
         features: ["handoff message", "technical tester scope", "live provider test scope", "frontend feedback prompts", "arm64 zip package", "no app source change"],
         files: ["README.md", "Docs/friend-beta-handoff-message.md", "Docs/friend-beta-test-guide.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
         checks: ["app package rebuild", "zip contents check", "version check", "architecture check", "codesign posture check", "swift build", "CoreChecks", "verify-round --no-ai-validation"]
+      },
+      {
+        id: "R81",
+        title: "Technical Tester Quickstart",
+        date: "当前轮次",
+        status: "已落地",
+        modules: ["Release", "Packaging", "macOS", "Docs", "UX", "Privacy", "Verification"],
+        purpose: "回应技术 tester 的预安装反馈，新增 GitHub + CLI/Agent 路线。",
+        features: ["GitHub quickstart", "CLI package path", "agent prompt", "secret-safe tester workflow", "categorized feedback format", "zip fallback"],
+        files: ["README.md", "Docs/technical-tester-quickstart.md", "Docs/friend-beta-handoff-message.md", "Docs/friend-beta-test-guide.md", "Docs/manual-app-smoke-test.md", "Docs/maintenance-log.md", "STATE.md", "Docs/dashboard.html"],
+        checks: ["swift build", "CoreChecks", "verify-round --no-ai-validation", "package app", "dashboard parse"]
       }
     ];
 
     const state = {
-      selectedRound: "R80",
+      selectedRound: "R81",
       module: "全部",
       query: "",
       selectedPreset: "readingFocus",
@@ -2335,7 +2346,7 @@
             <h2>${round.id} · ${round.title}</h2>
             <p>${round.date} · ${round.purpose}</p>
           </div>
-          <span class="badge ${round.id === "R80" ? "current" : ""}">${round.status}</span>
+          <span class="badge ${round.id === "R81" ? "current" : ""}">${round.status}</span>
         </div>
         <div class="detail-grid">
           <div>
