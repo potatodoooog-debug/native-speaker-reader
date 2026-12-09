@@ -172,7 +172,10 @@ iconutil -c icns "$ICONSET_DIR" -o "$ICON_FILE"
 rm -rf "$ICONSET_DIR" "$ICON_PNG"
 
 clean_bundle_xattrs
-codesign --force --sign - "$APP_DIR" >/dev/null
+if ! codesign --force --sign - "$APP_DIR" >/dev/null 2>&1; then
+  clean_bundle_xattrs
+  codesign --force --sign - "$APP_DIR" >/dev/null
+fi
 clean_bundle_xattrs
 
 if [[ "${NSR_INSTALL_TO_APPLICATIONS:-0}" == "1" ]]; then

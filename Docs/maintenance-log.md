@@ -21,6 +21,7 @@ Implemented:
 - Created `Sources/NativeSpeakerCore/AppUpdater.swift` (`SemanticVersion`, `AppUpdateEnvironment`, `ProcessCommandRunner` with GUI `PATH` + deadlock-safe concurrent pipe draining, `LocalGitUpdater` with dirty-tree guard and build-before-package safety, `GitHubReleaseUpdater` with 200/404 handling, `UpdatePreferencesStore` with 24h cooldown, and `AppUpdateService`).
 - Added `Sources/NativeSpeakerApp/UpdateSheet.swift`, `DetachedAppRelauncher` (positional `$1`/`$2` arguments), `Check for Updates...` menu command in `NativeSpeakerReaderApp.swift`, unobtrusive toolbar `Update` pill + silent non-demo startup check in `ContentView.swift`, and `Section("Updates")` + public update-check privacy line in `SettingsSheet.swift`.
 - Added executable `Scripts/update-local.sh`, bumped `Scripts/package-macos-app.sh` to `0.41.0` build `41`, and added 9 mock-isolated TDD checks in `NativeSpeakerCoreChecks`.
+- Review pass (`r83-sidebar-pdf-updater-review`): chained `SettingsSheet` -> `UpdateSheet` through `.sheet(..., onDismiss:)` so macOS never drops the update sheet transition; tightened `hasAnyExpandedSidebarFavorites` so `Collapse All` hides when a book's last favorite is removed; pre-grouped sidebar favorites in O(H); updated `latestUpdateCheckResult` on `.alreadyUpToDate`; hardened `DetachedAppRelauncher` with `trap '' HUP` + `sleep 0.2`; added 1-retry xattr cleanup around `codesign` in `Scripts/package-macos-app.sh`.
 
 User value:
 

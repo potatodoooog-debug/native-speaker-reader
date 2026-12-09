@@ -13,6 +13,7 @@ struct ContentView: View {
     @State private var showingTextImport = false
     @State private var showingSettings = false
     @State private var showingUpdateSheet = false
+    @State private var pendingOpenUpdateSheetAfterSettings = false
     @State private var showingFileImporter = false
     @State private var toolbarHint: ToolbarHint?
     @State private var draftLayoutProportions: LayoutColumnProportions?
@@ -74,10 +75,15 @@ struct ContentView: View {
                     showingTextImport = false
                 }
             }
-            .sheet(isPresented: $showingSettings) {
-                SettingsSheet(viewModel: viewModel) {
+            .sheet(isPresented: $showingSettings, onDismiss: {
+                if pendingOpenUpdateSheetAfterSettings {
+                    pendingOpenUpdateSheetAfterSettings = false
                     showingUpdateSheet = true
                     viewModel.checkForUpdates(userInitiated: true)
+                }
+            }) {
+                SettingsSheet(viewModel: viewModel) {
+                    pendingOpenUpdateSheetAfterSettings = true
                 }
             }
             .sheet(isPresented: $showingUpdateSheet) {

@@ -18,7 +18,7 @@ struct UpdateSheet: View {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .foregroundStyle(.orange)
                             VStack(alignment: .leading, spacing: 3) {
-                                Text("Update Check Could Not Complete")
+                                Text("Update Could Not Complete")
                                     .font(.subheadline)
                                     .fontWeight(.semibold)
                                 Text(updateErrorMessage)

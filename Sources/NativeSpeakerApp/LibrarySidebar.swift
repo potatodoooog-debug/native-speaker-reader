@@ -6,8 +6,19 @@ struct LibrarySidebar: View {
     @State private var pendingDocumentDeletion: ReadingDocument?
 
     var body: some View {
-        let orphanedFavorites = viewModel.repository.history.filter { item in
-            item.isFavorite && (item.documentID == nil || viewModel.sourceDocument(for: item) == nil)
+        let documentIDs = Set(viewModel.repository.documents.map(\.id))
+        let favoriteItems = viewModel.repository.history.filter(\.isFavorite)
+        let favoritesByDocumentID = Dictionary(grouping: favoriteItems.compactMap { item -> (UUID, LookupHistoryItem)? in
+            guard let docID = item.documentID, documentIDs.contains(docID) else {
+                return nil
+            }
+            return (docID, item)
+        }, by: \.0).mapValues { $0.map(\.1) }
+        let orphanedFavorites = favoriteItems.filter { item in
+            guard let docID = item.documentID else {
+                return true
+            }
+            return !documentIDs.contains(docID)
         }
 
         List {
@@ -20,9 +31,7 @@ struct LibrarySidebar: View {
                     )
                 } else {
                     ForEach(viewModel.repository.documents) { document in
-                        let docFavorites = viewModel.repository.history.filter {
-                            $0.isFavorite && $0.documentID == document.id
-                        }
+                        let docFavorites = favoritesByDocumentID[document.id] ?? []
                         let isExpanded = !docFavorites.isEmpty && viewModel.isFavoritesExpanded(for: document.id)
 
                         DocumentRow(

@@ -138,10 +138,8 @@ struct SettingsSheet: View {
                     Toggle("Automatically check for updates", isOn: $viewModel.automaticallyChecksForUpdates)
                     LabeledContent("Status", value: viewModel.updateSettingsStatusSummary)
                     Button {
+                        onCheckForUpdates()
                         dismiss()
-                        DispatchQueue.main.async {
-                            onCheckForUpdates()
-                        }
                     } label: {
                         Label("Check for Updates...", systemImage: "arrow.triangle.2.circlepath")
                     }

@@ -307,7 +307,20 @@ final class ReaderViewModel: ObservableObject {
     }
 
     var hasAnyExpandedSidebarFavorites: Bool {
-        !expandedSidebarDocumentIDs.isEmpty || isRemovedSourcesExpanded
+        let documentIDsWithFavorites = Set(
+            repository.history.compactMap { item -> UUID? in
+                guard item.isFavorite, let docID = item.documentID,
+                      repository.documents.contains(where: { $0.id == docID }) else {
+                    return nil
+                }
+                return docID
+            }
+        )
+        let hasExpandedBook = !expandedSidebarDocumentIDs.isDisjoint(with: documentIDsWithFavorites)
+        let hasOrphanedFavorites = repository.history.contains { item in
+            item.isFavorite && (item.documentID == nil || sourceDocument(for: item) == nil)
+        }
+        return hasExpandedBook || (isRemovedSourcesExpanded && hasOrphanedFavorites)
     }
 
     var currentAppVersion: String {
@@ -433,6 +446,13 @@ final class ReaderViewModel: ObservableObject {
                 isApplyingUpdate = false
                 updateProgressMessage = nil
                 availableUpdate = nil
+                if var latest = latestUpdateCheckResult {
+                    latest.hasUpdate = false
+                    latest.behindCommitCount = 0
+                    latest.changeSummaries = []
+                    latest.checkedAt = Date()
+                    latestUpdateCheckResult = latest
+                }
                 showStatus("Already up to date.", systemImage: "checkmark.circle")
             case .readyToRelaunch(let appBundleURL):
                 updateProgressMessage = "Relaunching MurMur Reader..."
@@ -993,7 +1013,7 @@ enum DetachedAppRelauncher {
         process.executableURL = URL(fileURLWithPath: "/bin/sh")
         process.arguments = [
             "-c",
-            "old_pid=\"$1\"; app_path=\"$2\"; i=0; while [ \"$i\" -lt 50 ]; do if ! kill -0 \"$old_pid\" 2>/dev/null; then break; fi; sleep 0.1; i=$((i + 1)); done; open \"$app_path\"",
+            "trap '' HUP; old_pid=\"$1\"; app_path=\"$2\"; i=0; while [ \"$i\" -lt 50 ]; do if ! kill -0 \"$old_pid\" 2>/dev/null; then break; fi; sleep 0.1; i=$((i + 1)); done; sleep 0.2; open \"$app_path\"",
             "_",
             "\(ProcessInfo.processInfo.processIdentifier)",
             appBundleURL.path
