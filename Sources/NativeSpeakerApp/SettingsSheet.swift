@@ -10,8 +10,8 @@ struct SettingsSheet: View {
         NavigationStack {
             Form {
                 Section("AI Status") {
-                    LabeledContent("Mode", value: viewModel.aiServiceStatus.title)
-                    Text(viewModel.aiServiceStatus.detail)
+                    LabeledContent("Mode", value: viewModel.draftAIServiceStatus.title)
+                    Text(viewModel.draftAIServiceStatus.detail)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     LabeledContent("Connection", value: viewModel.aiConnectionCheckStatus.title)
@@ -27,7 +27,7 @@ struct SettingsSheet: View {
                     ProviderSummaryBlock(
                         title: lastCheckedDate == nil ? "Current setup" : "Validated setup",
                         configuration: normalizedConfiguration,
-                        identity: viewModel.providerDisplayIdentity,
+                        identity: viewModel.draftProviderDisplayIdentity,
                         checkedAt: lastCheckedDate
                     )
                     Button {
@@ -56,7 +56,7 @@ struct SettingsSheet: View {
                 Section("Connection Details") {
                     DisclosureGroup(isExpanded: $showingConnectionDetails) {
                         VStack(alignment: .leading, spacing: 14) {
-                            LabeledContent("Provider", value: viewModel.providerDisplayIdentity.providerName)
+                            LabeledContent("Provider", value: viewModel.draftProviderDisplayIdentity.providerName)
 
                             Picker("Connection protocol", selection: $viewModel.providerConfigurationDraft.providerKind) {
                                 ForEach(AIProviderKind.allCases) { provider in
@@ -102,7 +102,7 @@ struct SettingsSheet: View {
                     } label: {
                         ProviderConnectionDisclosureLabel(
                             configuration: normalizedConfiguration,
-                            identity: viewModel.providerDisplayIdentity
+                            identity: viewModel.draftProviderDisplayIdentity
                         )
                     }
                 }
@@ -121,20 +121,26 @@ struct SettingsSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") {
+                        viewModel.cancelSettingsEdits()
                         dismiss()
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        viewModel.saveAPIKey()
-                        dismiss()
+                        if viewModel.saveAPIKey() {
+                            dismiss()
+                        }
                     }
                 }
             }
         }
         .frame(minWidth: 520, minHeight: 620)
         .onAppear {
+            viewModel.beginSettingsSession()
             showingConnectionDetails = selectedPreset.requiresManualConnectionDetails
+        }
+        .onDisappear {
+            viewModel.cancelSettingsEdits()
         }
         .onChange(of: viewModel.selectedProviderPresetID) { _, _ in
             if selectedPreset.requiresManualConnectionDetails {
@@ -338,7 +344,9 @@ private struct APIKeySettingsBlock: View {
                     .frame(width: 22)
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(viewModel.hasSavedAPIKey ? "Key saved in Keychain" : "No key saved")
+                    Text(viewModel.hasSavedAPIKey
+                         ? "Key saved for \(viewModel.draftProviderDisplayIdentity.providerName)"
+                         : "No key saved for \(viewModel.draftProviderDisplayIdentity.providerName)")
                         .font(.subheadline)
                         .fontWeight(.semibold)
                     Text(viewModel.hasSavedAPIKey ? "Leave the field empty to keep the saved key. Paste a new key only when replacing it." : "Paste a provider API key to enable live explanations.")
@@ -379,7 +387,7 @@ private struct APIKeySettingsBlock: View {
                     Text("Without a saved key, Demo uses preview explanations. After saving a valid key, Explain can call the selected provider.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                } else if viewModel.aiServiceStatus.usesPreviewExplanations {
+                } else if viewModel.draftAIServiceStatus.usesPreviewExplanations {
                     Text("The loaded sample article uses preview explanations. Save provider settings and an API key to use live explanations.")
                         .font(.caption)
                         .foregroundStyle(.secondary)

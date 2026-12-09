@@ -38,8 +38,14 @@ struct NativeSpeakerCoreChecks {
         try providerSettingsStoreReadsLegacyConfigurationFile()
         try providerSettingsStoreMigratesDefaultsToSharedFile()
         try providerSettingsStoreMigratesLegacyAppDefaultsToSharedFile()
+        try providerAPIKeyStoreIsolatesKeysByPreset()
+        try providerAPIKeyStoreMigratesLegacyKeyOnceToActivePreset()
+        try providerAPIKeyStorePreservesLegacyKeyIfMigrationSaveFails()
+        try providerAPIKeyStoreRejectsEmptyOrWhitespaceKey()
+        try readingDocumentCachesTextMetricsAndPreservesCodableFormat()
         try readingStateStorePersistsLastSelectedDocument()
         try readingStateStorePersistsPDFPageIndex()
+        try readingStateStoreKeepsIndependentTextScrollFractions()
         try sourceAnchorCodableRoundTrip()
         try sourceAnchorRejectsInvalidTextRanges()
         try pdfSourceAnchorRoundTrip()
@@ -849,6 +855,144 @@ struct NativeSpeakerCoreChecks {
         try check(store.loadPDFPageIndex(for: UUID()) == nil, "Unknown document should not have a PDF page index.")
     }
 
+    private static func providerAPIKeyStoreIsolatesKeysByPreset() throws {
+        let keychain = InMemoryKeychainStore()
+        let store = ProviderAPIKeyStore(secretStore: keychain)
+
+        try store.saveKey("sk-openai-test", forPresetID: "openai")
+        let openAIKey = try store.readKey(forPresetID: "openai")
+        let deepSeekKey = try store.readKey(forPresetID: "deepseek")
+        let kimiKey = try store.readKey(forPresetID: "kimi-moonshot")
+        let customKey = try store.readKey(forPresetID: "openai-compatible-custom")
+        try check(openAIKey == "sk-openai-test", "OpenAI key was not saved to its own preset slot.")
+        try check(deepSeekKey == nil, "DeepSeek should not see OpenAI's saved key.")
+        try check(kimiKey == nil, "Kimi should not see OpenAI's saved key.")
+        try check(customKey == nil, "Custom should not see OpenAI's saved key.")
+
+        try store.saveKey("sk-kimi-test", forPresetID: "kimi-moonshot")
+        let openAIKeyAfterKimi = try store.readKey(forPresetID: "openai")
+        let kimiKeyAfterSave = try store.readKey(forPresetID: "kimi-moonshot")
+        try check(openAIKeyAfterKimi == "sk-openai-test", "Saving Kimi key overwrote OpenAI key.")
+        try check(kimiKeyAfterSave == "sk-kimi-test", "Kimi key was not saved to its own preset slot.")
+
+        try store.deleteKey(forPresetID: "openai")
+        let openAIKeyAfterDelete = try store.readKey(forPresetID: "openai")
+        let kimiKeyAfterDelete = try store.readKey(forPresetID: "kimi-moonshot")
+        try check(openAIKeyAfterDelete == nil, "OpenAI key was not deleted.")
+        try check(kimiKeyAfterDelete == "sk-kimi-test", "Deleting OpenAI key removed Kimi key.")
+    }
+
+    private static func providerAPIKeyStoreMigratesLegacyKeyOnceToActivePreset() throws {
+        let keychain = InMemoryKeychainStore()
+        try keychain.save("sk-legacy-kimi", account: NativeSpeakerKeychainAccount.openAIAPIKey)
+        let store = ProviderAPIKeyStore(secretStore: keychain)
+
+        let didMigrate = try store.migrateLegacyKeyIfNeeded(activePresetID: "kimi-moonshot")
+        let migratedKimiKey = try store.readKey(forPresetID: "kimi-moonshot")
+        let legacyKeyAfterMigration = try keychain.read(account: NativeSpeakerKeychainAccount.openAIAPIKey)
+        let openAIKeyAfterMigration = try store.readKey(forPresetID: "openai")
+        let deepSeekKeyAfterMigration = try store.readKey(forPresetID: "deepseek")
+        try check(didMigrate, "Legacy key should migrate once to the active preset.")
+        try check(migratedKimiKey == "sk-legacy-kimi", "Migrated legacy key was not written to the active preset slot.")
+        try check(legacyKeyAfterMigration == nil, "Legacy shared key account should be deleted after successful migration.")
+        try check(openAIKeyAfterMigration == nil, "Legacy key migrated to Kimi should not appear under OpenAI.")
+        try check(deepSeekKeyAfterMigration == nil, "Legacy key migrated to Kimi should not appear under DeepSeek.")
+
+        let didMigrateAgain = try store.migrateLegacyKeyIfNeeded(activePresetID: "deepseek")
+        let deepSeekKeyAfterSecondCall = try store.readKey(forPresetID: "deepseek")
+        try check(!didMigrateAgain, "Legacy migration should only run once.")
+        try check(deepSeekKeyAfterSecondCall == nil, "Second migration call should not populate DeepSeek.")
+    }
+
+    private static func providerAPIKeyStorePreservesLegacyKeyIfMigrationSaveFails() throws {
+        let keychain = InMemoryKeychainStore()
+        try keychain.save("sk-legacy-keep", account: NativeSpeakerKeychainAccount.openAIAPIKey)
+        keychain.failOnSave = true
+        let store = ProviderAPIKeyStore(secretStore: keychain)
+
+        var didThrow = false
+        do {
+            _ = try store.migrateLegacyKeyIfNeeded(activePresetID: "openai")
+        } catch {
+            didThrow = true
+        }
+
+        let legacyKey = try keychain.read(account: NativeSpeakerKeychainAccount.openAIAPIKey)
+        try check(didThrow, "Legacy migration should throw when saving to the target slot fails.")
+        try check(legacyKey == "sk-legacy-keep", "Legacy key must not be deleted when migration save fails.")
+    }
+
+    private static func providerAPIKeyStoreRejectsEmptyOrWhitespaceKey() throws {
+        let keychain = InMemoryKeychainStore()
+        let store = ProviderAPIKeyStore(secretStore: keychain)
+
+        var rejectedMissingKey = false
+        do {
+            try store.saveKey("   \n ", forPresetID: "openai")
+        } catch AIClientError.missingAPIKey {
+            rejectedMissingKey = true
+        }
+
+        let openAIKey = try store.readKey(forPresetID: "openai")
+        try check(rejectedMissingKey, "Whitespace-only API key should throw AIClientError.missingAPIKey.")
+        try check(openAIKey == nil, "Whitespace-only API key should not be saved.")
+    }
+
+    private static func readingDocumentCachesTextMetricsAndPreservesCodableFormat() throws {
+        let document = ReadingDocument(title: "Metrics", kind: .text, textContent: "One two three.")
+        try check(document.textMetrics.wordCount == 3, "Initial textMetrics wordCount was \(document.textMetrics.wordCount), expected 3.")
+        try check(document.textMetrics.characterCount == 14, "Initial textMetrics characterCount was \(document.textMetrics.characterCount), expected 14.")
+
+        document.textContent = "One two three four five."
+        try check(document.textMetrics.wordCount == 5, "Mutated textMetrics wordCount was \(document.textMetrics.wordCount), expected 5.")
+
+        let data = try JSONEncoder().encode(document)
+        let jsonObject = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        let keys = Set(jsonObject?.keys.map { $0 } ?? [])
+        let expectedKeys: Set<String> = [
+            "id",
+            "title",
+            "kindRawValue",
+            "fileName",
+            "textContent",
+            "createdAt",
+            "updatedAt",
+            "readingProgress"
+        ]
+        try check(keys.isSubset(of: expectedKeys), "Encoded ReadingDocument contained unexpected keys: \(keys.subtracting(expectedKeys)).")
+        try check(!keys.contains("cachedTextMetrics"), "Encoded ReadingDocument must not serialize cachedTextMetrics.")
+
+        let decoded = try JSONDecoder().decode(ReadingDocument.self, from: data)
+        try check(decoded.id == document.id, "Decoded ReadingDocument id changed.")
+        try check(decoded.textContent == document.textContent, "Decoded ReadingDocument textContent changed.")
+        try check(decoded.textMetrics.wordCount == 5, "Decoded ReadingDocument textMetrics wordCount was \(decoded.textMetrics.wordCount), expected 5.")
+    }
+
+    private static func readingStateStoreKeepsIndependentTextScrollFractions() throws {
+        let defaultsSuiteName = "NativeSpeakerCoreChecks-TextScroll-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: defaultsSuiteName)!
+        defer {
+            defaults.removePersistentDomain(forName: defaultsSuiteName)
+        }
+
+        let store = ReadingStateStore(defaults: defaults)
+        let firstDocumentID = UUID()
+        let secondDocumentID = UUID()
+
+        store.saveTextScrollFraction(0.42, for: firstDocumentID)
+        store.saveTextScrollFraction(1.4, for: secondDocumentID)
+
+        let firstLoaded = store.loadTextScrollFraction(for: firstDocumentID)
+        let secondLoaded = store.loadTextScrollFraction(for: secondDocumentID)
+        try check(firstLoaded == 0.42, "First document text scroll fraction did not persist.")
+        try check(secondLoaded == 1.0, "Text scroll fraction should clamp upper bound to 1.0.")
+
+        store.saveTextScrollFraction(-0.25, for: firstDocumentID)
+        try check(store.loadTextScrollFraction(for: firstDocumentID) == 0.0, "Text scroll fraction should clamp lower bound to 0.0.")
+        try check(store.loadTextScrollFraction(for: secondDocumentID) == 1.0, "Updating first document scroll fraction altered second document.")
+        try check(store.loadTextScrollFraction(for: UUID()) == nil, "Unknown document should not have a text scroll fraction.")
+    }
+
     private static func sourceAnchorCodableRoundTrip() throws {
         let range = TextSourceRange(location: 7, length: 10)
         let anchor = SourceAnchor.textRange(range, selectedText: "Small talk")
@@ -1450,4 +1594,31 @@ private final class StubURLProtocol: URLProtocol {
     }
 
     override func stopLoading() {}
+}
+
+private final class InMemoryKeychainStore: KeychainStoring, @unchecked Sendable {
+    private let lock = NSLock()
+    private var storage: [String: String] = [:]
+    var failOnSave = false
+
+    func save(_ value: String, account: String) throws {
+        lock.lock()
+        defer { lock.unlock() }
+        if failOnSave {
+            throw KeychainError.unexpectedStatus(-1)
+        }
+        storage[account] = value
+    }
+
+    func read(account: String) throws -> String? {
+        lock.lock()
+        defer { lock.unlock() }
+        return storage[account]
+    }
+
+    func delete(account: String) throws {
+        lock.lock()
+        defer { lock.unlock() }
+        storage.removeValue(forKey: account)
+    }
 }

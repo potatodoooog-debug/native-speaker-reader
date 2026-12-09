@@ -3,6 +3,7 @@ import SwiftUI
 
 struct LibrarySidebar: View {
     @ObservedObject var viewModel: ReaderViewModel
+    @State private var pendingDocumentDeletion: ReadingDocument?
 
     var body: some View {
         List {
@@ -23,16 +24,19 @@ struct LibrarySidebar: View {
                         .onTapGesture {
                             viewModel.selectedDocument = document
                         }
+                        .contextMenu {
+                            Button(role: .destructive) {
+                                pendingDocumentDeletion = document
+                            } label: {
+                                Label("Delete Document", systemImage: "trash")
+                            }
+                        }
+                        .listRowBackground(viewModel.selectedDocument?.id == document.id ? Color.accentColor.opacity(0.12) : Color.clear)
                     }
                     .onDelete { offsets in
-                        for index in offsets {
-                            let document = viewModel.repository.documents[index]
-                            try? viewModel.repository.deleteDocument(document)
-                        }
-                        viewModel.refresh()
-                        if let selectedDocument = viewModel.selectedDocument,
-                           !viewModel.repository.documents.contains(where: { $0.id == selectedDocument.id }) {
-                            viewModel.selectedDocument = viewModel.repository.documents.first
+                        if let index = offsets.first,
+                           viewModel.repository.documents.indices.contains(index) {
+                            pendingDocumentDeletion = viewModel.repository.documents[index]
                         }
                     }
                 }
@@ -61,6 +65,21 @@ struct LibrarySidebar: View {
             }
         }
         .listStyle(.sidebar)
+        .confirmationDialog(
+            "Delete this document?",
+            isPresented: Binding(
+                get: { pendingDocumentDeletion != nil },
+                set: { if !$0 { pendingDocumentDeletion = nil } }
+            ),
+            presenting: pendingDocumentDeletion
+        ) { doc in
+            Button("Delete Document", role: .destructive) {
+                viewModel.deleteDocument(doc)
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { doc in
+            Text("This removes \"\(doc.title)\" from your Library. Saved History and Favorites will remain.")
+        }
     }
 }
 

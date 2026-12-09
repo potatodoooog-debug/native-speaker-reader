@@ -143,6 +143,17 @@ Expected purpose: verify the real local library path and live provider readiness
 
 Pass criteria: Settings clearly shows the current provider path and never displays the API key outside the secure field.
 
+## R82 Trust & Safety Hotfix Checks
+
+Expected purpose: verify per-preset Keychain isolation, Settings Cancel rollback, document delete confirmation, and text scroll restoration across document switches.
+
+1. Open Settings, select `OpenAI`, paste a test key and save (or keep existing), then reopen Settings and switch to `DeepSeek` or `Kimi / Moonshot`; confirm it shows `No key saved for <Provider>` instead of reusing OpenAI's key.
+2. In Settings, click `Custom` (leaving Base URL / Model empty); if a key was saved for another preset, confirm clicking `Remove` on a preset with a key works without Base URL errors, and clicking `Cancel` or pressing `Esc` restores the previously saved provider configuration without changing the active AI pill in Explain.
+3. Switch between two long Text documents scrolled to different positions; confirm each document restores its own scroll position and text selection updates the Explain panel for the active document.
+4. Click `Delete` in the Reader header, or right-click a document in the left Library sidebar and choose `Delete Document`; confirm the confirmation dialog asks `"Delete this document?"` and `Cancel` keeps the document while `Delete Document` removes it and preserves History/Favorites.
+
+Pass criteria: per-preset keys stay isolated, Settings Cancel/Esc leaves active setup intact, document delete requires confirmation, and text scroll positions stay independent per document.
+
 ## History Control Check
 
 Expected purpose: verify History stays manageable as saved explanations grow.

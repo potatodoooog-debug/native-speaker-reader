@@ -60,6 +60,7 @@ struct ReaderPane: View {
             )
         } else {
             SelectableReadingTextView(
+                documentID: document.id,
                 text: document.textContent,
                 revealRequest: viewModel.pendingTextReveal,
                 initialScrollFraction: viewModel.textScrollFraction(for: document)
@@ -116,6 +117,7 @@ private struct EmptyReaderView: View {
 private struct ReaderHeader: View {
     let document: ReadingDocument
     @ObservedObject var viewModel: ReaderViewModel
+    @State private var pendingDocumentDeletion: ReadingDocument?
 
     var body: some View {
         HStack(spacing: 12) {
@@ -149,12 +151,27 @@ private struct ReaderHeader: View {
             }
 
             Button(role: .destructive) {
-                viewModel.deleteSelectedDocument()
+                pendingDocumentDeletion = document
             } label: {
                 Label("Delete", systemImage: "trash")
             }
         }
         .padding()
+        .confirmationDialog(
+            "Delete this document?",
+            isPresented: Binding(
+                get: { pendingDocumentDeletion != nil },
+                set: { if !$0 { pendingDocumentDeletion = nil } }
+            ),
+            presenting: pendingDocumentDeletion
+        ) { doc in
+            Button("Delete Document", role: .destructive) {
+                viewModel.deleteDocument(doc)
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { doc in
+            Text("This removes \"\(doc.title)\" from your Library. Saved History and Favorites will remain.")
+        }
     }
 
     private var selectionStatusTitle: String {

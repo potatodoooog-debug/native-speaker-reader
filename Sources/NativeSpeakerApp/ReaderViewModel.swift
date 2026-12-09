@@ -24,6 +24,9 @@ final class ReaderViewModel: ObservableObject {
     @Published var importFeedback: ImportFeedback?
     @Published var errorMessage: String?
     @Published var apiKeyDraft = ""
+    @Published private(set) var activeProviderConfiguration: AIProviderConfiguration
+    @Published private(set) var activeProviderPresetID: String
+    @Published private(set) var hasSavedActiveAPIKey: Bool
     @Published var providerConfigurationDraft: AIProviderConfiguration
     @Published var selectedProviderPresetID: String
     @Published var isImporting = false
@@ -39,6 +42,7 @@ final class ReaderViewModel: ObservableObject {
     let repository: LocalReadingRepository
     private let previewAIClient = PreviewAIClient()
     let keychain: KeychainStore
+    private let apiKeyStore: ProviderAPIKeyStore
     private let providerSettingsStore: AIProviderSettingsStore
     private let readingStateStore: ReadingStateStore
     private let fileStore: FileStore
@@ -60,6 +64,7 @@ final class ReaderViewModel: ObservableObject {
     ) {
         self.repository = repository
         self.keychain = keychain
+        self.apiKeyStore = ProviderAPIKeyStore(secretStore: keychain)
         self.providerSettingsStore = providerSettingsStore
         self.readingStateStore = readingStateStore
         self.fileStore = fileStore
@@ -74,6 +79,9 @@ final class ReaderViewModel: ObservableObject {
         presetMemory.remember(providerConfiguration, for: initialPreset.id)
         let initialDocument = Self.initialDocument(in: repository, readingStateStore: readingStateStore)
         self.apiKeyDraft = ""
+        self.activeProviderConfiguration = providerConfiguration
+        self.activeProviderPresetID = initialPreset.id
+        self.hasSavedActiveAPIKey = false
         self.providerConfigurationDraft = providerConfiguration
         self.selectedProviderPresetID = initialPreset.id
         self.providerPresetMemory = presetMemory
@@ -88,7 +96,7 @@ final class ReaderViewModel: ObservableObject {
         self.shouldRefreshAIStatusForDocumentChanges = true
 
         Task {
-            await refreshSavedAPIKeyStatus(resetConnectionCheck: false)
+            await refreshSavedAPIKeyStatus(resetConnectionCheck: false, migrateLegacy: true)
         }
     }
 
@@ -102,7 +110,19 @@ final class ReaderViewModel: ObservableObject {
         }
     }
 
-    func saveAPIKey() {
+    func beginSettingsSession() {
+        providerConfigurationDraft = activeProviderConfiguration
+        selectedProviderPresetID = activeProviderPresetID
+        var loadedMemory = providerSettingsStore.loadPresetMemory()
+        loadedMemory.remember(activeProviderConfiguration, for: activeProviderPresetID)
+        providerPresetMemory = loadedMemory
+        apiKeyDraft = ""
+        hasSavedAPIKey = hasSavedActiveAPIKey
+        refreshDraftAPIKeyStatus(forPresetID: selectedProviderPresetID)
+    }
+
+    @discardableResult
+    func saveAPIKey() -> Bool {
         do {
             let isReplacingKey = APIKeyDraftPolicy.replacementKey(from: apiKeyDraft) != nil
             let apiKey = try persistAISettingsDraft()
@@ -113,8 +133,10 @@ final class ReaderViewModel: ObservableObject {
             } else {
                 showStatus("Provider settings saved. Existing API key kept.", systemImage: "checkmark.circle")
             }
+            return true
         } catch {
             errorMessage = error.localizedDescription
+            return false
         }
     }
 
@@ -122,7 +144,10 @@ final class ReaderViewModel: ObservableObject {
         rememberCurrentProviderDraft()
         selectedProviderPresetID = preset.id
         providerConfigurationDraft = providerPresetMemory.configuration(for: preset)
+        apiKeyDraft = ""
         aiConnectionCheckStatus = .idle
+        hasSavedAPIKey = false
+        refreshDraftAPIKeyStatus(forPresetID: preset.id)
     }
 
     func providerDraftDidChange() {
@@ -130,22 +155,38 @@ final class ReaderViewModel: ObservableObject {
         aiConnectionCheckStatus = .idle
     }
 
+    func cancelSettingsEdits() {
+        let draftDiverged = providerConfigurationDraft.normalized != activeProviderConfiguration.normalized
+            || selectedProviderPresetID != activeProviderPresetID
+        providerConfigurationDraft = activeProviderConfiguration
+        selectedProviderPresetID = activeProviderPresetID
+        var loadedMemory = providerSettingsStore.loadPresetMemory()
+        loadedMemory.remember(activeProviderConfiguration, for: activeProviderPresetID)
+        providerPresetMemory = loadedMemory
+        apiKeyDraft = ""
+        hasSavedAPIKey = hasSavedActiveAPIKey
+        if draftDiverged, case .failed = aiConnectionCheckStatus {
+            aiConnectionCheckStatus = .idle
+        }
+    }
+
     func removeAPIKey() {
+        let targetPresetID = selectedProviderPresetID
+        let providerName = draftProviderDisplayIdentity.providerName
         do {
-            try keychain.delete(account: NativeSpeakerKeychainAccount.openAIAPIKey)
+            try apiKeyStore.deleteKey(forPresetID: targetPresetID)
             apiKeyDraft = ""
             hasSavedAPIKey = false
-            providerConfigurationDraft = providerConfigurationDraft.normalized
-            rememberCurrentProviderDraft()
-            _ = try providerConfigurationDraft.endpointURL()
-            providerSettingsStore.save(
-                providerConfigurationDraft,
-                presetMemory: providerPresetMemory,
-                selectedPresetID: selectedProviderPresetID
-            )
-            aiConnectionCheckStatus = .idle
-            refreshAIServiceStatus()
-            showStatus("API key removed from Keychain.", systemImage: "key.slash")
+            if targetPresetID == activeProviderPresetID {
+                hasSavedActiveAPIKey = false
+                aiConnectionCheckStatus = .idle
+                aiServiceStatus = AIServiceStatus.make(
+                    isDemoMode: isDemoMode,
+                    isPreviewDocument: DemoHarness.isDemoDocument(selectedDocument),
+                    apiKey: ""
+                )
+            }
+            showStatus("API key removed for \(providerName).", systemImage: "key.slash")
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -331,18 +372,26 @@ final class ReaderViewModel: ObservableObject {
         }
     }
 
+    func deleteDocument(_ document: ReadingDocument) {
+        do {
+            let deletedWasSelected = selectedDocument?.id == document.id
+            try repository.deleteDocument(document)
+            if deletedWasSelected {
+                selectedDocument = repository.documents.first
+                readingStateStore.saveLastSelectedDocumentID(selectedDocument?.id)
+                clearSelection()
+            }
+            showStatus("Removed \"\(document.title)\" from Library.", systemImage: "trash")
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
     func deleteSelectedDocument() {
         guard let selectedDocument else {
             return
         }
-        do {
-            try repository.deleteDocument(selectedDocument)
-            self.selectedDocument = repository.documents.first
-            readingStateStore.saveLastSelectedDocumentID(self.selectedDocument?.id)
-            clearSelection()
-        } catch {
-            errorMessage = error.localizedDescription
-        }
+        deleteDocument(selectedDocument)
     }
 
     private func importFileAsync(_ url: URL) async {
@@ -417,6 +466,10 @@ final class ReaderViewModel: ObservableObject {
     }
 
     private func explainSelectionAsync() async {
+        guard !isExplaining else {
+            return
+        }
+
         let trimmed = selectedText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
             explanationFailure = ExplanationFailure(
@@ -426,27 +479,46 @@ final class ReaderViewModel: ObservableObject {
             return
         }
 
+        let targetDocument = selectedDocument
+        let targetSelection = trimmed
+        let targetContext = surroundingContext
+        let targetAnchor = currentSourceAnchor
+        let targetPresetID = activeProviderPresetID
+        let targetConfiguration = activeProviderConfiguration
+        let usesPreview = aiServiceStatus.usesPreviewExplanations
+
         isExplaining = true
         explanationFailure = nil
         defer { isExplaining = false }
 
         do {
-            let apiKey = try keychain.read(account: NativeSpeakerKeychainAccount.openAIAPIKey) ?? ""
+            let apiKey = usesPreview ? "" : (try apiKeyStore.readKey(forPresetID: targetPresetID) ?? "")
             let request = LookupRequest(
-                selectedText: trimmed,
-                surroundingContext: surroundingContext,
-                documentKind: selectedDocument?.kind ?? .text,
-                sourceAnchor: currentSourceAnchor
+                selectedText: targetSelection,
+                surroundingContext: targetContext,
+                documentKind: targetDocument?.kind ?? .text,
+                sourceAnchor: targetAnchor
             )
-            let result = try await explanationClient().explain(request, apiKey: apiKey)
-            explanation = result
-            let savedLookup = try repository.recordLookup(document: selectedDocument, request: request, result: result)
-            historyDetailPrefersFavoritesFilter = false
-            historyDetailItemID = nil
-            latestSavedLookup = savedLookup
+            let client: any AIClient = usesPreview
+                ? previewAIClient
+                : OpenAIResponsesClient(configuration: targetConfiguration)
+            let result = try await client.explain(request, apiKey: apiKey)
+            let savedLookup = try repository.recordLookup(document: targetDocument, request: request, result: result)
+            let isStillViewingTarget = (selectedDocument?.id == targetDocument?.id)
+                && (selectedText.trimmingCharacters(in: .whitespacesAndNewlines) == targetSelection)
+            if isStillViewingTarget {
+                explanation = result
+                historyDetailPrefersFavoritesFilter = false
+                historyDetailItemID = nil
+                latestSavedLookup = savedLookup
+            }
             showStatus("Explanation saved to History.", systemImage: "checkmark.circle.fill")
         } catch {
-            explanationFailure = ExplanationFailure(error: error, configuration: providerConfigurationDraft)
+            let isStillViewingTarget = (selectedDocument?.id == targetDocument?.id)
+                && (selectedText.trimmingCharacters(in: .whitespacesAndNewlines) == targetSelection)
+            if isStillViewingTarget {
+                explanationFailure = ExplanationFailure(error: error, configuration: targetConfiguration)
+            }
         }
     }
 
@@ -464,7 +536,7 @@ final class ReaderViewModel: ObservableObject {
                 surroundingContext: "A: Sorry I am late. B: No worries.",
                 documentKind: .text
             )
-            let result = try await OpenAIResponsesClient(configuration: providerConfigurationDraft).explain(request, apiKey: apiKey)
+            let result = try await OpenAIResponsesClient(configuration: activeProviderConfiguration).explain(request, apiKey: apiKey)
             guard !result.chineseExplanation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 throw AIClientError.invalidResponse
             }
@@ -532,14 +604,8 @@ final class ReaderViewModel: ObservableObject {
         selectedDocument = Self.initialDocument(in: repository, readingStateStore: readingStateStore)
     }
 
-    private func explanationClient() -> any AIClient {
-        aiServiceStatus.usesPreviewExplanations
-            ? previewAIClient
-            : OpenAIResponsesClient(configuration: providerConfigurationDraft)
-    }
-
     var aiPathSummary: String {
-        let configuration = providerConfigurationDraft.normalized
+        let configuration = activeProviderConfiguration.normalized
         let identity = providerDisplayIdentity
         switch aiServiceStatus.mode {
         case .live:
@@ -554,7 +620,7 @@ final class ReaderViewModel: ObservableObject {
     }
 
     var aiPathDetail: String {
-        let configuration = providerConfigurationDraft.normalized
+        let configuration = activeProviderConfiguration.normalized
         let identity = providerDisplayIdentity
         switch aiServiceStatus.mode {
         case .live, .missingKey:
@@ -565,8 +631,27 @@ final class ReaderViewModel: ObservableObject {
     }
 
     var providerDisplayIdentity: AIProviderDisplayIdentity {
-        let normalized = providerConfigurationDraft.normalized
-        let preset = AIProviderPreset.preset(id: selectedProviderPresetID)
+        Self.displayIdentity(for: activeProviderConfiguration, presetID: activeProviderPresetID)
+    }
+
+    var draftProviderDisplayIdentity: AIProviderDisplayIdentity {
+        Self.displayIdentity(for: providerConfigurationDraft, presetID: selectedProviderPresetID)
+    }
+
+    var draftAIServiceStatus: AIServiceStatus {
+        AIServiceStatus.make(
+            isDemoMode: isDemoMode,
+            isPreviewDocument: DemoHarness.isDemoDocument(selectedDocument),
+            apiKey: hasSavedAPIKey ? "saved" : ""
+        )
+    }
+
+    private static func displayIdentity(
+        for configuration: AIProviderConfiguration,
+        presetID: String
+    ) -> AIProviderDisplayIdentity {
+        let normalized = configuration.normalized
+        let preset = AIProviderPreset.preset(id: presetID)
             ?? AIProviderPreset.matchingPreset(for: normalized)
         return AIProviderDisplayIdentity(
             providerName: preset.title,
@@ -587,12 +672,16 @@ final class ReaderViewModel: ObservableObject {
         )
 
         if let replacementKey = APIKeyDraftPolicy.replacementKey(from: apiKeyDraft) {
-            try keychain.save(replacementKey, account: NativeSpeakerKeychainAccount.openAIAPIKey)
+            try apiKeyStore.saveKey(replacementKey, forPresetID: selectedProviderPresetID)
             apiKeyDraft = ""
         }
 
-        let savedAPIKey = (try keychain.read(account: NativeSpeakerKeychainAccount.openAIAPIKey)) ?? ""
-        hasSavedAPIKey = !savedAPIKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let savedAPIKey = (try apiKeyStore.readKey(forPresetID: selectedProviderPresetID)) ?? ""
+        activeProviderConfiguration = providerConfigurationDraft
+        activeProviderPresetID = selectedProviderPresetID
+        let hasKey = !savedAPIKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        hasSavedActiveAPIKey = hasKey
+        hasSavedAPIKey = hasKey
         aiServiceStatus = AIServiceStatus.make(
             isDemoMode: isDemoMode,
             isPreviewDocument: DemoHarness.isDemoDocument(selectedDocument),
@@ -611,22 +700,49 @@ final class ReaderViewModel: ObservableObject {
 
     private func refreshAIServiceStatus() {
         Task {
-            await refreshSavedAPIKeyStatus(resetConnectionCheck: true)
+            await refreshSavedAPIKeyStatus(resetConnectionCheck: true, migrateLegacy: false)
         }
     }
 
-    private func refreshSavedAPIKeyStatus(resetConnectionCheck: Bool) async {
-        let keychain = keychain
-        let savedAPIKey = await Task.detached {
-            (try? keychain.read(account: NativeSpeakerKeychainAccount.openAIAPIKey)) ?? ""
+    private func refreshDraftAPIKeyStatus(forPresetID presetID: String) {
+        let apiKeyStore = apiKeyStore
+        Task {
+            let hasKey = await Task.detached {
+                (try? apiKeyStore.hasSavedKey(forPresetID: presetID)) ?? false
+            }.value
+            guard selectedProviderPresetID == presetID else {
+                return
+            }
+            hasSavedAPIKey = hasKey
+        }
+    }
+
+    private func refreshSavedAPIKeyStatus(resetConnectionCheck: Bool, migrateLegacy: Bool = false) async {
+        let apiKeyStore = apiKeyStore
+        let activePresetID = activeProviderPresetID
+        let draftPresetID = selectedProviderPresetID
+        let (activeHasKey, draftHasKey) = await Task.detached {
+            if migrateLegacy {
+                _ = try? apiKeyStore.migrateLegacyKeyIfNeeded(activePresetID: activePresetID)
+            }
+            let activeSaved = (try? apiKeyStore.hasSavedKey(forPresetID: activePresetID)) ?? false
+            let draftSaved = draftPresetID == activePresetID
+                ? activeSaved
+                : ((try? apiKeyStore.hasSavedKey(forPresetID: draftPresetID)) ?? false)
+            return (activeSaved, draftSaved)
         }.value
 
-        hasSavedAPIKey = !savedAPIKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        aiServiceStatus = AIServiceStatus.make(
-            isDemoMode: isDemoMode,
-            isPreviewDocument: DemoHarness.isDemoDocument(selectedDocument),
-            apiKey: savedAPIKey
-        )
+        if activeProviderPresetID == activePresetID {
+            hasSavedActiveAPIKey = activeHasKey
+            aiServiceStatus = AIServiceStatus.make(
+                isDemoMode: isDemoMode,
+                isPreviewDocument: DemoHarness.isDemoDocument(selectedDocument),
+                apiKey: activeHasKey ? "saved" : ""
+            )
+        }
+        if selectedProviderPresetID == draftPresetID {
+            hasSavedAPIKey = draftHasKey
+        }
         if resetConnectionCheck {
             aiConnectionCheckStatus = .idle
         }

@@ -19,10 +19,27 @@ public final class ReadingDocument: Codable, Identifiable, Hashable {
     public var title: String
     public var kindRawValue: String
     public var fileName: String?
-    public var textContent: String
+    public var textContent: String {
+        didSet {
+            cachedTextMetrics = nil
+        }
+    }
     public var createdAt: Date
     public var updatedAt: Date
     public var readingProgress: Double
+
+    private var cachedTextMetrics: TextMetrics?
+
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case title
+        case kindRawValue
+        case fileName
+        case textContent
+        case createdAt
+        case updatedAt
+        case readingProgress
+    }
 
     public init(
         id: UUID = UUID(),
@@ -49,7 +66,12 @@ public final class ReadingDocument: Codable, Identifiable, Hashable {
     }
 
     public var textMetrics: TextMetrics {
-        TextMetrics.analyze(textContent)
+        if let cachedTextMetrics {
+            return cachedTextMetrics
+        }
+        let computed = TextMetrics.analyze(textContent)
+        cachedTextMetrics = computed
+        return computed
     }
 
     public static func == (lhs: ReadingDocument, rhs: ReadingDocument) -> Bool {

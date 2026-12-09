@@ -328,7 +328,7 @@ struct ContentView: View {
                     activeHint: $toolbarHint
                 )
             }
-            .help("Settings: manage the OpenAI API key and connection check.")
+            .help("Settings: manage AI provider settings, API keys, and connection check.")
             .keyboardShortcut(",", modifiers: .command)
             .accessibilityLabel("Settings")
             .toolbarHint(.settings, activeHint: $toolbarHint)
@@ -539,7 +539,7 @@ private struct ToolbarHint: Equatable {
 
     static let settings = ToolbarHint(
         title: "Settings",
-        detail: "Manage the OpenAI API key and connection check.",
+        detail: "Manage AI provider presets, API keys, and connection check.",
         systemImage: "gearshape"
     )
 }

@@ -6,6 +6,45 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R82 - Trust & Safety Hotfix
+
+Date: 2026-12-09
+
+Tag: `r82-trust-safety-hotfix`
+
+Purpose: fix four P0 trust/safety defects (per-preset Keychain isolation, Settings draft rollback and empty-Custom Remove fix, TextView callback rebinding and scroll restore, and document delete confirmation) plus two zero-UI-risk stability fixes (`explainSelectionAsync` concurrency/stale-doc guard and `ReadingDocument.textMetrics` caching), while adopting a lightweight doc cadence and removing hardcoded local user paths.
+
+Implemented:
+
+- Added `KeychainStoring` protocol and `NativeSpeakerKeychainAccount.apiKeyAccount(forPresetID:)` in `KeychainStore.swift`.
+- Created `ProviderAPIKeyStore.swift` with per-preset Keychain routing (`api-key.<presetID>`), whitespace key rejection, and safe one-time legacy `openai-api-key` migration (target write before legacy delete).
+- Updated `NativeSpeakerAIValidation` to resolve active preset before reading the per-preset Keychain slot.
+- Split active vs. draft provider state in `ReaderViewModel.swift` and `SettingsSheet.swift` so switching presets or cancelling/Esc restores active settings, validation errors keep Settings open, and `Remove` deletes only the selected preset's key without validating unfinished Custom fields.
+- Updated `SelectableReadingTextView.swift` and `ReaderPane.swift` to track `documentID`, rebind Coordinator callbacks, restore per-document scroll fraction without overriding `TextRevealRequest`, and coalesce scroll writes.
+- Added confirmation dialogs for document deletion in `ReaderPane.swift` and `LibrarySidebar.swift` (via header Delete, swipe/delete, and context menu) and aligned active `DocumentRow` highlight with `FavoriteSidebarRow`.
+- Added concurrent-trigger and stale-document guards to `explainSelectionAsync()`, cached `ReadingDocument.textMetrics` in `Models.swift` without altering JSON keys, and updated Settings tooltip copy in `ContentView.swift`.
+- Added 6 TDD checks in `NativeSpeakerCoreChecks` using `InMemoryKeychainStore`, adopted lightweight round docs in `AGENTS.md`/`LOOP.md`/`STATE.md`, and removed hardcoded local home paths from `STATE.md` and `Docs/dashboard.html`.
+
+User value:
+
+- API keys for OpenAI, DeepSeek, Kimi, MiniMax, GLM, and Custom no longer overwrite or leak into each other.
+- Cancelling Settings or removing a key on an incomplete Custom setup works predictably without data loss or false errors.
+- Switching between text documents preserves independent scroll positions and selection callbacks, and deleting a document requires confirmation.
+
+Verification:
+
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `swift run NativeSpeakerExplainQualityChecks`
+- `swift run NativeSpeakerSmokeTests`
+- `Scripts/verify-round.sh --no-ai-validation`
+- `NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh`
+- `codesign --verify --deep --strict "dist/MurMur Reader.app"`
+
+Reusable lesson:
+
+- Keep Settings draft state strictly isolated from live client state, route Keychain secrets per preset ID with an injectable `KeychainStoring` protocol for in-memory tests, and always rebind `NSViewRepresentable` Coordinator closures in `updateNSView`.
+
 ## R81 - Technical Tester Quickstart
 
 Date: 2026-06-18

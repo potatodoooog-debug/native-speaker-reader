@@ -75,15 +75,13 @@ Close a release-like or packaging-sensitive round with:
 Scripts/verify-round.sh --package
 ```
 
-7. Update project memory.
+7. Update project memory (lightweight cadence).
 
-- `README.md`: user-facing capabilities and commands.
-- `Docs/manual-app-smoke-test.md`: real app checks.
-- `Docs/dashboard.html`: current round, next step, and searchable history.
-- `Docs/maintenance-log.md`: purpose, implementation, user value, verification, reusable lesson.
-- `STATE.md`: current status and next candidate tasks.
+- Every meaningful round: `STATE.md` (concise handoff snapshot) and `Docs/maintenance-log.md` (purpose, implementation, user value, verification, reusable lesson).
+- Only when user-facing behavior or workflows change: `README.md` and `Docs/manual-app-smoke-test.md`.
+- Only on major visual milestones: `Docs/dashboard.html` and screenshots in `Docs/assets/`.
 - `AGENTS.md`: stable entry rules for future agents, only when repo-level rules change.
-- Dashboard screenshots: update only for key visual milestones, not every round.
+- Never write hardcoded macOS user home directory paths into tracked docs.
 
 8. Close with Git.
 

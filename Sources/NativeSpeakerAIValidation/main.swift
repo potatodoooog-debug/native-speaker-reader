@@ -28,7 +28,17 @@ struct NativeSpeakerAIValidation {
 
         print("Validation store: \(store.rootDirectory.path)")
 
-        let apiKeyLookup = await readAPIKey()
+        let configurationStore = AIProviderSettingsStore()
+        let configuration = readProviderConfiguration(from: configurationStore)
+        let selectedPreset = resolvedProviderPreset(
+            for: configuration,
+            store: configurationStore
+        )
+
+        let apiKeyLookup = await readAPIKey(
+            forPresetID: selectedPreset.id,
+            allowLegacyMigration: !hasProviderEnvironmentOverride
+        )
         guard let apiKey = apiKeyLookup.apiKey else {
             print(apiKeyLookup.message)
             print("Set an API key in the app Settings or export AI_PROVIDER_API_KEY to run the live check.")
@@ -38,12 +48,6 @@ struct NativeSpeakerAIValidation {
             return
         }
 
-        let configurationStore = AIProviderSettingsStore()
-        let configuration = readProviderConfiguration(from: configurationStore)
-        let selectedPreset = resolvedProviderPreset(
-            for: configuration,
-            store: configurationStore
-        )
         let client = OpenAIResponsesClient(configuration: configuration)
 
         print("Provider configuration: \(configurationStore.configurationFileURL.path)")
@@ -62,7 +66,10 @@ struct NativeSpeakerAIValidation {
         print("Returned fields: chineseExplanation, grammarAnalysis, usageScenarios, keyPhrases, naturalExpressionNotes.")
     }
 
-    private static func readAPIKey() async -> APIKeyLookupResult {
+    private static func readAPIKey(
+        forPresetID presetID: String,
+        allowLegacyMigration: Bool
+    ) async -> APIKeyLookupResult {
         if let value = ProcessInfo.processInfo.environment["AI_PROVIDER_API_KEY"]?.trimmingCharacters(in: .whitespacesAndNewlines),
            !value.isEmpty {
             return APIKeyLookupResult(apiKey: value, message: "API key detected from AI_PROVIDER_API_KEY.")
@@ -73,7 +80,11 @@ struct NativeSpeakerAIValidation {
             return APIKeyLookupResult(apiKey: value, message: "API key detected from OPENAI_API_KEY.")
         }
 
-        switch await readKeychainAPIKey(timeoutSeconds: 3) {
+        switch await readKeychainAPIKey(
+            forPresetID: presetID,
+            allowLegacyMigration: allowLegacyMigration,
+            timeoutSeconds: 3
+        ) {
         case .success(let key):
             if let key {
                 return APIKeyLookupResult(apiKey: key, message: "API key detected from Keychain.")
@@ -95,15 +106,21 @@ struct NativeSpeakerAIValidation {
         }
     }
 
-    private static func readKeychainAPIKey(timeoutSeconds: TimeInterval) async -> KeychainLookupResult {
+    private static func readKeychainAPIKey(
+        forPresetID presetID: String,
+        allowLegacyMigration: Bool,
+        timeoutSeconds: TimeInterval
+    ) async -> KeychainLookupResult {
         await withCheckedContinuation { continuation in
             let resumeBox = KeychainLookupContinuation(continuation: continuation)
 
             DispatchQueue.global(qos: .utility).async {
                 do {
-                    let value = try KeychainStore().read(account: NativeSpeakerKeychainAccount.openAIAPIKey)?
-                        .trimmingCharacters(in: .whitespacesAndNewlines)
-                        .nilIfEmpty
+                    let store = ProviderAPIKeyStore()
+                    if allowLegacyMigration {
+                        try store.migrateLegacyKeyIfNeeded(activePresetID: presetID)
+                    }
+                    let value = try store.readKey(forPresetID: presetID)
                     resumeBox.resume(.success(value))
                 } catch {
                     resumeBox.resume(.failed(error))

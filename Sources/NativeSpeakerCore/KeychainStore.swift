@@ -15,7 +15,13 @@ public enum KeychainError: Error, LocalizedError {
     }
 }
 
-public struct KeychainStore: Sendable {
+public protocol KeychainStoring: Sendable {
+    func save(_ value: String, account: String) throws
+    func read(account: String) throws -> String?
+    func delete(account: String) throws
+}
+
+public struct KeychainStore: KeychainStoring, Sendable {
     public let service: String
 
     public init(service: String = "NativeSpeakerReader") {
@@ -81,4 +87,10 @@ public struct KeychainStore: Sendable {
 
 public enum NativeSpeakerKeychainAccount {
     public static let openAIAPIKey = "openai-api-key"
+
+    public static func apiKeyAccount(forPresetID presetID: String) -> String {
+        let trimmed = presetID.trimmingCharacters(in: .whitespacesAndNewlines)
+        let resolvedID = AIProviderPreset.preset(id: trimmed)?.id ?? AIProviderPreset.custom.id
+        return "api-key.\(resolvedID)"
+    }
 }

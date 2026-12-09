@@ -65,14 +65,13 @@ swift run NativeSpeakerPDFRegression
 
 ## Documentation And Git
 
-Meaningful rounds should update the relevant project memory:
+Use a lightweight round documentation cadence:
 
-- `README.md` for user-facing behavior or commands.
-- `Docs/manual-app-smoke-test.md` for manual app checks.
-- `Docs/dashboard.html` for current round and searchable history.
-- `Docs/maintenance-log.md` for lessons and verification.
-- `STATE.md` for the latest handoff state.
+- Every meaningful round: update `STATE.md` (concise handoff snapshot) and `Docs/maintenance-log.md` (round log entry).
+- Only when user-facing behavior or workflows change: update `README.md` and `Docs/manual-app-smoke-test.md`.
+- Only on major visual milestones: update `Docs/dashboard.html` (and screenshots in `Docs/assets/`).
 - `LOOP.md` only when the process itself changes.
+- Never write hardcoded macOS user home directory paths into tracked docs.
 
 Close successful rounds with commit, tag, and push.
 

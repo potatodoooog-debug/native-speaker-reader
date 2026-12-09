@@ -5,6 +5,7 @@ import SwiftUI
 import AppKit
 
 struct SelectableReadingTextView: NSViewRepresentable {
+    let documentID: UUID
     let text: String
     let revealRequest: TextRevealRequest?
     let initialScrollFraction: Double
@@ -13,6 +14,7 @@ struct SelectableReadingTextView: NSViewRepresentable {
     let onScrollChange: (Double) -> Void
 
     init(
+        documentID: UUID,
         text: String,
         revealRequest: TextRevealRequest? = nil,
         initialScrollFraction: Double = 0,
@@ -20,6 +22,7 @@ struct SelectableReadingTextView: NSViewRepresentable {
         onOversizedSelection: @escaping (SelectionSizeGuardResult) -> Void = { _ in },
         onScrollChange: @escaping (Double) -> Void = { _ in }
     ) {
+        self.documentID = documentID
         self.text = text
         self.revealRequest = revealRequest
         self.initialScrollFraction = initialScrollFraction
@@ -29,7 +32,12 @@ struct SelectableReadingTextView: NSViewRepresentable {
     }
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(onSelectionChange: onSelectionChange, onOversizedSelection: onOversizedSelection, onScrollChange: onScrollChange)
+        Coordinator(
+            documentID: documentID,
+            onSelectionChange: onSelectionChange,
+            onOversizedSelection: onOversizedSelection,
+            onScrollChange: onScrollChange
+        )
     }
 
     func makeNSView(context: Context) -> NSScrollView {
@@ -49,51 +57,99 @@ struct SelectableReadingTextView: NSViewRepresentable {
         textView.textContainer?.widthTracksTextView = true
         textView.string = text
         textView.applyReaderStyle()
+        context.coordinator.currentDocumentID = documentID
         context.coordinator.observeScroll(in: scrollView)
-        if initialScrollFraction > 0 {
+        if revealRequest?.documentID != documentID {
+            let targetDocumentID = documentID
+            let targetFraction = initialScrollFraction
+            context.coordinator.isRestoringScroll = true
             DispatchQueue.main.async {
-                context.coordinator.restoreScroll(fraction: initialScrollFraction, in: scrollView)
+                guard context.coordinator.currentDocumentID == targetDocumentID else {
+                    return
+                }
+                context.coordinator.restoreScroll(fraction: targetFraction, in: scrollView)
+                context.coordinator.isRestoringScroll = false
             }
         }
         return scrollView
     }
 
     func updateNSView(_ scrollView: NSScrollView, context: Context) {
+        context.coordinator.onSelectionChange = onSelectionChange
+        context.coordinator.onOversizedSelection = onOversizedSelection
+        context.coordinator.onScrollChange = onScrollChange
+
         guard let textView = scrollView.documentView as? NSTextView else {
             return
         }
-        if textView.string != text {
+        if context.coordinator.currentDocumentID != documentID || textView.string != text {
+            context.coordinator.cancelPendingScrollSave()
+            context.coordinator.isRestoringScroll = true
+            context.coordinator.clearHighlight(in: textView)
+            context.coordinator.currentDocumentID = documentID
+            context.coordinator.resetScrollTracking()
             textView.string = text
             textView.applyReaderStyle()
+
+            if revealRequest?.documentID == documentID {
+                context.coordinator.isRestoringScroll = false
+            } else {
+                let targetDocumentID = documentID
+                let targetFraction = initialScrollFraction
+                DispatchQueue.main.async {
+                    guard context.coordinator.currentDocumentID == targetDocumentID else {
+                        return
+                    }
+                    context.coordinator.restoreScroll(fraction: targetFraction, in: scrollView)
+                    context.coordinator.isRestoringScroll = false
+                }
+            }
         }
-        if let revealRequest {
+        if let revealRequest, revealRequest.documentID == documentID {
             context.coordinator.reveal(revealRequest, in: textView)
         }
     }
 
     final class Coordinator: NSObject, NSTextViewDelegate {
-        let onSelectionChange: (String, String, TextSourceRange) -> Void
-        let onOversizedSelection: (SelectionSizeGuardResult) -> Void
-        let onScrollChange: (Double) -> Void
+        var onSelectionChange: (String, String, TextSourceRange) -> Void
+        var onOversizedSelection: (SelectionSizeGuardResult) -> Void
+        var onScrollChange: (Double) -> Void
+        var currentDocumentID: UUID
+        var isRestoringScroll = false
+        private var lastReportedFraction: Double?
+        private var pendingScrollSaveWorkItem: DispatchWorkItem?
         private var lastRevealRequestID: UUID?
         private var highlightedRange: NSRange?
         private var highlightGeneration = UUID()
         private weak var observedClipView: NSClipView?
 
         init(
+            documentID: UUID,
             onSelectionChange: @escaping (String, String, TextSourceRange) -> Void,
             onOversizedSelection: @escaping (SelectionSizeGuardResult) -> Void,
             onScrollChange: @escaping (Double) -> Void
         ) {
+            self.currentDocumentID = documentID
             self.onSelectionChange = onSelectionChange
             self.onOversizedSelection = onOversizedSelection
             self.onScrollChange = onScrollChange
         }
 
         deinit {
+            pendingScrollSaveWorkItem?.cancel()
             NotificationCenter.default.removeObserver(self)
         }
 
+        func cancelPendingScrollSave() {
+            pendingScrollSaveWorkItem?.cancel()
+            pendingScrollSaveWorkItem = nil
+        }
+
+        func resetScrollTracking() {
+            lastReportedFraction = nil
+        }
+
+        @MainActor
         func observeScroll(in scrollView: NSScrollView) {
             guard observedClipView == nil else { return }
             let clipView = scrollView.contentView
@@ -107,24 +163,39 @@ struct SelectableReadingTextView: NSViewRepresentable {
             observedClipView = clipView
         }
 
+        @MainActor
         @objc private func scrollViewDidScroll(_ notification: Notification) {
-            guard let clipView = notification.object as? NSClipView,
+            guard !isRestoringScroll,
+                  let clipView = notification.object as? NSClipView,
                   let scrollView = clipView.superview as? NSScrollView,
                   let documentView = scrollView.documentView else { return }
             let contentHeight = documentView.frame.height - scrollView.contentSize.height
             guard contentHeight > 0 else { return }
-            let fraction = clipView.bounds.origin.y / contentHeight
-            onScrollChange(max(0, min(1, fraction)))
+            let fraction = max(0, min(1, clipView.bounds.origin.y / contentHeight))
+            if let lastReportedFraction, abs(fraction - lastReportedFraction) < 0.005 {
+                return
+            }
+            lastReportedFraction = fraction
+
+            pendingScrollSaveWorkItem?.cancel()
+            let saveCallback = onScrollChange
+            let workItem = DispatchWorkItem {
+                saveCallback(fraction)
+            }
+            pendingScrollSaveWorkItem = workItem
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15, execute: workItem)
         }
 
         @MainActor
         func restoreScroll(fraction: Double, in scrollView: NSScrollView) {
             guard let documentView = scrollView.documentView else { return }
-            let contentHeight = documentView.frame.height - scrollView.contentSize.height
-            guard contentHeight > 0 else { return }
-            let yOffset = fraction * contentHeight
+            documentView.layoutSubtreeIfNeeded()
+            let contentHeight = max(0, documentView.frame.height - scrollView.contentSize.height)
+            let clamped = max(0, min(1, fraction))
+            let yOffset = clamped * contentHeight
             scrollView.contentView.scroll(to: NSPoint(x: 0, y: yOffset))
             scrollView.reflectScrolledClipView(scrollView.contentView)
+            lastReportedFraction = clamped
         }
 
         func textViewDidChangeSelection(_ notification: Notification) {
@@ -159,7 +230,7 @@ struct SelectableReadingTextView: NSViewRepresentable {
 
         @MainActor
         func reveal(_ request: TextRevealRequest, in textView: NSTextView) {
-            guard lastRevealRequestID != request.id else {
+            guard request.documentID == currentDocumentID, lastRevealRequestID != request.id else {
                 return
             }
             let fullText = textView.string as NSString
@@ -188,7 +259,7 @@ struct SelectableReadingTextView: NSViewRepresentable {
         }
 
         @MainActor
-        private func clearHighlight(in textView: NSTextView) {
+        func clearHighlight(in textView: NSTextView) {
             guard let highlightedRange,
                   NSMaxRange(highlightedRange) <= (textView.string as NSString).length else {
                 self.highlightedRange = nil
@@ -222,25 +293,38 @@ private extension NSTextView {
 import UIKit
 
 struct SelectableReadingTextView: UIViewRepresentable {
+    let documentID: UUID
     let text: String
     let revealRequest: TextRevealRequest?
+    let initialScrollFraction: Double
     let onSelectionChange: (String, String, TextSourceRange) -> Void
     let onOversizedSelection: (SelectionSizeGuardResult) -> Void
+    let onScrollChange: (Double) -> Void
 
     init(
+        documentID: UUID,
         text: String,
         revealRequest: TextRevealRequest? = nil,
+        initialScrollFraction: Double = 0,
         onSelectionChange: @escaping (String, String, TextSourceRange) -> Void,
-        onOversizedSelection: @escaping (SelectionSizeGuardResult) -> Void = { _ in }
+        onOversizedSelection: @escaping (SelectionSizeGuardResult) -> Void = { _ in },
+        onScrollChange: @escaping (Double) -> Void = { _ in }
     ) {
+        self.documentID = documentID
         self.text = text
         self.revealRequest = revealRequest
+        self.initialScrollFraction = initialScrollFraction
         self.onSelectionChange = onSelectionChange
         self.onOversizedSelection = onOversizedSelection
+        self.onScrollChange = onScrollChange
     }
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(onSelectionChange: onSelectionChange, onOversizedSelection: onOversizedSelection)
+        Coordinator(
+            documentID: documentID,
+            onSelectionChange: onSelectionChange,
+            onOversizedSelection: onOversizedSelection
+        )
     }
 
     func makeUIView(context: Context) -> UITextView {
@@ -255,23 +339,29 @@ struct SelectableReadingTextView: UIViewRepresentable {
     }
 
     func updateUIView(_ textView: UITextView, context: Context) {
-        if textView.text != text {
+        context.coordinator.onSelectionChange = onSelectionChange
+        context.coordinator.onOversizedSelection = onOversizedSelection
+        if context.coordinator.currentDocumentID != documentID || textView.text != text {
+            context.coordinator.currentDocumentID = documentID
             textView.text = text
         }
-        if let revealRequest {
+        if let revealRequest, revealRequest.documentID == documentID {
             context.coordinator.reveal(revealRequest, in: textView)
         }
     }
 
     final class Coordinator: NSObject, UITextViewDelegate {
-        let onSelectionChange: (String, String, TextSourceRange) -> Void
-        let onOversizedSelection: (SelectionSizeGuardResult) -> Void
+        var currentDocumentID: UUID
+        var onSelectionChange: (String, String, TextSourceRange) -> Void
+        var onOversizedSelection: (SelectionSizeGuardResult) -> Void
         private var lastRevealRequestID: UUID?
 
         init(
+            documentID: UUID,
             onSelectionChange: @escaping (String, String, TextSourceRange) -> Void,
             onOversizedSelection: @escaping (SelectionSizeGuardResult) -> Void
         ) {
+            self.currentDocumentID = documentID
             self.onSelectionChange = onSelectionChange
             self.onOversizedSelection = onOversizedSelection
         }
