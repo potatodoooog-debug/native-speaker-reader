@@ -9,6 +9,26 @@ struct SettingsSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                if let settingsErrorMessage = viewModel.settingsErrorMessage {
+                    Section {
+                        HStack(alignment: .top, spacing: 10) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundStyle(.orange)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text("Could Not Save Settings")
+                                    .font(.subheadline)
+                                    .fontWeight(.semibold)
+                                Text(settingsErrorMessage)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.vertical, 2)
+                    }
+                }
+
                 Section("AI Status") {
                     LabeledContent("Mode", value: viewModel.draftAIServiceStatus.title)
                     Text(viewModel.draftAIServiceStatus.detail)

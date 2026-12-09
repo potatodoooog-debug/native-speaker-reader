@@ -23,6 +23,7 @@ final class ReaderViewModel: ObservableObject {
     @Published var isExplaining = false
     @Published var importFeedback: ImportFeedback?
     @Published var errorMessage: String?
+    @Published var settingsErrorMessage: String?
     @Published var apiKeyDraft = ""
     @Published private(set) var activeProviderConfiguration: AIProviderConfiguration
     @Published private(set) var activeProviderPresetID: String
@@ -117,12 +118,14 @@ final class ReaderViewModel: ObservableObject {
         loadedMemory.remember(activeProviderConfiguration, for: activeProviderPresetID)
         providerPresetMemory = loadedMemory
         apiKeyDraft = ""
+        settingsErrorMessage = nil
         hasSavedAPIKey = hasSavedActiveAPIKey
         refreshDraftAPIKeyStatus(forPresetID: selectedProviderPresetID)
     }
 
     @discardableResult
     func saveAPIKey() -> Bool {
+        settingsErrorMessage = nil
         do {
             let isReplacingKey = APIKeyDraftPolicy.replacementKey(from: apiKeyDraft) != nil
             let apiKey = try persistAISettingsDraft()
@@ -135,7 +138,7 @@ final class ReaderViewModel: ObservableObject {
             }
             return true
         } catch {
-            errorMessage = error.localizedDescription
+            settingsErrorMessage = error.localizedDescription
             return false
         }
     }
@@ -145,6 +148,7 @@ final class ReaderViewModel: ObservableObject {
         selectedProviderPresetID = preset.id
         providerConfigurationDraft = providerPresetMemory.configuration(for: preset)
         apiKeyDraft = ""
+        settingsErrorMessage = nil
         aiConnectionCheckStatus = .idle
         hasSavedAPIKey = false
         refreshDraftAPIKeyStatus(forPresetID: preset.id)
@@ -152,6 +156,7 @@ final class ReaderViewModel: ObservableObject {
 
     func providerDraftDidChange() {
         rememberCurrentProviderDraft()
+        settingsErrorMessage = nil
         aiConnectionCheckStatus = .idle
     }
 
@@ -164,6 +169,7 @@ final class ReaderViewModel: ObservableObject {
         loadedMemory.remember(activeProviderConfiguration, for: activeProviderPresetID)
         providerPresetMemory = loadedMemory
         apiKeyDraft = ""
+        settingsErrorMessage = nil
         hasSavedAPIKey = hasSavedActiveAPIKey
         if draftDiverged, case .failed = aiConnectionCheckStatus {
             aiConnectionCheckStatus = .idle
@@ -171,6 +177,7 @@ final class ReaderViewModel: ObservableObject {
     }
 
     func removeAPIKey() {
+        settingsErrorMessage = nil
         let targetPresetID = selectedProviderPresetID
         let providerName = draftProviderDisplayIdentity.providerName
         do {
@@ -188,7 +195,7 @@ final class ReaderViewModel: ObservableObject {
             }
             showStatus("API key removed for \(providerName).", systemImage: "key.slash")
         } catch {
-            errorMessage = error.localizedDescription
+            settingsErrorMessage = error.localizedDescription
         }
     }
 
@@ -523,6 +530,7 @@ final class ReaderViewModel: ObservableObject {
     }
 
     private func verifyAIConnectionAsync() async {
+        settingsErrorMessage = nil
         aiConnectionCheckStatus = .checking
 
         do {

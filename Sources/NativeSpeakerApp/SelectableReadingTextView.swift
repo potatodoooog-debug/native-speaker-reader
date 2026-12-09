@@ -59,7 +59,15 @@ struct SelectableReadingTextView: NSViewRepresentable {
         textView.applyReaderStyle()
         context.coordinator.currentDocumentID = documentID
         context.coordinator.observeScroll(in: scrollView)
-        if revealRequest?.documentID != documentID {
+        if let revealRequest, revealRequest.documentID == documentID {
+            let targetDocumentID = documentID
+            DispatchQueue.main.async {
+                guard context.coordinator.currentDocumentID == targetDocumentID else {
+                    return
+                }
+                context.coordinator.reveal(revealRequest, in: textView)
+            }
+        } else {
             let targetDocumentID = documentID
             let targetFraction = initialScrollFraction
             context.coordinator.isRestoringScroll = true
