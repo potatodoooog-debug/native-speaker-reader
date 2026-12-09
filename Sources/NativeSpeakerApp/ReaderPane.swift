@@ -36,18 +36,19 @@ struct ReaderPane: View {
                 onPageChange: { pageIndex in
                     viewModel.updatePDFPageIndex(pageIndex, for: document)
                 },
-                onSelectionChange: { selectedText in
+                onSelectionChange: { snapshot in
                     let selectionGuard = SelectionSizeGuard()
-                    let guardResult = selectionGuard.result(for: selectedText)
+                    let guardResult = selectionGuard.result(for: snapshot.rawSelection)
                     guard !guardResult.isTooLarge else {
                         viewModel.rejectOversizedSelection(guardResult)
                         return
                     }
                     let payload = PDFSelectionPayloadBuilder().payload(
-                        rawSelection: selectedText,
+                        rawSelection: snapshot.rawSelection,
+                        localContextText: snapshot.pageContextWindow,
                         documentText: document.textContent
                     )
-                    let pageIndex = viewModel.pdfPageIndex(for: document)
+                    let pageIndex = snapshot.pageIndex ?? viewModel.pdfPageIndex(for: document)
                     viewModel.updateSelection(
                         text: payload.selectedText,
                         context: payload.surroundingContext,

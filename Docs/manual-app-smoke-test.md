@@ -143,6 +143,20 @@ Expected purpose: verify the real local library path and live provider readiness
 
 Pass criteria: Settings clearly shows the current provider path and never displays the API key outside the secure field.
 
+## R83 Sidebar, PDF Page Context & Updater Checks
+
+Expected purpose: verify single-tree book-grouped collapsible Favorites, page-scoped PDF context extraction, and dual-mode update checks.
+
+1. Favorite an explanation in two different books; confirm each book row shows a compact `★ N` disclosure pill and starts collapsed without auto-expanding when a star is toggled.
+2. Click the `★ N` pill on an inactive book; confirm its favorites expand underneath without switching the currently open document in the Reader.
+3. Click `Collapse All` in the `Library` header and confirm all expanded books collapse; reopen the app and confirm expansion state is preserved.
+4. Delete a document that has favorites; confirm `Removed Sources` appears collapsed with `★ N`, expands on click, and still opens saved explanations with a missing-source hint.
+5. In a multi-page PDF, select a common phrase on a later page that also appeared earlier in the book; explain it and confirm the explanation references the current page's surrounding passage rather than earlier pages.
+6. Open `MurMur Reader > Check for Updates...` (or `Settings > Updates > Check for Updates...`); confirm `UpdateSheet` shows version `0.41.0 (build 41)`, detects `Local Git build` when launched from `dist/MurMur Reader.app` (or `Standalone app` otherwise), and displays any errors inline inside the sheet.
+7. In Local Git mode when `origin/main` is ahead and the working tree is clean, confirm `Update & Relaunch` (or `Scripts/update-local.sh`) pulls, builds, repackages, and relaunches; if tracked edits exist, confirm automatic pull is blocked safely with `Copy Command`.
+
+Pass criteria: sidebar favorites stay grouped and collapsible per book without mis-selecting documents, PDF context stays scoped to the selected page window, and update checks never block or corrupt a dirty checkout or broken build.
+
 ## R82 Trust & Safety Hotfix Checks
 
 Expected purpose: verify per-preset Keychain isolation, Settings Cancel rollback, document delete confirmation, and text scroll restoration across document switches.

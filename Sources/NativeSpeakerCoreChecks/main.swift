@@ -24,6 +24,7 @@ struct NativeSpeakerCoreChecks {
         try pdfSelectionTextCleanerRepairsLeadingITextLayerArtifacts()
         try pdfSelectionTextCleanerDoesNotRewriteOrdinaryAcronyms()
         try pdfSelectionPayloadKeepsContextAroundRawArtifact()
+        try pdfSelectionPayloadUsesLocalPageContextBeforeFullBook()
         try selectionSizeGuardAllowsReasonableSelections()
         try selectionSizeGuardRejectsAccidentalSelectAll()
         try providerConfigurationBuildsEndpoints()
@@ -46,6 +47,14 @@ struct NativeSpeakerCoreChecks {
         try readingStateStorePersistsLastSelectedDocument()
         try readingStateStorePersistsPDFPageIndex()
         try readingStateStoreKeepsIndependentTextScrollFractions()
+        try readingStateStorePersistsSidebarExpansionState()
+        try semanticVersionComparesReleaseAndPrereleaseVersions()
+        try appUpdateEnvironmentDetectsLocalGitAndStandaloneModes()
+        try await localGitUpdaterChecksBehindCountAndDirtyState()
+        try await localGitUpdaterBlocksApplyWhenWorkingTreeIsDirty()
+        try await localGitUpdaterBuildsBeforePackagingAndAbortsOnBuildFailure()
+        try await githubReleaseUpdaterParsesNewerReleaseAndTreats404AsUpToDate()
+        try updatePreferencesStoreEnforces24HourCooldown()
         try sourceAnchorCodableRoundTrip()
         try sourceAnchorRejectsInvalidTextRanges()
         try pdfSourceAnchorRoundTrip()
@@ -439,6 +448,38 @@ struct NativeSpeakerCoreChecks {
         let emptyPayload = PDFSelectionPayloadBuilder().payload(rawSelection: "  \n", documentText: documentText)
         try check(emptyPayload.selectedText.isEmpty, "Empty PDF selection should stay empty.")
         try check(emptyPayload.surroundingContext.isEmpty, "Empty PDF selection should not fill context with the document prefix.")
+    }
+
+    private static func pdfSelectionPayloadUsesLocalPageContextBeforeFullBook() throws {
+        let documentText = """
+        Early chapter intro: "I mean it." The train left before noon.
+
+        Middle filler chapter without the phrase.
+
+        Late harbor dialogue: "IT mean it." The fog rolled across the pier.
+        """
+        let localPageWindow = """
+        Late harbor dialogue: "IT mean it." The fog rolled across the pier.
+        """
+
+        let localPayload = PDFSelectionPayloadBuilder().payload(
+            rawSelection: #""IT mean it.""#,
+            localContextText: localPageWindow,
+            documentText: documentText,
+            contextRadius: 120
+        )
+        try check(localPayload.selectedText == #""I mean it.""#, "Local PDF selection cleaner should repair IT mean.")
+        try check(localPayload.surroundingContext.contains("Late harbor dialogue"), "PDF payload should prefer local page context.")
+        try check(!localPayload.surroundingContext.contains("Early chapter intro"), "PDF payload must not pull context from earlier pages when local page context matches.")
+        try check(localPayload.surroundingContext.contains(#""I mean it.""#), "Cleaned selection should appear in cleaned local context.")
+
+        let fallbackPayload = PDFSelectionPayloadBuilder().payload(
+            rawSelection: #""I mean it.""#,
+            localContextText: "Unrelated nearby page text without the quote.",
+            documentText: documentText,
+            contextRadius: 120
+        )
+        try check(fallbackPayload.surroundingContext.contains("Early chapter intro"), "PDF payload should fall back to documentText when localContextText does not match.")
     }
 
     private static func selectionSizeGuardAllowsReasonableSelections() throws {
@@ -991,6 +1032,343 @@ struct NativeSpeakerCoreChecks {
         try check(store.loadTextScrollFraction(for: firstDocumentID) == 0.0, "Text scroll fraction should clamp lower bound to 0.0.")
         try check(store.loadTextScrollFraction(for: secondDocumentID) == 1.0, "Updating first document scroll fraction altered second document.")
         try check(store.loadTextScrollFraction(for: UUID()) == nil, "Unknown document should not have a text scroll fraction.")
+    }
+
+    private static func readingStateStorePersistsSidebarExpansionState() throws {
+        let defaultsSuiteName = "NativeSpeakerCoreChecks-SidebarExpansion-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: defaultsSuiteName)!
+        defer {
+            defaults.removePersistentDomain(forName: defaultsSuiteName)
+        }
+
+        let store = ReadingStateStore(defaults: defaults)
+        try check(store.loadExpandedSidebarDocumentIDs().isEmpty, "Expanded sidebar document IDs should default to empty.")
+        try check(!store.loadRemovedSourcesExpanded(), "Removed Sources should default to collapsed.")
+
+        let docA = UUID()
+        let docB = UUID()
+        store.saveExpandedSidebarDocumentIDs([docA, docB])
+        store.saveRemovedSourcesExpanded(true)
+
+        let reloaded = ReadingStateStore(defaults: defaults)
+        try check(reloaded.loadExpandedSidebarDocumentIDs() == [docA, docB], "Expanded sidebar document IDs did not persist.")
+        try check(reloaded.loadRemovedSourcesExpanded(), "Removed Sources expanded state did not persist.")
+
+        reloaded.saveExpandedSidebarDocumentIDs([])
+        reloaded.saveRemovedSourcesExpanded(false)
+        try check(store.loadExpandedSidebarDocumentIDs().isEmpty, "Expanded sidebar document IDs did not clear.")
+        try check(!store.loadRemovedSourcesExpanded(), "Removed Sources collapsed state did not persist.")
+    }
+
+    private static func semanticVersionComparesReleaseAndPrereleaseVersions() throws {
+        guard let v041 = SemanticVersion("0.41.0"),
+              let v040 = SemanticVersion("0.40.0"),
+              let v041Tag = SemanticVersion("v0.41.0"),
+              let v041Beta = SemanticVersion("0.41.0-beta.1"),
+              let v100 = SemanticVersion("1.0.0"),
+              let v0999 = SemanticVersion("0.99.9") else {
+            throw CheckFailure("Valid semantic versions failed to parse.")
+        }
+
+        try check(v041 > v040, "0.41.0 should be greater than 0.40.0.")
+        try check(v041Tag == v041, "v0.41.0 should equal 0.41.0.")
+        try check(v041Beta < v041, "0.41.0-beta.1 should be less than 0.41.0.")
+        try check(v100 > v0999, "1.0.0 should be greater than 0.99.9.")
+        try check(SemanticVersion("") == nil, "Empty version string should return nil.")
+        try check(SemanticVersion("not-a-version") == nil, "Invalid version string should return nil.")
+        try check(SemanticVersion("1.2.abc") == nil, "Non-numeric patch should return nil.")
+    }
+
+    private static func appUpdateEnvironmentDetectsLocalGitAndStandaloneModes() throws {
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let repoRoot = root.appending(path: "repo", directoryHint: .isDirectory)
+        let repoGit = repoRoot.appending(path: ".git", directoryHint: .isDirectory)
+        let repoScripts = repoRoot.appending(path: "Scripts", directoryHint: .isDirectory)
+        let repoPackageScript = repoScripts.appending(path: "package-macos-app.sh")
+        let repoApp = repoRoot.appending(path: "dist/MurMur Reader.app", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: repoGit, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: repoScripts, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: repoApp, withIntermediateDirectories: true)
+        try "#!/usr/bin/env bash\n".write(to: repoPackageScript, atomically: true, encoding: .utf8)
+
+        let detectedLocal = AppUpdateEnvironment.detect(bundleURL: repoApp)
+        guard case .localGitRepository(let detectedRoot, let detectedBundle) = detectedLocal else {
+            throw CheckFailure("Expected localGitRepository mode for <repo>/dist/MurMur Reader.app.")
+        }
+        try check(
+            detectedRoot.standardizedFileURL.path == repoRoot.standardizedFileURL.path,
+            "Detected repoRoot mismatch."
+        )
+        try check(
+            detectedBundle.standardizedFileURL.path == repoApp.standardizedFileURL.path,
+            "Detected appBundleURL mismatch."
+        )
+
+        let standaloneApp = root.appending(path: "Applications/MurMur Reader.app", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: standaloneApp, withIntermediateDirectories: true)
+        let detectedStandalone = AppUpdateEnvironment.detect(bundleURL: standaloneApp)
+        try check(detectedStandalone == .standaloneRelease, "Standalone app without .git should resolve to .standaloneRelease.")
+    }
+
+    private static func localGitUpdaterChecksBehindCountAndDirtyState() async throws {
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let repoRoot = root.appending(path: "repo", directoryHint: .isDirectory)
+        let appBundleURL = repoRoot.appending(path: "dist/MurMur Reader.app", directoryHint: .isDirectory)
+
+        let runner = StubCommandRunner { executable, arguments, _ in
+            if executable.hasSuffix("git"), arguments.contains("status") {
+                return CommandExecutionOutput(exitCode: 0, stdout: " M Sources/Foo.swift\n")
+            }
+            if executable.hasSuffix("git"), arguments.contains("fetch") {
+                return CommandExecutionOutput(exitCode: 0, stdout: "")
+            }
+            if executable.hasSuffix("git"), arguments.contains("rev-list") {
+                return CommandExecutionOutput(exitCode: 0, stdout: "0\t3\n")
+            }
+            if executable.hasSuffix("git"), arguments.contains("log") {
+                return CommandExecutionOutput(
+                    exitCode: 0,
+                    stdout: "Add sidebar groups\nImprove PDF page context\nAdd local updater\n"
+                )
+            }
+            if executable.hasSuffix("git"), arguments.contains("show") {
+                return CommandExecutionOutput(exitCode: 0, stdout: "VERSION=\"0.42.0\"\nBUILD_NUMBER=\"42\"\n")
+            }
+            return CommandExecutionOutput(exitCode: 0, stdout: "")
+        }
+
+        let updater = LocalGitUpdater(
+            runner: runner,
+            gitExecutablePath: "/usr/bin/git",
+            swiftExecutablePath: "/usr/bin/swift"
+        )
+        let result = try await updater.checkForUpdate(
+            repoRoot: repoRoot,
+            appBundleURL: appBundleURL,
+            currentVersion: "0.41.0"
+        )
+
+        try check(result.hasUpdate, "Expected hasUpdate == true when behind by 3 commits.")
+        try check(result.behindCommitCount == 3, "Expected behindCommitCount == 3, got \(result.behindCommitCount).")
+        try check(result.isWorkingTreeDirty, "Expected isWorkingTreeDirty == true when status returns modified file.")
+        try check(result.latestVersion == "0.42.0", "Expected latestVersion == 0.42.0, got \(result.latestVersion ?? "nil").")
+        try check(result.changeSummaries.count == 3, "Expected 3 change summaries, got \(result.changeSummaries.count).")
+    }
+
+    private static func localGitUpdaterBlocksApplyWhenWorkingTreeIsDirty() async throws {
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let repoRoot = root.appending(path: "repo", directoryHint: .isDirectory)
+        let appBundleURL = repoRoot.appending(path: "dist/MurMur Reader.app", directoryHint: .isDirectory)
+
+        let runner = StubCommandRunner { executable, arguments, _ in
+            if executable.hasSuffix("git"), arguments.contains("status") {
+                return CommandExecutionOutput(exitCode: 0, stdout: " M README.md\n")
+            }
+            return CommandExecutionOutput(exitCode: 0, stdout: "")
+        }
+
+        let updater = LocalGitUpdater(
+            runner: runner,
+            gitExecutablePath: "/usr/bin/git",
+            swiftExecutablePath: "/usr/bin/swift"
+        )
+
+        var threwDirtyError = false
+        do {
+            _ = try await updater.applyUpdate(repoRoot: repoRoot, appBundleURL: appBundleURL)
+        } catch AppUpdateError.dirtyWorkingTree {
+            threwDirtyError = true
+        }
+
+        try check(threwDirtyError, "Expected applyUpdate to throw AppUpdateError.dirtyWorkingTree when working tree is dirty.")
+        let commands = runner.recordedCommands
+        try check(!commands.contains(where: { $0.arguments.contains("pull") }), "Dirty working tree must block git pull.")
+        try check(!commands.contains(where: { $0.executable.hasSuffix("swift") }), "Dirty working tree must block swift build.")
+        try check(!commands.contains(where: { $0.arguments.contains("Scripts/package-macos-app.sh") }), "Dirty working tree must block packaging.")
+    }
+
+    private static func localGitUpdaterBuildsBeforePackagingAndAbortsOnBuildFailure() async throws {
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let repoRoot = root.appending(path: "repo", directoryHint: .isDirectory)
+        let appBundleURL = repoRoot.appending(path: "dist/MurMur Reader.app", directoryHint: .isDirectory)
+
+        // Case A: swift build fails -> package-macos-app.sh must NEVER run.
+        let failingRunner = StubCommandRunner { executable, arguments, _ in
+            if executable.hasSuffix("git"), arguments.contains("status") {
+                return CommandExecutionOutput(exitCode: 0, stdout: "")
+            }
+            if executable.hasSuffix("git"), arguments.contains("rev-parse") {
+                if arguments.last == "HEAD" {
+                    return CommandExecutionOutput(exitCode: 0, stdout: "aaaa1111\n")
+                }
+                return CommandExecutionOutput(exitCode: 0, stdout: "bbbb2222\n")
+            }
+            if executable.hasSuffix("swift"), arguments.contains("build") {
+                return CommandExecutionOutput(exitCode: 1, stdout: "", stderr: "compile error")
+            }
+            return CommandExecutionOutput(exitCode: 0, stdout: "")
+        }
+
+        let failingUpdater = LocalGitUpdater(
+            runner: failingRunner,
+            gitExecutablePath: "/usr/bin/git",
+            swiftExecutablePath: "/usr/bin/swift"
+        )
+
+        var didThrowBuildFailure = false
+        do {
+            _ = try await failingUpdater.applyUpdate(repoRoot: repoRoot, appBundleURL: appBundleURL)
+        } catch AppUpdateError.commandFailed {
+            didThrowBuildFailure = true
+        }
+        try check(didThrowBuildFailure, "Expected applyUpdate to throw when swift build fails.")
+        try check(
+            !failingRunner.recordedCommands.contains(where: { $0.arguments.contains("Scripts/package-macos-app.sh") }),
+            "package-macos-app.sh must NEVER be invoked when swift build fails."
+        )
+
+        // Case B: swift build succeeds -> exact step order and readyToRelaunch.
+        let passingRunner = StubCommandRunner { executable, arguments, _ in
+            if executable.hasSuffix("git"), arguments.contains("status") {
+                return CommandExecutionOutput(exitCode: 0, stdout: "")
+            }
+            if executable.hasSuffix("git"), arguments.contains("rev-parse") {
+                if arguments.last == "HEAD" {
+                    return CommandExecutionOutput(exitCode: 0, stdout: "aaaa1111\n")
+                }
+                return CommandExecutionOutput(exitCode: 0, stdout: "bbbb2222\n")
+            }
+            return CommandExecutionOutput(exitCode: 0, stdout: "")
+        }
+
+        let passingUpdater = LocalGitUpdater(
+            runner: passingRunner,
+            gitExecutablePath: "/usr/bin/git",
+            swiftExecutablePath: "/usr/bin/swift"
+        )
+        let applyResult = try await passingUpdater.applyUpdate(repoRoot: repoRoot, appBundleURL: appBundleURL)
+        try check(applyResult == .readyToRelaunch(appBundleURL: appBundleURL), "Expected readyToRelaunch result.")
+
+        let commands = passingRunner.recordedCommands
+        let statusIndex = commands.firstIndex(where: { $0.arguments.contains("status") })
+        let fetchIndex = commands.firstIndex(where: { $0.arguments.contains("fetch") })
+        let revParseIndex = commands.firstIndex(where: { $0.arguments.contains("rev-parse") })
+        let pullIndex = commands.firstIndex(where: { $0.arguments.contains("pull") })
+        let buildIndex = commands.firstIndex(where: { $0.executable.hasSuffix("swift") && $0.arguments.contains("build") })
+        let packageIndex = commands.firstIndex(where: { $0.arguments.contains("Scripts/package-macos-app.sh") })
+
+        guard let statusIndex, let fetchIndex, let revParseIndex, let pullIndex, let buildIndex, let packageIndex else {
+            throw CheckFailure("Missing expected update command stage in call sequence.")
+        }
+        try check(
+            statusIndex < fetchIndex &&
+            fetchIndex < revParseIndex &&
+            revParseIndex < pullIndex &&
+            pullIndex < buildIndex &&
+            buildIndex < packageIndex,
+            "LocalGitUpdater executed update stages out of expected order."
+        )
+    }
+
+    private static func githubReleaseUpdaterParsesNewerReleaseAndTreats404AsUpToDate() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [StubURLProtocol.self]
+        let session = URLSession(configuration: configuration)
+        let apiURL = URL(string: "https://example.invalid/repos/test/releases/latest")!
+        let releasesPageURL = URL(string: "https://example.invalid/repos/test/releases")!
+        let updater = GitHubReleaseUpdater(session: session, apiURL: apiURL, releasesPageURL: releasesPageURL)
+
+        // 200 newer release
+        let newerBody = """
+        {
+          "tag_name": "v0.42.0",
+          "name": "v0.42.0",
+          "body": "- Sidebar book grouping\\n- PDF page context\\n- Built-in updater",
+          "html_url": "https://example.invalid/repos/test/releases/tag/v0.42.0"
+        }
+        """.data(using: .utf8)!
+        StubURLProtocol.handler = { request in
+            let response = HTTPURLResponse(
+                url: request.url!,
+                statusCode: 200,
+                httpVersion: nil,
+                headerFields: ["Content-Type": "application/json"]
+            )!
+            return (response, newerBody)
+        }
+        let newerResult = try await updater.checkForUpdate(currentVersion: "0.41.0")
+        try check(newerResult.hasUpdate, "Expected hasUpdate == true for v0.42.0 over 0.41.0.")
+        try check(newerResult.latestVersion == "0.42.0", "Expected latestVersion == 0.42.0.")
+        try check(newerResult.changeSummaries.count == 3, "Expected 3 release summary lines.")
+        try check(
+            newerResult.releasePageURL.absoluteString == "https://example.invalid/repos/test/releases/tag/v0.42.0",
+            "Expected releasePageURL to use html_url."
+        )
+
+        // 200 same version
+        let sameBody = """
+        {
+          "tag_name": "v0.41.0",
+          "name": "v0.41.0",
+          "body": "- Current release",
+          "html_url": "https://example.invalid/repos/test/releases/tag/v0.41.0"
+        }
+        """.data(using: .utf8)!
+        StubURLProtocol.handler = { request in
+            let response = HTTPURLResponse(
+                url: request.url!,
+                statusCode: 200,
+                httpVersion: nil,
+                headerFields: ["Content-Type": "application/json"]
+            )!
+            return (response, sameBody)
+        }
+        let sameResult = try await updater.checkForUpdate(currentVersion: "0.41.0")
+        try check(!sameResult.hasUpdate, "Expected hasUpdate == false for same version v0.41.0.")
+
+        // 404 (no releases published yet) -> up to date without throwing
+        StubURLProtocol.handler = { request in
+            let response = HTTPURLResponse(
+                url: request.url!,
+                statusCode: 404,
+                httpVersion: nil,
+                headerFields: ["Content-Type": "application/json"]
+            )!
+            return (response, Data("{}".utf8))
+        }
+        let notFoundResult = try await updater.checkForUpdate(currentVersion: "0.41.0")
+        try check(!notFoundResult.hasUpdate, "HTTP 404 should return hasUpdate == false without throwing.")
+        try check(notFoundResult.latestVersion == nil, "HTTP 404 should leave latestVersion nil.")
+        try check(notFoundResult.releasePageURL == releasesPageURL, "HTTP 404 should fall back to releasesPageURL.")
+    }
+
+    private static func updatePreferencesStoreEnforces24HourCooldown() throws {
+        let defaultsSuiteName = "NativeSpeakerCoreChecks-UpdatePrefs-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: defaultsSuiteName)!
+        defer {
+            defaults.removePersistentDomain(forName: defaultsSuiteName)
+        }
+
+        let store = UpdatePreferencesStore(defaults: defaults)
+        try check(store.automaticallyChecksForUpdates, "automaticallyChecksForUpdates should default to true.")
+
+        let t0 = Date(timeIntervalSince1970: 1_700_000_000)
+        try check(store.shouldRunAutomaticCheck(now: t0), "First automatic update check should be allowed.")
+
+        store.recordAutomaticCheck(at: t0)
+        try check(!store.shouldRunAutomaticCheck(now: t0.addingTimeInterval(60)), "Automatic update check should respect 24h cooldown.")
+        try check(store.shouldRunAutomaticCheck(now: t0.addingTimeInterval(86_401)), "Automatic update check should run again after 24h.")
+
+        store.automaticallyChecksForUpdates = false
+        try check(!store.shouldRunAutomaticCheck(now: t0.addingTimeInterval(200_000)), "Disabled automatic update check should always return false.")
     }
 
     private static func sourceAnchorCodableRoundTrip() throws {
@@ -1620,5 +1998,40 @@ private final class InMemoryKeychainStore: KeychainStoring, @unchecked Sendable 
         lock.lock()
         defer { lock.unlock() }
         storage.removeValue(forKey: account)
+    }
+}
+
+private final class StubCommandRunner: CommandRunning, @unchecked Sendable {
+    struct RecordedCommand: Sendable {
+        let executable: String
+        let arguments: [String]
+        let workingDirectory: URL?
+    }
+
+    private let lock = NSLock()
+    private var commands: [RecordedCommand] = []
+    private let handler: @Sendable (String, [String], URL?) throws -> CommandExecutionOutput
+
+    init(handler: @escaping (@Sendable (String, [String], URL?) throws -> CommandExecutionOutput)) {
+        self.handler = handler
+    }
+
+    var recordedCommands: [RecordedCommand] {
+        lock.withLock {
+            commands
+        }
+    }
+
+    func run(
+        executablePath: String,
+        arguments: [String],
+        workingDirectory: URL?,
+        environment: [String: String],
+        timeoutSeconds: TimeInterval
+    ) async throws -> CommandExecutionOutput {
+        lock.withLock {
+            commands.append(RecordedCommand(executable: executablePath, arguments: arguments, workingDirectory: workingDirectory))
+        }
+        return try handler(executablePath, arguments, workingDirectory)
     }
 }

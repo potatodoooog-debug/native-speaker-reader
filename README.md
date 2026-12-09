@@ -9,7 +9,7 @@ Display name: `MurMur Reader`. Internal package, storage, and Keychain identifie
 MurMur Reader is currently a macOS-first private beta.
 
 - Current verified product target: macOS 14+ on Apple Silicon.
-- Current local app version: `0.40.0` build `40`.
+- Current local app version: `0.41.0` build `41`.
 - Current distribution state: local ad-hoc signed `.app` for owner/developer testing.
 - Friend beta scope: one trusted macOS tester first, using the guide in `Docs/friend-beta-test-guide.md`.
 - Technical tester path: GitHub clone + CLI/agent quickstart in `Docs/technical-tester-quickstart.md`.
@@ -25,7 +25,7 @@ MurMur Reader is currently a macOS-first private beta.
 - Select words, sentences, or paragraphs in the reader.
 - Send only the selection plus nearby context to OpenAI for Chinese explanations.
 - Store API keys in Keychain.
-- Save lookup history automatically and mark useful items as favorites.
+- Save lookup history automatically and mark useful items as favorites, grouped cleanly under each source book in the collapsible Library sidebar.
 - Reopen favorite explanations from the sidebar for later review.
 - Jump from newly saved text Favorites or History items back to the original passage with a temporary Reader highlight.
 - Filter history by all entries, favorites, or only the current document with visible scope counts and compact status badges for favorite/currently viewed items.
@@ -86,6 +86,14 @@ Optional local install helpers:
 NSR_INSTALL_TO_APPLICATIONS=1 Scripts/package-macos-app.sh
 NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh
 ```
+
+Update a local Git checkout, rebuild, repackage, and relaunch from Terminal:
+
+```sh
+Scripts/update-local.sh
+```
+
+You can also check for updates inside the app from `MurMur Reader > Check for Updates...` or `Settings > Updates`: when launched from `<repo>/dist/MurMur Reader.app`, the app supports one-click `Update & Relaunch` (with dirty-working-tree protection and build-before-package safety); standalone `.app` installs check public GitHub Releases and open the Releases page.
 
 `NSR_CREATE_DESKTOP_ALIAS=1` creates a Desktop launcher that points to the generated app bundle. The generated `.app` is for local use. It is ad-hoc signed so it opens on this Mac, but it is not a notarized public distribution build. API keys are not stored in the app bundle; they stay in Keychain.
 

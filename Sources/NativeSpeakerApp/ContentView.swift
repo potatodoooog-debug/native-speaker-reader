@@ -12,6 +12,7 @@ struct ContentView: View {
     @State private var workspaceMode: WorkspaceMode = .standard
     @State private var showingTextImport = false
     @State private var showingSettings = false
+    @State private var showingUpdateSheet = false
     @State private var showingFileImporter = false
     @State private var toolbarHint: ToolbarHint?
     @State private var draftLayoutProportions: LayoutColumnProportions?
@@ -32,6 +33,22 @@ struct ContentView: View {
                             .foregroundStyle(.secondary)
                             .help("Demo Mode: preview explanations are used until an API key is saved.")
                             .toolbarHint(.demo, activeHint: $toolbarHint)
+                    }
+                }
+                if let update = viewModel.availableUpdate {
+                    ToolbarItem {
+                        Button {
+                            showingUpdateSheet = true
+                        } label: {
+                            HStack(spacing: 5) {
+                                Image(systemName: "arrow.down.circle.fill")
+                                    .foregroundStyle(.teal)
+                                Text(update.latestVersion.map { "Update \($0)" } ?? "Update")
+                            }
+                            .font(.caption.weight(.medium))
+                        }
+                        .help("A MurMur Reader update is available. Click to inspect and install.")
+                        .accessibilityLabel("Update available")
                     }
                 }
                 ToolbarItemGroup {
@@ -58,7 +75,13 @@ struct ContentView: View {
                 }
             }
             .sheet(isPresented: $showingSettings) {
-                SettingsSheet(viewModel: viewModel)
+                SettingsSheet(viewModel: viewModel) {
+                    showingUpdateSheet = true
+                    viewModel.checkForUpdates(userInitiated: true)
+                }
+            }
+            .sheet(isPresented: $showingUpdateSheet) {
+                UpdateSheet(viewModel: viewModel)
             }
             .alert("Error", isPresented: Binding(
                 get: { viewModel.errorMessage != nil },
@@ -91,6 +114,13 @@ struct ContentView: View {
             .animation(.easeInOut(duration: 0.16), value: toolbarHint)
             .onReceive(NotificationCenter.default.publisher(for: .explainSelectionShortcut)) { _ in
                 viewModel.explainSelection()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .checkForUpdatesShortcut)) { _ in
+                showingUpdateSheet = true
+                viewModel.checkForUpdates(userInitiated: true)
+            }
+            .task {
+                await viewModel.checkForUpdatesOnLaunchIfNeeded()
             }
     }
 
@@ -697,4 +727,5 @@ private extension View {
 
 private extension Notification.Name {
     static let explainSelectionShortcut = Notification.Name("NativeSpeakerExplainSelectionShortcut")
+    static let checkForUpdatesShortcut = Notification.Name("NativeSpeakerCheckForUpdatesShortcut")
 }

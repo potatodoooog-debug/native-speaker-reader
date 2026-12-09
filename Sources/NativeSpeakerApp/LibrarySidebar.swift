@@ -6,8 +6,12 @@ struct LibrarySidebar: View {
     @State private var pendingDocumentDeletion: ReadingDocument?
 
     var body: some View {
+        let orphanedFavorites = viewModel.repository.history.filter { item in
+            item.isFavorite && (item.documentID == nil || viewModel.sourceDocument(for: item) == nil)
+        }
+
         List {
-            Section("Library") {
+            Section {
                 if viewModel.repository.documents.isEmpty {
                     EmptySidebarRow(
                         title: "No documents yet",
@@ -16,51 +20,136 @@ struct LibrarySidebar: View {
                     )
                 } else {
                     ForEach(viewModel.repository.documents) { document in
+                        let docFavorites = viewModel.repository.history.filter {
+                            $0.isFavorite && $0.documentID == document.id
+                        }
+                        let isExpanded = !docFavorites.isEmpty && viewModel.isFavoritesExpanded(for: document.id)
+
                         DocumentRow(
                             document: document,
-                            isSelected: viewModel.selectedDocument?.id == document.id
+                            isSelected: viewModel.selectedDocument?.id == document.id,
+                            favoriteCount: docFavorites.count,
+                            isFavoritesExpanded: isExpanded,
+                            onSelectDocument: {
+                                viewModel.selectedDocument = document
+                            },
+                            onToggleFavorites: {
+                                viewModel.toggleFavoritesExpanded(for: document.id)
+                            }
                         )
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            viewModel.selectedDocument = document
-                        }
                         .contextMenu {
+                            if !docFavorites.isEmpty {
+                                Button {
+                                    viewModel.toggleFavoritesExpanded(for: document.id)
+                                } label: {
+                                    Label(
+                                        isExpanded ? "Collapse Favorites" : "Show Favorites (\(docFavorites.count))",
+                                        systemImage: isExpanded ? "chevron.up" : "star"
+                                    )
+                                }
+                                Divider()
+                            }
                             Button(role: .destructive) {
                                 pendingDocumentDeletion = document
                             } label: {
                                 Label("Delete Document", systemImage: "trash")
                             }
                         }
-                        .listRowBackground(viewModel.selectedDocument?.id == document.id ? Color.accentColor.opacity(0.12) : Color.clear)
-                    }
-                    .onDelete { offsets in
-                        if let index = offsets.first,
-                           viewModel.repository.documents.indices.contains(index) {
-                            pendingDocumentDeletion = viewModel.repository.documents[index]
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            Button(role: .destructive) {
+                                pendingDocumentDeletion = document
+                            } label: {
+                                Label("Delete", systemImage: "trash")
+                            }
                         }
+                        .listRowBackground(viewModel.selectedDocument?.id == document.id ? Color.accentColor.opacity(0.12) : Color.clear)
+
+                        if isExpanded {
+                            ForEach(docFavorites) { item in
+                                FavoriteSidebarRow(
+                                    item: item,
+                                    detailLine: viewModel.historyDetailItemID == item.id ? "Viewing in Explain" : nil,
+                                    isSelected: viewModel.historyDetailItemID == item.id,
+                                    isSourceMissing: false,
+                                    onOpen: {
+                                        viewModel.openHistoryItem(item, preferFavoritesFilter: true)
+                                    }
+                                )
+                                .padding(.leading, 18)
+                                .contextMenu {
+                                    Button(role: .destructive) {
+                                        viewModel.toggleFavorite(item)
+                                    } label: {
+                                        Label("Remove Favorite", systemImage: "star.slash")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } header: {
+                HStack {
+                    Text("Library")
+                    Spacer()
+                    if viewModel.hasAnyExpandedSidebarFavorites {
+                        Button("Collapse All") {
+                            viewModel.collapseAllSidebarFavorites()
+                        }
+                        .buttonStyle(.plain)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .help("Collapse all expanded book favorites.")
                     }
                 }
             }
 
-            Section("Favorites") {
-                let favorites = viewModel.repository.history.filter(\.isFavorite)
-                if favorites.isEmpty {
-                    EmptySidebarRow(
-                        title: "No favorites yet",
-                        detail: "Star saved explanations to collect them.",
-                        systemImage: "star"
-                    )
-                } else {
-                    ForEach(favorites) { item in
-                        FavoriteSidebarRow(
-                            item: item,
-                            sourceSummary: viewModel.sourceSummary(for: item),
-                            isSelected: viewModel.historyDetailItemID == item.id,
-                            isSourceMissing: item.documentID != nil && viewModel.sourceDocument(for: item) == nil
-                        ) {
-                            viewModel.openHistoryItem(item, preferFavoritesFilter: true)
+            if !orphanedFavorites.isEmpty {
+                Section {
+                    if viewModel.isRemovedSourcesExpanded {
+                        ForEach(orphanedFavorites) { item in
+                            FavoriteSidebarRow(
+                                item: item,
+                                detailLine: viewModel.historyDetailItemID == item.id ? "Viewing in Explain" : viewModel.sourceSummary(for: item),
+                                isSelected: viewModel.historyDetailItemID == item.id,
+                                isSourceMissing: item.documentID != nil && viewModel.sourceDocument(for: item) == nil,
+                                onOpen: {
+                                    viewModel.openHistoryItem(item, preferFavoritesFilter: true)
+                                }
+                            )
+                            .contextMenu {
+                                Button(role: .destructive) {
+                                    viewModel.toggleFavorite(item)
+                                } label: {
+                                    Label("Remove Favorite", systemImage: "star.slash")
+                                }
+                            }
                         }
                     }
+                } header: {
+                    Button {
+                        viewModel.toggleRemovedSourcesExpanded()
+                    } label: {
+                        HStack(spacing: 6) {
+                            Text("Removed Sources")
+                            Spacer()
+                            HStack(spacing: 4) {
+                                Image(systemName: "star.fill")
+                                    .font(.caption2)
+                                    .foregroundStyle(.yellow)
+                                Text("\(orphanedFavorites.count)")
+                                    .font(.caption2.monospacedDigit())
+                                Image(systemName: viewModel.isRemovedSourcesExpanded ? "chevron.down" : "chevron.right")
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(.quaternary.opacity(0.6), in: Capsule())
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(viewModel.isRemovedSourcesExpanded ? "Collapse removed-source favorites." : "Show \(orphanedFavorites.count) favorites from removed documents.")
                 }
             }
         }
@@ -108,14 +197,14 @@ private struct EmptySidebarRow: View {
 
 private struct FavoriteSidebarRow: View {
     let item: LookupHistoryItem
-    let sourceSummary: String
+    let detailLine: String?
     let isSelected: Bool
     let isSourceMissing: Bool
     let onOpen: () -> Void
 
     var body: some View {
         Button(action: onOpen) {
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
                     Image(systemName: isSelected ? "eye.fill" : "star.fill")
                         .font(.caption)
@@ -129,14 +218,17 @@ private struct FavoriteSidebarRow: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.createdAt.formatted(date: .abbreviated, time: .omitted))
-                    Text(isSelected ? "Viewing in Explain" : sourceSummary)
-                        .lineLimit(1)
-                        .foregroundStyle(isSourceMissing ? .orange : .secondary)
+                    if let detailLine {
+                        Text(detailLine)
+                            .lineLimit(1)
+                            .foregroundStyle(isSelected ? Color.accentColor : (isSourceMissing ? .orange : .secondary))
+                    }
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
+                .padding(.leading, 19)
             }
-            .padding(.vertical, 5)
+            .padding(.vertical, 4)
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
@@ -156,20 +248,54 @@ private struct FavoriteSidebarRow: View {
 private struct DocumentRow: View {
     let document: ReadingDocument
     var isSelected: Bool = false
+    var favoriteCount: Int = 0
+    var isFavoritesExpanded: Bool = false
+    let onSelectDocument: () -> Void
+    let onToggleFavorites: () -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: iconName)
-                .frame(width: 20)
-                .foregroundStyle(isSelected ? .primary : .secondary)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(document.title)
-                    .lineLimit(1)
-                    .fontWeight(isSelected ? .semibold : .regular)
-                Text("\(document.kind.displayName) · \(document.textMetrics.wordCount) words")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+        HStack(spacing: 6) {
+            Button(action: onSelectDocument) {
+                HStack(spacing: 8) {
+                    Image(systemName: iconName)
+                        .frame(width: 20)
+                        .foregroundStyle(isSelected ? .primary : .secondary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(document.title)
+                            .lineLimit(1)
+                            .fontWeight(isSelected ? .semibold : .regular)
+                        Text("\(document.kind.displayName) · \(document.textMetrics.wordCount) words")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            if favoriteCount > 0 {
+                Button(action: onToggleFavorites) {
+                    HStack(spacing: 3) {
+                        Image(systemName: "star.fill")
+                            .font(.caption2)
+                            .foregroundStyle(.yellow)
+                        Text("\(favoriteCount)")
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                        Image(systemName: isFavoritesExpanded ? "chevron.down" : "chevron.right")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 3)
+                    .background(.quaternary.opacity(0.6), in: Capsule())
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .help(isFavoritesExpanded ? "Collapse \(favoriteCount) saved favorites." : "Show \(favoriteCount) saved favorites for this book.")
+                .accessibilityLabel(isFavoritesExpanded ? "Collapse \(favoriteCount) favorites" : "Expand \(favoriteCount) favorites")
             }
         }
         .padding(.vertical, 3)

@@ -21,6 +21,11 @@ struct NativeSpeakerReaderApp: App {
         }
         .defaultSize(width: 1320, height: 860)
         .commands {
+            CommandGroup(after: .appInfo) {
+                Button("Check for Updates...") {
+                    NotificationCenter.default.post(name: .checkForUpdatesShortcut, object: nil)
+                }
+            }
             CommandGroup(after: .newItem) {
                 Button("Explain Selection") {
                     NotificationCenter.default.post(name: .explainSelectionShortcut, object: nil)
@@ -33,4 +38,5 @@ struct NativeSpeakerReaderApp: App {
 
 private extension Notification.Name {
     static let explainSelectionShortcut = Notification.Name("NativeSpeakerExplainSelectionShortcut")
+    static let checkForUpdatesShortcut = Notification.Name("NativeSpeakerCheckForUpdatesShortcut")
 }

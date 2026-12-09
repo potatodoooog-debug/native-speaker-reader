@@ -1,6 +1,9 @@
 import Foundation
 import NativeSpeakerCore
 import UniformTypeIdentifiers
+#if os(macOS)
+import AppKit
+#endif
 
 @MainActor
 final class ReaderViewModel: ObservableObject {
@@ -39,6 +42,20 @@ final class ReaderViewModel: ObservableObject {
     @Published private(set) var aiServiceStatus: AIServiceStatus
     @Published private(set) var aiConnectionCheckStatus: AIConnectionCheckStatus = .idle
     @Published var hasSavedAPIKey: Bool
+    @Published private(set) var expandedSidebarDocumentIDs: Set<UUID>
+    @Published private(set) var isRemovedSourcesExpanded: Bool
+    @Published private(set) var updateInstallationMode: AppUpdateInstallationMode
+    @Published private(set) var availableUpdate: AppUpdateCheckResult?
+    @Published private(set) var latestUpdateCheckResult: AppUpdateCheckResult?
+    @Published private(set) var isCheckingForUpdates = false
+    @Published private(set) var isApplyingUpdate = false
+    @Published private(set) var updateProgressMessage: String?
+    @Published var updateErrorMessage: String?
+    @Published var automaticallyChecksForUpdates: Bool {
+        didSet {
+            updateService.preferencesStore.automaticallyChecksForUpdates = automaticallyChecksForUpdates
+        }
+    }
 
     let repository: LocalReadingRepository
     private let previewAIClient = PreviewAIClient()
@@ -49,10 +66,12 @@ final class ReaderViewModel: ObservableObject {
     private let fileStore: FileStore
     private let ocrService: any OCRService
     private let pdfExtractor: PDFTextExtractor
+    private let updateService: AppUpdateService
     let isDemoMode: Bool
     private var providerPresetMemory: AIProviderPresetMemory
     private var shouldRefreshAIStatusForDocumentChanges = false
     private var currentSourceAnchor: SourceAnchor?
+    private var hasRunLaunchUpdateCheck = false
 
     init(
         repository: LocalReadingRepository,
@@ -61,6 +80,7 @@ final class ReaderViewModel: ObservableObject {
         readingStateStore: ReadingStateStore = ReadingStateStore(),
         fileStore: FileStore = .applicationSupportStore(),
         ocrService: any OCRService = VisionOCRService(),
+        updateService: AppUpdateService = AppUpdateService(),
         isDemoMode: Bool = false
     ) {
         self.repository = repository
@@ -71,7 +91,10 @@ final class ReaderViewModel: ObservableObject {
         self.fileStore = fileStore
         self.ocrService = ocrService
         self.pdfExtractor = PDFTextExtractor(ocrService: ocrService)
+        self.updateService = updateService
         self.isDemoMode = isDemoMode
+        self.updateInstallationMode = updateService.detectInstallationMode()
+        self.automaticallyChecksForUpdates = updateService.preferencesStore.automaticallyChecksForUpdates
         let providerConfiguration = providerSettingsStore.load()
         var presetMemory = providerSettingsStore.loadPresetMemory()
         let initialPresetID = providerSettingsStore.loadSelectedPresetID(matching: providerConfiguration)
@@ -87,6 +110,8 @@ final class ReaderViewModel: ObservableObject {
         self.selectedProviderPresetID = initialPreset.id
         self.providerPresetMemory = presetMemory
         self.hasSavedAPIKey = false
+        self.expandedSidebarDocumentIDs = readingStateStore.loadExpandedSidebarDocumentIDs()
+        self.isRemovedSourcesExpanded = readingStateStore.loadRemovedSourcesExpanded()
         self.aiServiceStatus = AIServiceStatus.make(
             isDemoMode: isDemoMode,
             isPreviewDocument: DemoHarness.isDemoDocument(initialDocument),
@@ -256,6 +281,175 @@ final class ReaderViewModel: ObservableObject {
         readingStateStore.saveTextScrollFraction(fraction, for: document.id)
     }
 
+    func isFavoritesExpanded(for documentID: UUID) -> Bool {
+        expandedSidebarDocumentIDs.contains(documentID)
+    }
+
+    func toggleFavoritesExpanded(for documentID: UUID) {
+        if expandedSidebarDocumentIDs.contains(documentID) {
+            expandedSidebarDocumentIDs.remove(documentID)
+        } else {
+            expandedSidebarDocumentIDs.insert(documentID)
+        }
+        readingStateStore.saveExpandedSidebarDocumentIDs(expandedSidebarDocumentIDs)
+    }
+
+    func toggleRemovedSourcesExpanded() {
+        isRemovedSourcesExpanded.toggle()
+        readingStateStore.saveRemovedSourcesExpanded(isRemovedSourcesExpanded)
+    }
+
+    func collapseAllSidebarFavorites() {
+        expandedSidebarDocumentIDs.removeAll()
+        isRemovedSourcesExpanded = false
+        readingStateStore.saveExpandedSidebarDocumentIDs(expandedSidebarDocumentIDs)
+        readingStateStore.saveRemovedSourcesExpanded(false)
+    }
+
+    var hasAnyExpandedSidebarFavorites: Bool {
+        !expandedSidebarDocumentIDs.isEmpty || isRemovedSourcesExpanded
+    }
+
+    var currentAppVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.41.0"
+    }
+
+    var currentAppBuildNumber: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "41"
+    }
+
+    var currentAppVersionDisplay: String {
+        "\(currentAppVersion) (build \(currentAppBuildNumber))"
+    }
+
+    var updateSettingsStatusSummary: String {
+        if isApplyingUpdate {
+            return updateProgressMessage ?? "Updating..."
+        }
+        if isCheckingForUpdates {
+            return "Checking..."
+        }
+        if let availableUpdate {
+            if let latest = availableUpdate.latestVersion, latest != availableUpdate.currentVersion {
+                return "Update available (\(latest))"
+            }
+            if availableUpdate.behindCommitCount > 0 {
+                return "\(availableUpdate.behindCommitCount) new commit\(availableUpdate.behindCommitCount == 1 ? "" : "s")"
+            }
+            return "Update available"
+        }
+        if let latestUpdateCheckResult, !latestUpdateCheckResult.hasUpdate {
+            return "Up to date"
+        }
+        if let lastCheck = updateService.preferencesStore.lastAutomaticCheckDate() {
+            return "Checked \(lastCheck.formatted(date: .abbreviated, time: .shortened))"
+        }
+        return "Not checked yet"
+    }
+
+    func checkForUpdatesOnLaunchIfNeeded() async {
+        guard !hasRunLaunchUpdateCheck else {
+            return
+        }
+        hasRunLaunchUpdateCheck = true
+        guard !isDemoMode, updateService.preferencesStore.shouldRunAutomaticCheck() else {
+            return
+        }
+        updateService.preferencesStore.recordAutomaticCheck()
+        await checkForUpdatesAsync(userInitiated: false)
+    }
+
+    func checkForUpdates(userInitiated: Bool) {
+        Task {
+            await checkForUpdatesAsync(userInitiated: userInitiated)
+        }
+    }
+
+    func applyLocalUpdateAndRelaunch() {
+        Task {
+            await applyLocalUpdateAndRelaunchAsync()
+        }
+    }
+
+    func localUpdateCommandString() -> String? {
+        guard case .localGitRepository(let repoRoot, _) = updateInstallationMode else {
+            return nil
+        }
+        return LocalGitUpdater.localUpdateCommand(repoRoot: repoRoot)
+    }
+
+    private func checkForUpdatesAsync(userInitiated: Bool) async {
+        guard !isCheckingForUpdates, !isApplyingUpdate else {
+            return
+        }
+        isCheckingForUpdates = true
+        defer { isCheckingForUpdates = false }
+
+        if userInitiated {
+            updateErrorMessage = nil
+        }
+
+        updateInstallationMode = updateService.detectInstallationMode()
+
+        do {
+            let result = try await updateService.checkForUpdate(currentVersion: currentAppVersion)
+            updateService.preferencesStore.recordAutomaticCheck(at: result.checkedAt)
+            latestUpdateCheckResult = result
+            availableUpdate = result.hasUpdate ? result : nil
+        } catch {
+            if userInitiated {
+                updateErrorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private func applyLocalUpdateAndRelaunchAsync() async {
+        guard !isApplyingUpdate, !isCheckingForUpdates else {
+            return
+        }
+
+        updateInstallationMode = updateService.detectInstallationMode()
+        guard case .localGitRepository = updateInstallationMode else {
+            updateErrorMessage = AppUpdateError.notLocalGitInstallation.localizedDescription
+            return
+        }
+
+        isApplyingUpdate = true
+        updateErrorMessage = nil
+        updateProgressMessage = "Preparing update..."
+
+        let desktopLauncherURL = FileManager.default.homeDirectoryForCurrentUser.appending(path: "Desktop/MurMur Reader")
+        let hasDesktopLauncher = FileManager.default.fileExists(atPath: desktopLauncherURL.path)
+            || (try? FileManager.default.destinationOfSymbolicLink(atPath: desktopLauncherURL.path)) != nil
+
+        do {
+            let result = try await updateService.applyLocalUpdate(refreshDesktopAlias: hasDesktopLauncher) { message in
+                Task { @MainActor in
+                    self.updateProgressMessage = message
+                }
+            }
+            switch result {
+            case .alreadyUpToDate:
+                isApplyingUpdate = false
+                updateProgressMessage = nil
+                availableUpdate = nil
+                showStatus("Already up to date.", systemImage: "checkmark.circle")
+            case .readyToRelaunch(let appBundleURL):
+                updateProgressMessage = "Relaunching MurMur Reader..."
+                #if os(macOS)
+                try DetachedAppRelauncher.relaunchAndTerminate(appBundleURL: appBundleURL)
+                #else
+                isApplyingUpdate = false
+                updateProgressMessage = nil
+                #endif
+            }
+        } catch {
+            isApplyingUpdate = false
+            updateProgressMessage = nil
+            updateErrorMessage = error.localizedDescription
+        }
+    }
+
     func updateSelection(text: String, context: String, sourceAnchor: SourceAnchor? = nil) {
         let guardResult = SelectionSizeGuard().result(for: text)
         if guardResult.isTooLarge {
@@ -383,6 +577,9 @@ final class ReaderViewModel: ObservableObject {
         do {
             let deletedWasSelected = selectedDocument?.id == document.id
             try repository.deleteDocument(document)
+            if expandedSidebarDocumentIDs.remove(document.id) != nil {
+                readingStateStore.saveExpandedSidebarDocumentIDs(expandedSidebarDocumentIDs)
+            }
             if deletedWasSelected {
                 selectedDocument = repository.documents.first
                 readingStateStore.saveLastSelectedDocumentID(selectedDocument?.id)
@@ -787,3 +984,25 @@ struct PDFPageRevealRequest: Equatable, Identifiable {
     var documentID: UUID
     var pageIndex: Int
 }
+
+#if os(macOS)
+enum DetachedAppRelauncher {
+    @MainActor
+    static func relaunchAndTerminate(appBundleURL: URL) throws {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/sh")
+        process.arguments = [
+            "-c",
+            "old_pid=\"$1\"; app_path=\"$2\"; i=0; while [ \"$i\" -lt 50 ]; do if ! kill -0 \"$old_pid\" 2>/dev/null; then break; fi; sleep 0.1; i=$((i + 1)); done; open \"$app_path\"",
+            "_",
+            "\(ProcessInfo.processInfo.processIdentifier)",
+            appBundleURL.path
+        ]
+        process.standardInput = FileHandle.nullDevice
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        try process.run()
+        NSApplication.shared.terminate(nil)
+    }
+}
+#endif

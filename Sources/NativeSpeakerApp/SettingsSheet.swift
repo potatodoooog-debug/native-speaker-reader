@@ -4,6 +4,7 @@ import SwiftUI
 struct SettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var viewModel: ReaderViewModel
+    var onCheckForUpdates: () -> Void = {}
     @State private var showingConnectionDetails = false
 
     var body: some View {
@@ -131,9 +132,25 @@ struct SettingsSheet: View {
                     APIKeySettingsBlock(viewModel: viewModel)
                 }
 
+                Section("Updates") {
+                    LabeledContent("Version", value: viewModel.currentAppVersionDisplay)
+                    LabeledContent("Mode", value: viewModel.updateInstallationMode.displayTitle)
+                    Toggle("Automatically check for updates", isOn: $viewModel.automaticallyChecksForUpdates)
+                    LabeledContent("Status", value: viewModel.updateSettingsStatusSummary)
+                    Button {
+                        dismiss()
+                        DispatchQueue.main.async {
+                            onCheckForUpdates()
+                        }
+                    } label: {
+                        Label("Check for Updates...", systemImage: "arrow.triangle.2.circlepath")
+                    }
+                }
+
                 Section("Privacy") {
                     LabeledContent("Default upload scope", value: "Selection + context")
                     LabeledContent("Local processing", value: "PDF text, OCR, history")
+                    LabeledContent("Update check", value: "Public GitHub only (optional)")
                 }
             }
             .formStyle(.grouped)

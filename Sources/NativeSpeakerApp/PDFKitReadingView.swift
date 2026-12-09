@@ -6,13 +6,19 @@ import SwiftUI
 import AppKit
 #endif
 
+struct PDFSelectionSnapshot: Equatable {
+    var rawSelection: String
+    var pageIndex: Int?
+    var pageContextWindow: String?
+}
+
 #if os(macOS)
 struct PDFKitReadingView: NSViewRepresentable {
     let url: URL
     let initialPageIndex: Int
     let revealRequest: PDFPageRevealRequest?
     let onPageChange: (Int) -> Void
-    let onSelectionChange: (String) -> Void
+    let onSelectionChange: (PDFSelectionSnapshot) -> Void
     let onOversizedSelection: (SelectionSizeGuardResult) -> Void
 
     func makeCoordinator() -> Coordinator {
@@ -55,7 +61,7 @@ struct PDFKitReadingView: UIViewRepresentable {
     let initialPageIndex: Int
     let revealRequest: PDFPageRevealRequest?
     let onPageChange: (Int) -> Void
-    let onSelectionChange: (String) -> Void
+    let onSelectionChange: (PDFSelectionSnapshot) -> Void
     let onOversizedSelection: (SelectionSizeGuardResult) -> Void
 
     func makeCoordinator() -> Coordinator {
@@ -99,7 +105,7 @@ extension PDFKitReadingView {
     final class Coordinator: NSObject {
         private var initialPageIndex: Int
         var onPageChange: (Int) -> Void
-        var onSelectionChange: (String) -> Void
+        var onSelectionChange: (PDFSelectionSnapshot) -> Void
         var onOversizedSelection: (SelectionSizeGuardResult) -> Void
         private weak var observedView: PDFView?
         private var lastRevealedRequestID: UUID?
@@ -111,7 +117,7 @@ extension PDFKitReadingView {
         init(
             initialPageIndex: Int,
             onPageChange: @escaping (Int) -> Void,
-            onSelectionChange: @escaping (String) -> Void,
+            onSelectionChange: @escaping (PDFSelectionSnapshot) -> Void,
             onOversizedSelection: @escaping (SelectionSizeGuardResult) -> Void
         ) {
             self.initialPageIndex = initialPageIndex
@@ -196,14 +202,79 @@ extension PDFKitReadingView {
             }
             saveSelectionPage(in: pdfView)
             guard let selection = pdfView.currentSelection else {
-                onSelectionChange("")
+                onSelectionChange(PDFSelectionSnapshot(rawSelection: "", pageIndex: nil, pageContextWindow: nil))
                 return
             }
             guard selection.pages.count <= 2 else {
                 onOversizedSelection(SelectionSizeGuard().result(characterCount: SelectionSizeGuard.defaultMaximumCharacterCount + 1))
                 return
             }
-            onSelectionChange(selection.string ?? "")
+
+            let sortedIndices: [Int]
+            if let document = pdfView.document {
+                let rawIndices = selection.pages.compactMap { page -> Int? in
+                    let idx = document.index(for: page)
+                    return idx >= 0 ? idx : nil
+                }
+                sortedIndices = Array(Set(rawIndices)).sorted()
+            } else {
+                sortedIndices = []
+            }
+
+            let currentPageIndex: Int?
+            if let currentPage = pdfView.currentPage,
+               let idx = pdfView.document?.index(for: currentPage),
+               idx >= 0 {
+                currentPageIndex = idx
+            } else {
+                currentPageIndex = nil
+            }
+
+            let primaryPageIndex = sortedIndices.first ?? currentPageIndex
+            let pageContextWindow: String?
+            if let document = pdfView.document, !sortedIndices.isEmpty {
+                pageContextWindow = Self.buildPageContextWindow(in: document, selectedPageIndices: sortedIndices)
+            } else {
+                pageContextWindow = nil
+            }
+
+            onSelectionChange(
+                PDFSelectionSnapshot(
+                    rawSelection: selection.string ?? "",
+                    pageIndex: primaryPageIndex,
+                    pageContextWindow: pageContextWindow
+                )
+            )
+        }
+
+        private static func buildPageContextWindow(in document: PDFDocument, selectedPageIndices: [Int]) -> String? {
+            guard let minIndex = selectedPageIndices.first,
+                  let maxIndex = selectedPageIndices.last else {
+                return nil
+            }
+
+            var segments: [String] = []
+            if minIndex > 0,
+               let previousText = document.page(at: minIndex - 1)?.string?.trimmingCharacters(in: .whitespacesAndNewlines),
+               !previousText.isEmpty {
+                segments.append(String(previousText.suffix(900)))
+            }
+
+            for idx in minIndex...maxIndex {
+                if let pageText = document.page(at: idx)?.string?.trimmingCharacters(in: .whitespacesAndNewlines),
+                   !pageText.isEmpty {
+                    segments.append(pageText)
+                }
+            }
+
+            if maxIndex + 1 < document.pageCount,
+               let nextText = document.page(at: maxIndex + 1)?.string?.trimmingCharacters(in: .whitespacesAndNewlines),
+               !nextText.isEmpty {
+                segments.append(String(nextText.prefix(900)))
+            }
+
+            let joined = segments.joined(separator: "\n\n")
+            return joined.isEmpty ? nil : joined
         }
 
         @MainActor

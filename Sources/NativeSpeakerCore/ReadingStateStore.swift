@@ -77,7 +77,33 @@ public struct ReadingStateStore {
         defaults.set(data, forKey: Self.textScrollFractionsKey)
     }
 
+    public func loadExpandedSidebarDocumentIDs() -> Set<UUID> {
+        guard let data = defaults.data(forKey: Self.expandedSidebarDocumentIDsKey),
+              let rawIDs = try? JSONDecoder().decode([String].self, from: data) else {
+            return []
+        }
+        return Set(rawIDs.compactMap(UUID.init(uuidString:)))
+    }
+
+    public func saveExpandedSidebarDocumentIDs(_ ids: Set<UUID>) {
+        let encoded = ids.map(\.uuidString).sorted()
+        guard let data = try? JSONEncoder().encode(encoded) else {
+            return
+        }
+        defaults.set(data, forKey: Self.expandedSidebarDocumentIDsKey)
+    }
+
+    public func loadRemovedSourcesExpanded() -> Bool {
+        defaults.bool(forKey: Self.removedSourcesExpandedKey)
+    }
+
+    public func saveRemovedSourcesExpanded(_ isExpanded: Bool) {
+        defaults.set(isExpanded, forKey: Self.removedSourcesExpandedKey)
+    }
+
     private static let lastSelectedDocumentIDKey = "NativeSpeakerReader.lastSelectedDocumentID"
     private static let pdfPageIndexesKey = "NativeSpeakerReader.pdfPageIndexesByDocumentID"
     private static let textScrollFractionsKey = "NativeSpeakerReader.textScrollFractionsByDocumentID"
+    private static let expandedSidebarDocumentIDsKey = "NativeSpeakerReader.expandedSidebarDocumentIDs"
+    private static let removedSourcesExpandedKey = "NativeSpeakerReader.removedSourcesExpanded"
 }

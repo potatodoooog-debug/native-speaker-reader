@@ -6,6 +6,43 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R83 - Sidebar Book-Grouped Favorites, PDF Page Context & Dual-Mode App Updater
+
+Date: 2026-12-09
+
+Tag: `r83-sidebar-pdf-updater`
+
+Purpose: unify the left sidebar into a calm book-grouped tree with collapsible Favorites, scope PDF selection context extraction to the active page window so repeated phrases do not pull earlier-page context, and add a zero-dependency dual-mode App Updater (local Git one-click rebuild/relaunch + GitHub Releases fallback) at `0.41.0` build `41`.
+
+Implemented:
+
+- Extended `ReadingStateStore.swift` to persist expanded sidebar book IDs and `Removed Sources` expansion state in `UserDefaults`, and redesigned `LibrarySidebar.swift` + `ReaderViewModel.swift` into a single book-grouped tree with independent `★ N` disclosure pills, `Collapse All`, conditional `Removed Sources` for orphaned favorites, and value-bound `.contextMenu` / `.swipeActions` deletion (removing index-based `.onDelete`).
+- Added `localContextText` overload to `PDFSelectionPayloadBuilder.swift` and updated `PDFKitReadingView.swift` + `ReaderPane.swift` to emit `PDFSelectionSnapshot` with exact `pageIndex` and adjacent-page `pageContextWindow` while preserving full-document fallback.
+- Created `Sources/NativeSpeakerCore/AppUpdater.swift` (`SemanticVersion`, `AppUpdateEnvironment`, `ProcessCommandRunner` with GUI `PATH` + deadlock-safe concurrent pipe draining, `LocalGitUpdater` with dirty-tree guard and build-before-package safety, `GitHubReleaseUpdater` with 200/404 handling, `UpdatePreferencesStore` with 24h cooldown, and `AppUpdateService`).
+- Added `Sources/NativeSpeakerApp/UpdateSheet.swift`, `DetachedAppRelauncher` (positional `$1`/`$2` arguments), `Check for Updates...` menu command in `NativeSpeakerReaderApp.swift`, unobtrusive toolbar `Update` pill + silent non-demo startup check in `ContentView.swift`, and `Section("Updates")` + public update-check privacy line in `SettingsSheet.swift`.
+- Added executable `Scripts/update-local.sh`, bumped `Scripts/package-macos-app.sh` to `0.41.0` build `41`, and added 9 mock-isolated TDD checks in `NativeSpeakerCoreChecks`.
+
+User value:
+
+- Favorites stay neatly collapsed inside each book without crowding the Library sidebar, and clicking `★ N` expands/collapses favorites without switching the active book.
+- PDF explanations on later pages stay grounded in the selected page's surrounding dialogue even when common phrases appeared earlier in the book.
+- Local Git testers can check for updates from the app menu or Settings and run one-click `Update & Relaunch` (or `Scripts/update-local.sh`), while standalone zip testers get GitHub Releases check and link.
+
+Verification:
+
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `swift run NativeSpeakerExplainQualityChecks`
+- `swift run NativeSpeakerSmokeTests`
+- `Scripts/verify-round.sh --no-ai-validation`
+- `bash -n Scripts/update-local.sh`
+- `NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh`
+- `codesign --verify --deep --strict "dist/MurMur Reader.app"`
+
+Reusable lesson:
+
+- Never interpolate file paths into `/bin/sh -c` strings for detached relaunchers (always pass PID and path via positional `$1`/`$2`), always drain `stdout`/`stderr` pipes concurrently before `Process` completion so >64KB `swift build` output cannot deadlock, and keep `ProcessCommandRunner` GUI-safe by enriching `PATH` for Finder-launched bundles.
+
 ## R82 - Trust & Safety Hotfix
 
 Date: 2026-12-09
