@@ -22,6 +22,7 @@ Implemented:
 - Extended `ReaderViewModel.swift` with `AppSurface` (cold start into last-read document, or Bookshelf when empty), `openBookshelf`, `openReader`, `toggleBookshelf`, `openDocumentFromBookshelf`, `openDocumentForFavoritesReview` (联动 expanding sidebar favorites and exiting Explain Focus), `renameDocument`, multi-file `importFiles` with scene-aware landing and `importProgressText`, and state/thumbnail cleanup in `deleteDocument`.
 - Added `Sources/NativeSpeakerApp/BookshelfView.swift` (Grid & List views, `1.5pt` teal `Reading` highlight without a redundant top banner, concentric `10pt` covers with 1px pure black/white outlines, editorial paper text covers, separate `★ N` review pill, `.onDrop(of: [.fileURL])` multi-file drop, inline-validated `RenameDocumentSheet`, confirmed delete, and empty states) and wired `Cmd + 0` + toolbar navigation in `NativeSpeakerReaderApp.swift` and `ContentView.swift`.
 - Bumped `Scripts/package-macos-app.sh` to `0.42.0` build `42` and added 6 mock-isolated TDD checks in `NativeSpeakerCoreChecks`.
+- Review pass (`r84-dedicated-bookshelf-review`): bounded `BookshelfExcerpt.make` to the leading text prefix (`max(maxLength * 8, 1200)`) so typing in Bookshelf Search never splits full-length novels on the main thread; kept the grid card's `⋯` `Menu` permanently mounted with opacity toggle (preventing macOS popup dismissal when hover drops); scoped hover scale/elevation shadow to `coverContainer` so card titles stay crisp on Retina displays.
 
 User value:
 

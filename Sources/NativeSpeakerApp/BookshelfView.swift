@@ -446,27 +446,26 @@ private struct BookshelfGridCard: View {
                 }
                 .buttonStyle(BookshelfCardButtonStyle())
 
-                if isHovering {
-                    Menu {
-                        documentMenuItems
-                    } label: {
-                        Image(systemName: "ellipsis")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.primary)
-                            .frame(width: 26, height: 26)
-                            .background(.thinMaterial, in: Circle())
-                            .overlay {
-                                Circle()
-                                    .stroke(outlineColor, lineWidth: 0.75)
-                            }
-                    }
-                    .menuStyle(.borderlessButton)
-                    .menuIndicator(.hidden)
-                    .fixedSize()
-                    .padding(8)
-                    .transition(.opacity)
-                    .help("More actions for \(summary.title)")
+                Menu {
+                    documentMenuItems
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .frame(width: 26, height: 26)
+                        .background(.thinMaterial, in: Circle())
+                        .overlay {
+                            Circle()
+                                .stroke(outlineColor, lineWidth: 0.75)
+                        }
                 }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .padding(8)
+                .opacity(isHovering ? 1 : 0)
+                .animation(.easeOut(duration: 0.14), value: isHovering)
+                .help("More actions for \(summary.title)")
             }
 
             VStack(alignment: .leading, spacing: 6) {
@@ -518,8 +517,6 @@ private struct BookshelfGridCard: View {
                 }
             }
         }
-        .scaleEffect(isHovering ? 1.015 : 1.0)
-        .animation(.spring(response: 0.24, dampingFraction: 1.0), value: isHovering)
         .onHover { hovering in
             isHovering = hovering
         }
@@ -563,10 +560,10 @@ private struct BookshelfGridCard: View {
             }
         }
         .shadow(
-            color: Color.black.opacity(colorScheme == .dark ? 0.30 : 0.08),
-            radius: 8,
+            color: Color.black.opacity(colorScheme == .dark ? (isHovering ? 0.38 : 0.30) : (isHovering ? 0.13 : 0.08)),
+            radius: isHovering ? 12 : 8,
             x: 0,
-            y: 3
+            y: isHovering ? 5 : 3
         )
         .shadow(
             color: Color.black.opacity(colorScheme == .dark ? 0.18 : 0.05),
@@ -574,6 +571,8 @@ private struct BookshelfGridCard: View {
             x: 0,
             y: 1
         )
+        .scaleEffect(isHovering ? 1.015 : 1.0)
+        .animation(.spring(response: 0.24, dampingFraction: 1.0), value: isHovering)
     }
 
     @ViewBuilder

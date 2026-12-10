@@ -115,7 +115,9 @@ public enum BookshelfProgressFormatter {
 
 public enum BookshelfExcerpt {
     public static func make(from text: String, maxLength: Int = 180) -> String {
-        let lines = text
+        let sampleLimit = max(maxLength * 8, 1_200)
+        let sample = text.count > sampleLimit ? String(text.prefix(sampleLimit)) : text
+        let lines = sample
             .components(separatedBy: .newlines)
             .map { line in
                 line.components(separatedBy: .whitespaces)
