@@ -20,55 +20,108 @@ struct ContentView: View {
     @State private var dragStartWidths: LayoutWidths?
 
     var body: some View {
-        workspace
-            .navigationTitle("MurMur Reader")
-            .toolbar {
-                if viewModel.isDemoMode {
-                    ToolbarItem {
+        Group {
+            switch viewModel.activeSurface {
+            case .bookshelf:
+                BookshelfView(
+                    viewModel: viewModel,
+                    onPasteText: {
+                        showingTextImport = true
+                    },
+                    onImportFile: {
+                        showingFileImporter = true
+                    }
+                )
+            case .reader:
+                workspace
+            }
+        }
+        .navigationTitle("MurMur Reader")
+        .toolbar {
+            ToolbarItem(placement: .navigation) {
+                if viewModel.activeSurface == .reader {
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.16)) {
+                            viewModel.openBookshelf()
+                        }
+                    } label: {
                         ToolbarHintLabel(
-                            title: "Demo",
-                            systemImage: "play.circle",
-                            hint: .demo,
+                            title: "Bookshelf",
+                            systemImage: "books.vertical",
+                            hint: .bookshelf,
                             activeHint: $toolbarHint
                         )
-                            .foregroundStyle(.secondary)
-                            .help("Demo Mode: preview explanations are used until an API key is saved.")
-                            .toolbarHint(.demo, activeHint: $toolbarHint)
                     }
-                }
-                if let update = viewModel.availableUpdate {
-                    ToolbarItem {
-                        Button {
-                            showingUpdateSheet = true
-                        } label: {
-                            HStack(spacing: 5) {
-                                Image(systemName: "arrow.down.circle.fill")
-                                    .foregroundStyle(.teal)
-                                Text(update.latestVersion.map { "Update \($0)" } ?? "Update")
-                            }
-                            .font(.caption.weight(.medium))
+                    .help("Bookshelf (⌘0): view all books, covers, and reading progress.")
+                    .accessibilityLabel("Bookshelf")
+                    .toolbarHint(.bookshelf, activeHint: $toolbarHint)
+                } else {
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.16)) {
+                            viewModel.openReader()
                         }
-                        .help("A MurMur Reader update is available. Click to inspect and install.")
-                        .accessibilityLabel("Update available")
+                    } label: {
+                        ToolbarHintLabel(
+                            title: "Reader",
+                            systemImage: "book.pages",
+                            hint: .reader,
+                            activeHint: $toolbarHint
+                        )
                     }
+                    .disabled(viewModel.selectedDocument == nil)
+                    .help("Reader (⌘0): return to the active reading workspace.")
+                    .accessibilityLabel("Reader")
+                    .toolbarHint(.reader, activeHint: $toolbarHint)
                 }
-                ToolbarItemGroup {
+            }
+            if viewModel.isDemoMode {
+                ToolbarItem {
+                    ToolbarHintLabel(
+                        title: "Demo",
+                        systemImage: "play.circle",
+                        hint: .demo,
+                        activeHint: $toolbarHint
+                    )
+                        .foregroundStyle(.secondary)
+                        .help("Demo Mode: preview explanations are used until an API key is saved.")
+                        .toolbarHint(.demo, activeHint: $toolbarHint)
+                }
+            }
+            if let update = viewModel.availableUpdate {
+                ToolbarItem {
+                    Button {
+                        showingUpdateSheet = true
+                    } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: "arrow.down.circle.fill")
+                                .foregroundStyle(.teal)
+                            Text(update.latestVersion.map { "Update \($0)" } ?? "Update")
+                        }
+                        .font(.caption.weight(.medium))
+                    }
+                    .help("A MurMur Reader update is available. Click to inspect and install.")
+                    .accessibilityLabel("Update available")
+                }
+            }
+            ToolbarItemGroup {
+                if viewModel.activeSurface == .reader {
                     layoutMenu
                     focusMenu
-                    importActions
                 }
+                importActions
             }
-            .fileImporter(
-                isPresented: $showingFileImporter,
-                allowedContentTypes: [.plainText, .text, .pdf, .image],
-                allowsMultipleSelection: false
-            ) { result in
-                if case .success(let urls) = result, let url = urls.first {
-                    viewModel.importFile(url)
-                } else if case .failure(let error) = result {
-                    viewModel.errorMessage = error.localizedDescription
-                }
+        }
+        .fileImporter(
+            isPresented: $showingFileImporter,
+            allowedContentTypes: [.plainText, .text, .pdf, .image],
+            allowsMultipleSelection: true
+        ) { result in
+            if case .success(let urls) = result {
+                viewModel.importFiles(urls, openInReaderWhenFinished: urls.count == 1)
+            } else if case .failure(let error) = result {
+                viewModel.errorMessage = error.localizedDescription
             }
+        }
             .sheet(isPresented: $showingTextImport) {
                 ImportTextSheet { title, text in
                     viewModel.addTextDocument(title: title, text: text)
@@ -119,11 +172,29 @@ struct ContentView: View {
             }
             .animation(.easeInOut(duration: 0.16), value: toolbarHint)
             .onReceive(NotificationCenter.default.publisher(for: .explainSelectionShortcut)) { _ in
+                guard viewModel.activeSurface == .reader else {
+                    return
+                }
                 viewModel.explainSelection()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .toggleBookshelfShortcut)) { _ in
+                withAnimation(.easeInOut(duration: 0.16)) {
+                    viewModel.toggleBookshelf()
+                }
             }
             .onReceive(NotificationCenter.default.publisher(for: .checkForUpdatesShortcut)) { _ in
                 showingUpdateSheet = true
                 viewModel.checkForUpdates(userInitiated: true)
+            }
+            .onChange(of: viewModel.shouldEnsureSidebarVisibleForReview) { _, shouldEnsure in
+                guard shouldEnsure else { return }
+                if workspaceMode == .explainFocus {
+                    workspaceMode = .standard
+                }
+                viewModel.consumeEnsureSidebarVisibleForReview()
+            }
+            .onChange(of: viewModel.activeSurface) { _, _ in
+                toolbarHint = nil
             }
             .task {
                 await viewModel.checkForUpdatesOnLaunchIfNeeded()
@@ -549,6 +620,18 @@ private struct ToolbarHint: Equatable {
         systemImage: "play.circle"
     )
 
+    static let bookshelf = ToolbarHint(
+        title: "Bookshelf (⌘0)",
+        detail: "Browse all documents with covers, reading progress, and favorite counts.",
+        systemImage: "books.vertical"
+    )
+
+    static let reader = ToolbarHint(
+        title: "Reader (⌘0)",
+        detail: "Return to the active reading workspace.",
+        systemImage: "book.pages"
+    )
+
     static let layout = ToolbarHint(
         title: "Layout",
         detail: "Switch saved presets, adjust columns, or restore your custom layout.",
@@ -734,4 +817,5 @@ private extension View {
 private extension Notification.Name {
     static let explainSelectionShortcut = Notification.Name("NativeSpeakerExplainSelectionShortcut")
     static let checkForUpdatesShortcut = Notification.Name("NativeSpeakerCheckForUpdatesShortcut")
+    static let toggleBookshelfShortcut = Notification.Name("NativeSpeakerToggleBookshelfShortcut")
 }

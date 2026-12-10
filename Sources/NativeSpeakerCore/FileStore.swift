@@ -53,6 +53,24 @@ public struct FileStore: Sendable {
         try FileManager.default.removeItem(at: url)
     }
 
+    public func thumbnailsDirectory() throws -> URL {
+        let directory = rootDirectory.appending(path: "Thumbnails", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        return directory
+    }
+
+    public func thumbnailURL(for documentID: UUID) throws -> URL {
+        try thumbnailsDirectory().appending(path: "\(documentID.uuidString).png")
+    }
+
+    public func removeThumbnail(for documentID: UUID) {
+        guard let url = try? thumbnailURL(for: documentID),
+              FileManager.default.fileExists(atPath: url.path) else {
+            return
+        }
+        try? FileManager.default.removeItem(at: url)
+    }
+
     private func slug(_ value: String) -> String {
         let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-_"))
         let scalars = value.unicodeScalars.map { allowed.contains($0) ? Character($0) : "-" }

@@ -31,6 +31,13 @@ struct NativeSpeakerReaderApp: App {
                     NotificationCenter.default.post(name: .explainSelectionShortcut, object: nil)
                 }
                 .keyboardShortcut(.return, modifiers: [.command])
+
+                Divider()
+
+                Button("Toggle Bookshelf") {
+                    NotificationCenter.default.post(name: .toggleBookshelfShortcut, object: nil)
+                }
+                .keyboardShortcut("0", modifiers: [.command])
             }
         }
     }
@@ -39,4 +46,5 @@ struct NativeSpeakerReaderApp: App {
 private extension Notification.Name {
     static let explainSelectionShortcut = Notification.Name("NativeSpeakerExplainSelectionShortcut")
     static let checkForUpdatesShortcut = Notification.Name("NativeSpeakerCheckForUpdatesShortcut")
+    static let toggleBookshelfShortcut = Notification.Name("NativeSpeakerToggleBookshelfShortcut")
 }

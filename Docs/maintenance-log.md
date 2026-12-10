@@ -6,6 +6,42 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R84 - Dedicated Bookshelf
+
+Date: 2026-12-10
+
+Tag: `r84-dedicated-bookshelf`
+
+Purpose: add a dedicated full-window Bookshelf (`BookshelfView`, `Cmd + 0`) with real PDF page-1 and top-aligned screenshot covers, editorial paper covers for text, progress tracking, search/filter/sort, multi-file drag-and-drop import, inline-validated rename, and direct `★ N` favorites review jumps into Reader at `0.42.0` build `42`.
+
+Implemented:
+
+- Added `Sources/NativeSpeakerCore/BookshelfQuery.swift` (`BookshelfFilterKind`, `BookshelfSortOrder`, `BookshelfDisplayStyle`, `BookshelfProgressFormatter`, `BookshelfExcerpt`, `BookshelfDocumentSummary`, and `BookshelfQuery.filterAndSort`) without altering `Library.json`'s 8-field schema.
+- Extended `FileStore.swift` (`thumbnailsDirectory`, `thumbnailURL`, `removeThumbnail`), `ReadingRepository.swift` (`ReadingRepositoryError.emptyDocumentTitle`, `renameDocument`, and thumbnail cleanup in `deleteDocument`), and `ReadingStateStore.swift` (`lastOpenedDate`, `pdfPageCount`, `BookshelfDisplayStyle`, `BookshelfSortOrder`, `removeDocumentState`).
+- Added Swift-6-safe `Sources/NativeSpeakerApp/CoverThumbnailService.swift` rendering PDF page-1 and ImageIO 480px downsampled image thumbnails on detached background tasks returning `Sendable` PNG `Data` with disk caching under `Thumbnails/` and `@MainActor` `NSCache`, plus `onPageCountResolved` in `PDFKitReadingView.swift` and `ReaderPane.swift`.
+- Extended `ReaderViewModel.swift` with `AppSurface` (cold start into last-read document, or Bookshelf when empty), `openBookshelf`, `openReader`, `toggleBookshelf`, `openDocumentFromBookshelf`, `openDocumentForFavoritesReview` (联动 expanding sidebar favorites and exiting Explain Focus), `renameDocument`, multi-file `importFiles` with scene-aware landing and `importProgressText`, and state/thumbnail cleanup in `deleteDocument`.
+- Added `Sources/NativeSpeakerApp/BookshelfView.swift` (Grid & List views, `1.5pt` teal `Reading` highlight without a redundant top banner, concentric `10pt` covers with 1px pure black/white outlines, editorial paper text covers, separate `★ N` review pill, `.onDrop(of: [.fileURL])` multi-file drop, inline-validated `RenameDocumentSheet`, confirmed delete, and empty states) and wired `Cmd + 0` + toolbar navigation in `NativeSpeakerReaderApp.swift` and `ContentView.swift`.
+- Bumped `Scripts/package-macos-app.sh` to `0.42.0` build `42` and added 6 mock-isolated TDD checks in `NativeSpeakerCoreChecks`.
+
+User value:
+
+- Users can browse their reading library visually with real PDF/screenshot covers, reading progress, format filters, live search, and 4 sort modes without cluttering the three-column Reader workspace.
+- Clicking `★ N` on a book card jumps straight to that book with its sidebar favorites expanded for review, and drag-and-drop or multi-file import populates the shelf smoothly with inline progress.
+
+Verification:
+
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `swift run NativeSpeakerExplainQualityChecks`
+- `swift run NativeSpeakerSmokeTests`
+- `Scripts/verify-round.sh --no-ai-validation`
+- `NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh`
+- `codesign --verify --deep --strict "dist/MurMur Reader.app"`
+
+Reusable lesson:
+
+- Keep non-`Sendable` `NSImage` strictly inside `@MainActor` (transferring only `Sendable` PNG `Data` across `Task.detached` boundaries), and constrain `.aspectRatio(contentMode: .fill)` covers inside an explicit `aspectRatio(0.75)` + `GeometryReader` overlay so top-aligned screenshots never overflow grid cell bounds.
+
 ## R83 - Sidebar Book-Grouped Favorites, PDF Page Context & Dual-Mode App Updater
 
 Date: 2026-12-09

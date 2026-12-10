@@ -57,6 +57,9 @@ struct ReaderPane: View {
                 },
                 onOversizedSelection: { guardResult in
                     viewModel.rejectOversizedSelection(guardResult)
+                },
+                onPageCountResolved: { pageCount in
+                    viewModel.updatePDFPageCount(pageCount, for: document.id)
                 }
             )
         } else {

@@ -143,6 +143,21 @@ Expected purpose: verify the real local library path and live provider readiness
 
 Pass criteria: Settings clearly shows the current provider path and never displays the API key outside the secure field.
 
+## R84 Dedicated Bookshelf Checks
+
+Expected purpose: verify Dedicated Bookshelf navigation, covers, progress tracking, search/filter/sort, drag-and-drop multi-file import, `★ N` review jump, rename, and delete.
+
+1. Launch the app with an existing library; confirm cold start opens directly into the last-read document in Reader. When the library is empty, confirm it starts on Bookshelf.
+2. Click the toolbar `Bookshelf` button or press `Command + 0`; confirm the full-window Bookshelf opens, `Layout` and `Focus` toolbar menus hide, and `Command + Return` does not trigger Explain while on Bookshelf.
+3. Confirm PDF cards show page-1 covers, screenshot cards show top-aligned thumbnails, text cards show calm editorial paper covers, and the active book has a `1.5pt` teal border + `Reading` badge without a duplicate top banner.
+4. Open a multi-page PDF to page 5 and return to Bookshelf (`Command + 0`); confirm the card displays `Page 5 / N` and a subtle progress bar.
+5. Test format filter capsules (`All` / `PDF` / `Screenshots` / `Text`), live search (matching title or body excerpt), `Sort` menu (`Recently Read`, `Recently Added`, `Most Favorited`, `Title`), and `Grid` / `List` toggle; relaunch and confirm Sort and Grid/List choice persist.
+6. Click the `★ N` pill on a book card with favorites; confirm it opens that book in Reader with its sidebar favorites expanded (and exits `Explain Focus` if active).
+7. Drag and drop one or more PDF/image/text files onto Bookshelf (or pick multiple files via `Import`); confirm inline import progress appears and Bookshelf stays open showing the newly added covers.
+8. Use `⋯` or right-click `Rename...` to test saving a whitespace-only title (confirm inline orange validation error inside the sheet) and a valid trimmed title; also confirm `Delete Document` shows confirmation and preserves History/Favorites.
+
+Pass criteria: Dedicated Bookshelf toggles smoothly via `Command + 0`, renders accurate covers and progress, persists sort/view preferences, isolates `★ N` review jumps from card opens, and validates rename/delete safely.
+
 ## R83 Sidebar, PDF Page Context & Updater Checks
 
 Expected purpose: verify single-tree book-grouped collapsible Favorites, page-scoped PDF context extraction, and dual-mode update checks.

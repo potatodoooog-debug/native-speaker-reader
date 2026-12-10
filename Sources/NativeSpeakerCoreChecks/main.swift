@@ -48,6 +48,12 @@ struct NativeSpeakerCoreChecks {
         try readingStateStorePersistsPDFPageIndex()
         try readingStateStoreKeepsIndependentTextScrollFractions()
         try readingStateStorePersistsSidebarExpansionState()
+        try bookshelfQueryFiltersByKindAndSearchText()
+        try bookshelfQuerySortsByRecentlyReadAddedFavoritesAndTitle()
+        try bookshelfProgressFormatterFormatsPDFAndTextProgress()
+        try readingStateStorePersistsBookshelfMetadataAndPreferences()
+        try repositoryRenamesDocumentAndRejectsEmptyTitle()
+        try deletingDocumentRemovesCachedThumbnail()
         try semanticVersionComparesReleaseAndPrereleaseVersions()
         try appUpdateEnvironmentDetectsLocalGitAndStandaloneModes()
         try await localGitUpdaterChecksBehindCountAndDirtyState()
@@ -1864,6 +1870,294 @@ struct NativeSpeakerCoreChecks {
         }
 
         try check(backups.count == 1, "Corrupt database backup count was \(backups.count), expected 1.")
+    }
+
+    private static func bookshelfQueryFiltersByKindAndSearchText() throws {
+        let baseDate = Date(timeIntervalSince1970: 1_700_000_000)
+        let pdfItem = BookshelfDocumentSummary(
+            id: UUID(),
+            title: "Design Patterns in Swift",
+            kind: .pdf,
+            wordCount: 1200,
+            createdAt: baseDate,
+            lastOpenedAt: baseDate,
+            favoriteCount: 2,
+            progress: BookshelfProgress(fraction: 0.25, label: "Page 10 / 40"),
+            excerpt: "Protocols and value types help keep modules decoupled."
+        )
+        let imageItem = BookshelfDocumentSummary(
+            id: UUID(),
+            title: "Coffee Chat Screenshot",
+            kind: .image,
+            wordCount: 45,
+            createdAt: baseDate.addingTimeInterval(60),
+            lastOpenedAt: nil,
+            favoriteCount: 1,
+            progress: BookshelfProgress(fraction: nil, label: "Not started"),
+            excerpt: "Let us circle back after lunch to align on the launch."
+        )
+        let textItem = BookshelfDocumentSummary(
+            id: UUID(),
+            title: "Morning Essay",
+            kind: .text,
+            wordCount: 320,
+            createdAt: baseDate.addingTimeInterval(120),
+            lastOpenedAt: nil,
+            favoriteCount: 0,
+            progress: BookshelfProgress(fraction: 0.5, label: "50%"),
+            excerpt: "Concurrency safety makes refactoring calm and predictable."
+        )
+        let items = [pdfItem, imageItem, textItem]
+
+        let all = BookshelfQuery.filterAndSort(items: items, filter: .all, searchText: "", sortOrder: .recentlyAdded)
+        try check(all.count == 3, "Filter .all should return all 3 items.")
+
+        let pdfOnly = BookshelfQuery.filterAndSort(items: items, filter: .pdf, searchText: "", sortOrder: .recentlyAdded)
+        try check(pdfOnly.map(\.id) == [pdfItem.id], "Filter .pdf should return only the PDF item.")
+
+        let imageOnly = BookshelfQuery.filterAndSort(items: items, filter: .image, searchText: "", sortOrder: .recentlyAdded)
+        try check(imageOnly.map(\.id) == [imageItem.id], "Filter .image should return only the Screenshot item.")
+
+        let textOnly = BookshelfQuery.filterAndSort(items: items, filter: .text, searchText: "", sortOrder: .recentlyAdded)
+        try check(textOnly.map(\.id) == [textItem.id], "Filter .text should return only the Text item.")
+
+        let titleSearch = BookshelfQuery.filterAndSort(items: items, filter: .all, searchText: "  coffee  ", sortOrder: .recentlyAdded)
+        try check(titleSearch.map(\.id) == [imageItem.id], "Search should match title case-insensitively with whitespace trimmed.")
+
+        let excerptSearch = BookshelfQuery.filterAndSort(items: items, filter: .all, searchText: "CONCURRENCY", sortOrder: .recentlyAdded)
+        try check(excerptSearch.map(\.id) == [textItem.id], "Search should match excerpt case-insensitively.")
+
+        let combinedFilter = BookshelfQuery.filterAndSort(items: items, filter: .pdf, searchText: "concurrency", sortOrder: .recentlyAdded)
+        try check(combinedFilter.isEmpty, "Combined filter and search should exclude non-matching kind.")
+    }
+
+    private static func bookshelfQuerySortsByRecentlyReadAddedFavoritesAndTitle() throws {
+        let t0 = Date(timeIntervalSince1970: 1_700_000_000)
+        let alpha = BookshelfDocumentSummary(
+            id: UUID(),
+            title: "Alpha Notes",
+            kind: .text,
+            wordCount: 100,
+            createdAt: t0,
+            lastOpenedAt: t0.addingTimeInterval(500),
+            favoriteCount: 2,
+            progress: BookshelfProgress(fraction: nil, label: "Not started"),
+            excerpt: "Alpha"
+        )
+        let beta = BookshelfDocumentSummary(
+            id: UUID(),
+            title: "Beta Guide",
+            kind: .pdf,
+            wordCount: 200,
+            createdAt: t0.addingTimeInterval(300),
+            lastOpenedAt: nil,
+            favoriteCount: 2,
+            progress: BookshelfProgress(fraction: nil, label: "Not started"),
+            excerpt: "Beta"
+        )
+        let gamma = BookshelfDocumentSummary(
+            id: UUID(),
+            title: "Gamma Clip",
+            kind: .image,
+            wordCount: 50,
+            createdAt: t0.addingTimeInterval(100),
+            lastOpenedAt: t0.addingTimeInterval(400),
+            favoriteCount: 5,
+            progress: BookshelfProgress(fraction: nil, label: "Not started"),
+            excerpt: "Gamma"
+        )
+        let delta = BookshelfDocumentSummary(
+            id: UUID(),
+            title: "alpha Draft",
+            kind: .text,
+            wordCount: 80,
+            createdAt: t0.addingTimeInterval(450),
+            lastOpenedAt: nil,
+            favoriteCount: 0,
+            progress: BookshelfProgress(fraction: nil, label: "Not started"),
+            excerpt: "Delta"
+        )
+        let items = [beta, delta, alpha, gamma]
+
+        let recentlyRead = BookshelfQuery.filterAndSort(items: items, filter: .all, searchText: "", sortOrder: .recentlyRead)
+        try check(
+            recentlyRead.map(\.id) == [alpha.id, delta.id, gamma.id, beta.id],
+            "Recently Read should sort by (lastOpenedAt ?? createdAt) descending."
+        )
+
+        let recentlyAdded = BookshelfQuery.filterAndSort(items: items, filter: .all, searchText: "", sortOrder: .recentlyAdded)
+        try check(
+            recentlyAdded.map(\.id) == [delta.id, beta.id, gamma.id, alpha.id],
+            "Recently Added should sort by createdAt descending."
+        )
+
+        let mostFavorited = BookshelfQuery.filterAndSort(items: items, filter: .all, searchText: "", sortOrder: .mostFavorited)
+        try check(
+            mostFavorited.map(\.id) == [gamma.id, alpha.id, beta.id, delta.id],
+            "Most Favorited should sort by favoriteCount descending then recent activity."
+        )
+
+        let byTitle = BookshelfQuery.filterAndSort(items: items, filter: .all, searchText: "", sortOrder: .title)
+        try check(
+            byTitle.map(\.id) == [delta.id, alpha.id, beta.id, gamma.id],
+            "Title sort should order case-insensitively with createdAt desc tie-breaker."
+        )
+    }
+
+    private static func bookshelfProgressFormatterFormatsPDFAndTextProgress() throws {
+        let pdfFirstPage = BookshelfProgressFormatter.format(
+            kind: .pdf,
+            pdfPageIndex: 0,
+            pdfPageCount: 320,
+            textScrollFraction: nil
+        )
+        try check(pdfFirstPage.fraction == nil, "PDF page 0 should have nil fraction.")
+        try check(pdfFirstPage.label == "Page 1 / 320", "PDF page 0 label was '\(pdfFirstPage.label)', expected 'Page 1 / 320'.")
+
+        let pdfMidPage = BookshelfProgressFormatter.format(
+            kind: .pdf,
+            pdfPageIndex: 14,
+            pdfPageCount: 320,
+            textScrollFraction: nil
+        )
+        try check(pdfMidPage.fraction == 15.0 / 320.0, "PDF page 14 fraction mismatch.")
+        try check(pdfMidPage.label == "Page 15 / 320", "PDF page 14 label was '\(pdfMidPage.label)', expected 'Page 15 / 320'.")
+
+        let pdfCountOnly = BookshelfProgressFormatter.format(
+            kind: .pdf,
+            pdfPageIndex: nil,
+            pdfPageCount: 12,
+            textScrollFraction: nil
+        )
+        try check(pdfCountOnly.fraction == nil, "PDF with nil pageIndex should have nil fraction.")
+        try check(pdfCountOnly.label == "12 pages", "PDF count-only label was '\(pdfCountOnly.label)', expected '12 pages'.")
+
+        let textMid = BookshelfProgressFormatter.format(
+            kind: .text,
+            pdfPageIndex: nil,
+            pdfPageCount: nil,
+            textScrollFraction: 0.424
+        )
+        try check(textMid.fraction == 0.424, "Text scroll 0.424 fraction mismatch.")
+        try check(textMid.label == "42%", "Text scroll 0.424 label was '\(textMid.label)', expected '42%'.")
+
+        let textZero = BookshelfProgressFormatter.format(
+            kind: .text,
+            pdfPageIndex: nil,
+            pdfPageCount: nil,
+            textScrollFraction: 0.0
+        )
+        try check(textZero.fraction == nil, "Text scroll 0.0 should have nil fraction.")
+        try check(textZero.label == "Not started", "Text scroll 0.0 label was '\(textZero.label)', expected 'Not started'.")
+    }
+
+    private static func readingStateStorePersistsBookshelfMetadataAndPreferences() throws {
+        let defaultsSuiteName = "NativeSpeakerCoreChecks-Bookshelf-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: defaultsSuiteName)!
+        defer {
+            defaults.removePersistentDomain(forName: defaultsSuiteName)
+        }
+
+        let store = ReadingStateStore(defaults: defaults)
+        let docA = UUID()
+        let docB = UUID()
+        let openedDate = Date(timeIntervalSince1970: 1_700_123_456)
+
+        try check(store.loadBookshelfDisplayStyle() == .grid, "Bookshelf display style should default to .grid.")
+        try check(store.loadBookshelfSortOrder() == .recentlyRead, "Bookshelf sort order should default to .recentlyRead.")
+
+        store.saveBookshelfDisplayStyle(.list)
+        store.saveBookshelfSortOrder(.mostFavorited)
+        store.saveLastOpenedDate(openedDate, for: docA)
+        store.savePDFPageCount(240, for: docA)
+        store.savePDFPageCount(0, for: docB)
+        store.savePDFPageIndex(9, for: docA)
+        store.saveTextScrollFraction(0.55, for: docA)
+
+        store.saveLastOpenedDate(openedDate.addingTimeInterval(60), for: docB)
+        store.savePDFPageCount(100, for: docB)
+        store.savePDFPageIndex(2, for: docB)
+        store.saveTextScrollFraction(0.25, for: docB)
+
+        let reloaded = ReadingStateStore(defaults: defaults)
+        try check(reloaded.loadBookshelfDisplayStyle() == .list, "Bookshelf display style .list did not persist.")
+        try check(reloaded.loadBookshelfSortOrder() == .mostFavorited, "Bookshelf sort order .mostFavorited did not persist.")
+        try check(
+            abs((reloaded.loadLastOpenedDate(for: docA)?.timeIntervalSince1970 ?? 0) - openedDate.timeIntervalSince1970) < 0.001,
+            "Last opened date did not persist."
+        )
+        try check(reloaded.loadPDFPageCount(for: docA) == 240, "PDF page count did not persist.")
+        try check(reloaded.loadPDFPageCount(for: docB) == 100, "Zero PDF page count should have been ignored and 100 kept.")
+
+        reloaded.removeDocumentState(for: docA)
+        try check(reloaded.loadLastOpenedDate(for: docA) == nil, "removeDocumentState did not clear lastOpenedDate.")
+        try check(reloaded.loadPDFPageCount(for: docA) == nil, "removeDocumentState did not clear pdfPageCount.")
+        try check(reloaded.loadPDFPageIndex(for: docA) == nil, "removeDocumentState did not clear pdfPageIndex.")
+        try check(reloaded.loadTextScrollFraction(for: docA) == nil, "removeDocumentState did not clear textScrollFraction.")
+
+        try check(reloaded.loadLastOpenedDate(for: docB) != nil, "removeDocumentState touched unrelated document lastOpenedDate.")
+        try check(reloaded.loadPDFPageCount(for: docB) == 100, "removeDocumentState touched unrelated document pdfPageCount.")
+        try check(reloaded.loadPDFPageIndex(for: docB) == 2, "removeDocumentState touched unrelated document pdfPageIndex.")
+        try check(reloaded.loadTextScrollFraction(for: docB) == 0.25, "removeDocumentState touched unrelated document textScrollFraction.")
+    }
+
+    @MainActor
+    private static func repositoryRenamesDocumentAndRejectsEmptyTitle() throws {
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let store = FileStore(rootDirectory: root)
+        let repository = LocalReadingRepository(fileStore: store)
+        let document = try repository.addTextDocument(title: "Initial Title", text: "Hello bookshelf.")
+
+        try repository.renameDocument(document, title: "   Polished Title  \n")
+        try check(repository.documents.first?.title == "Polished Title", "Document title should be trimmed on rename.")
+
+        let reloaded = LocalReadingRepository(fileStore: store)
+        try check(reloaded.documents.first?.title == "Polished Title", "Renamed document title did not persist.")
+
+        var threwEmptyTitle = false
+        do {
+            try reloaded.renameDocument(document, title: "   \n\t ")
+        } catch ReadingRepositoryError.emptyDocumentTitle {
+            threwEmptyTitle = true
+        }
+        try check(threwEmptyTitle, "Whitespace-only title must throw ReadingRepositoryError.emptyDocumentTitle.")
+        try check(reloaded.documents.first?.title == "Polished Title", "Rejected rename must not mutate existing title.")
+    }
+
+    @MainActor
+    private static func deletingDocumentRemovesCachedThumbnail() throws {
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let store = FileStore(rootDirectory: root)
+        let sourceURL = root.appending(path: "Sample.pdf")
+        try "PDF placeholder".write(to: sourceURL, atomically: true, encoding: .utf8)
+
+        let repository = LocalReadingRepository(fileStore: store)
+        let document = try repository.addImportedDocument(
+            title: "Sample",
+            kind: .pdf,
+            text: "Extracted text",
+            originalURL: sourceURL
+        )
+
+        guard let fileName = document.fileName else {
+            throw CheckFailure("Imported document did not keep its stored file name.")
+        }
+        let importedURL = try store.importedFileURL(named: fileName)
+        let thumbnailURL = try store.thumbnailURL(for: document.id)
+        try Data([0x89, 0x50, 0x4E, 0x47]).write(to: thumbnailURL, options: [.atomic])
+
+        try check(FileManager.default.fileExists(atPath: importedURL.path), "Imported file was not copied.")
+        try check(FileManager.default.fileExists(atPath: thumbnailURL.path), "Dummy thumbnail PNG was not written.")
+
+        try repository.deleteDocument(document)
+
+        try check(repository.documents.isEmpty, "Document was not deleted.")
+        try check(!FileManager.default.fileExists(atPath: importedURL.path), "Imported file was not removed on delete.")
+        try check(!FileManager.default.fileExists(atPath: thumbnailURL.path), "Cached thumbnail PNG was not removed on delete.")
     }
 
     private static func check(_ condition: @autoclosure () -> Bool, _ message: String) throws {

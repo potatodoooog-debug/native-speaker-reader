@@ -5,6 +5,11 @@ import UniformTypeIdentifiers
 import AppKit
 #endif
 
+enum AppSurface: Equatable {
+    case bookshelf
+    case reader
+}
+
 @MainActor
 final class ReaderViewModel: ObservableObject {
     @Published var selectedDocument: ReadingDocument? {
@@ -14,11 +19,27 @@ final class ReaderViewModel: ObservableObject {
             }
             clearSelection()
             readingStateStore.saveLastSelectedDocumentID(selectedDocument?.id)
+            if let doc = selectedDocument {
+                readingStateStore.saveLastOpenedDate(Date(), for: doc.id)
+            }
             if shouldRefreshAIStatusForDocumentChanges {
                 refreshAIServiceStatus()
             }
         }
     }
+    @Published var activeSurface: AppSurface
+    @Published var bookshelfDisplayStyle: BookshelfDisplayStyle {
+        didSet {
+            readingStateStore.saveBookshelfDisplayStyle(bookshelfDisplayStyle)
+        }
+    }
+    @Published var bookshelfSortOrder: BookshelfSortOrder {
+        didSet {
+            readingStateStore.saveBookshelfSortOrder(bookshelfSortOrder)
+        }
+    }
+    @Published private(set) var importProgressText: String?
+    @Published private(set) var shouldEnsureSidebarVisibleForReview = false
     @Published var selectedText = ""
     @Published var surroundingContext = ""
     @Published var explanation: ExplanationResult?
@@ -58,6 +79,7 @@ final class ReaderViewModel: ObservableObject {
     }
 
     let repository: LocalReadingRepository
+    let coverThumbnailService: CoverThumbnailService
     private let previewAIClient = PreviewAIClient()
     let keychain: KeychainStore
     private let apiKeyStore: ProviderAPIKeyStore
@@ -112,6 +134,10 @@ final class ReaderViewModel: ObservableObject {
         self.hasSavedAPIKey = false
         self.expandedSidebarDocumentIDs = readingStateStore.loadExpandedSidebarDocumentIDs()
         self.isRemovedSourcesExpanded = readingStateStore.loadRemovedSourcesExpanded()
+        self.coverThumbnailService = CoverThumbnailService(fileStore: fileStore)
+        self.bookshelfDisplayStyle = readingStateStore.loadBookshelfDisplayStyle()
+        self.bookshelfSortOrder = readingStateStore.loadBookshelfSortOrder()
+        self.activeSurface = initialDocument == nil ? .bookshelf : .reader
         self.aiServiceStatus = AIServiceStatus.make(
             isDemoMode: isDemoMode,
             isPreviewDocument: DemoHarness.isDemoDocument(initialDocument),
@@ -119,6 +145,9 @@ final class ReaderViewModel: ObservableObject {
         )
         self.selectedDocument = initialDocument
         readingStateStore.saveLastSelectedDocumentID(initialDocument?.id)
+        if let initialDocument {
+            readingStateStore.saveLastOpenedDate(Date(), for: initialDocument.id)
+        }
         self.shouldRefreshAIStatusForDocumentChanges = true
 
         Task {
@@ -234,6 +263,7 @@ final class ReaderViewModel: ObservableObject {
             selectedDocument = document
             clearSelection()
             refreshAIServiceStatus()
+            activeSurface = .reader
             importFeedback = .imported(document: document)
         } catch {
             errorMessage = error.localizedDescription
@@ -249,12 +279,120 @@ final class ReaderViewModel: ObservableObject {
         clearSelection()
         refreshAIServiceStatus()
         aiConnectionCheckStatus = .idle
+        activeSurface = .reader
         showStatus("Loaded \(document.title).", systemImage: "play.circle")
     }
 
     func importFile(_ url: URL) {
+        importFiles([url], openInReaderWhenFinished: true)
+    }
+
+    func importFiles(_ urls: [URL], openInReaderWhenFinished: Bool) {
+        guard !urls.isEmpty else {
+            return
+        }
         Task {
-            await importFileAsync(url)
+            await importFilesAsync(urls, openInReaderWhenFinished: openInReaderWhenFinished)
+        }
+    }
+
+    func openBookshelf() {
+        activeSurface = .bookshelf
+    }
+
+    func openReader() {
+        guard selectedDocument != nil else {
+            return
+        }
+        activeSurface = .reader
+    }
+
+    func toggleBookshelf() {
+        if activeSurface == .bookshelf {
+            openReader()
+        } else {
+            openBookshelf()
+        }
+    }
+
+    func openDocumentFromBookshelf(_ document: ReadingDocument) {
+        selectedDocument = document
+        readingStateStore.saveLastOpenedDate(Date(), for: document.id)
+        activeSurface = .reader
+    }
+
+    func openDocumentForFavoritesReview(_ document: ReadingDocument) {
+        selectedDocument = document
+        readingStateStore.saveLastOpenedDate(Date(), for: document.id)
+        if expandedSidebarDocumentIDs.insert(document.id).inserted {
+            readingStateStore.saveExpandedSidebarDocumentIDs(expandedSidebarDocumentIDs)
+        }
+        activeSurface = .reader
+        shouldEnsureSidebarVisibleForReview = true
+    }
+
+    func consumeEnsureSidebarVisibleForReview() {
+        shouldEnsureSidebarVisibleForReview = false
+    }
+
+    func renameDocument(_ document: ReadingDocument, title: String) -> String? {
+        do {
+            try repository.renameDocument(document, title: title)
+            objectWillChange.send()
+            let updatedTitle = repository.documents.first(where: { $0.id == document.id })?.title
+                ?? title.trimmingCharacters(in: .whitespacesAndNewlines)
+            showStatus("Renamed to \"\(updatedTitle)\".", systemImage: "pencil")
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
+    func updatePDFPageCount(_ pageCount: Int, for documentID: UUID) {
+        guard pageCount > 0 else {
+            return
+        }
+        if readingStateStore.loadPDFPageCount(for: documentID) == pageCount {
+            return
+        }
+        readingStateStore.savePDFPageCount(pageCount, for: documentID)
+        objectWillChange.send()
+    }
+
+    func pdfPageCount(for documentID: UUID) -> Int? {
+        readingStateStore.loadPDFPageCount(for: documentID)
+    }
+
+    func document(withID id: UUID) -> ReadingDocument? {
+        repository.documents.first(where: { $0.id == id })
+    }
+
+    func bookshelfSummaries() -> [BookshelfDocumentSummary] {
+        var favoriteCountsByDocumentID: [UUID: Int] = [:]
+        for item in repository.history where item.isFavorite {
+            if let docID = item.documentID {
+                favoriteCountsByDocumentID[docID, default: 0] += 1
+            }
+        }
+
+        return repository.documents.map { document in
+            let progress = BookshelfProgressFormatter.format(
+                kind: document.kind,
+                pdfPageIndex: readingStateStore.loadPDFPageIndex(for: document.id),
+                pdfPageCount: readingStateStore.loadPDFPageCount(for: document.id),
+                textScrollFraction: readingStateStore.loadTextScrollFraction(for: document.id)
+            )
+            return BookshelfDocumentSummary(
+                id: document.id,
+                title: document.title,
+                kind: document.kind,
+                wordCount: document.textMetrics.wordCount,
+                createdAt: document.createdAt,
+                lastOpenedAt: readingStateStore.loadLastOpenedDate(for: document.id),
+                favoriteCount: favoriteCountsByDocumentID[document.id] ?? 0,
+                progress: progress,
+                excerpt: BookshelfExcerpt.make(from: document.textContent)
+            )
         }
     }
 
@@ -324,11 +462,11 @@ final class ReaderViewModel: ObservableObject {
     }
 
     var currentAppVersion: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.41.0"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.42.0"
     }
 
     var currentAppBuildNumber: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "41"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "42"
     }
 
     var currentAppVersionDisplay: String {
@@ -597,6 +735,8 @@ final class ReaderViewModel: ObservableObject {
         do {
             let deletedWasSelected = selectedDocument?.id == document.id
             try repository.deleteDocument(document)
+            readingStateStore.removeDocumentState(for: document.id)
+            coverThumbnailService.invalidate(documentID: document.id)
             if expandedSidebarDocumentIDs.remove(document.id) != nil {
                 readingStateStore.saveExpandedSidebarDocumentIDs(expandedSidebarDocumentIDs)
             }
@@ -604,6 +744,9 @@ final class ReaderViewModel: ObservableObject {
                 selectedDocument = repository.documents.first
                 readingStateStore.saveLastSelectedDocumentID(selectedDocument?.id)
                 clearSelection()
+            }
+            if repository.documents.isEmpty {
+                activeSurface = .bookshelf
             }
             showStatus("Removed \"\(document.title)\" from Library.", systemImage: "trash")
         } catch {
@@ -618,10 +761,99 @@ final class ReaderViewModel: ObservableObject {
         deleteDocument(selectedDocument)
     }
 
-    private func importFileAsync(_ url: URL) async {
-        isImporting = true
-        defer { isImporting = false }
+    private func importFilesAsync(_ urls: [URL], openInReaderWhenFinished: Bool) async {
+        guard !urls.isEmpty, !isImporting else {
+            return
+        }
 
+        isImporting = true
+        defer {
+            isImporting = false
+            importProgressText = nil
+        }
+
+        var importedDocuments: [ReadingDocument] = []
+        var duplicateDocuments: [ReadingDocument] = []
+        var lastCleaningResult: ScreenshotTextCleaningResult?
+        var lastPDFExtractionResult: PDFTextExtractionResult?
+        var failedMessages: [String] = []
+
+        for (index, url) in urls.enumerated() {
+            importProgressText = urls.count > 1
+                ? "Importing \(index + 1) of \(urls.count)..."
+                : "Importing \(url.lastPathComponent)..."
+
+            do {
+                switch try await importSingleFile(url) {
+                case .duplicate(let existing):
+                    duplicateDocuments.append(existing)
+                case .imported(let document, let cleaningResult, let pdfExtractionResult):
+                    importedDocuments.append(document)
+                    lastCleaningResult = cleaningResult
+                    lastPDFExtractionResult = pdfExtractionResult
+                }
+            } catch {
+                failedMessages.append(error.localizedDescription)
+            }
+        }
+
+        let targetDocument = importedDocuments.last ?? duplicateDocuments.last
+        if openInReaderWhenFinished, let targetDocument {
+            selectedDocument = targetDocument
+            clearSelection()
+            refreshAIServiceStatus()
+            activeSurface = .reader
+        } else if !openInReaderWhenFinished, selectedDocument == nil, let targetDocument {
+            selectedDocument = targetDocument
+            clearSelection()
+            refreshAIServiceStatus()
+        }
+
+        if urls.count == 1 {
+            if let document = importedDocuments.first {
+                importFeedback = .imported(
+                    document: document,
+                    cleaningResult: lastCleaningResult,
+                    pdfExtractionResult: lastPDFExtractionResult
+                )
+            } else if let existing = duplicateDocuments.first {
+                if openInReaderWhenFinished {
+                    showStatus("Already imported — switched to existing document.", systemImage: "doc.badge.ellipsis")
+                } else {
+                    showStatus("Already in Library: \"\(existing.title)\".", systemImage: "doc.badge.ellipsis")
+                }
+            } else if let errorText = failedMessages.first {
+                errorMessage = errorText
+            }
+        } else {
+            var parts: [String] = []
+            if !importedDocuments.isEmpty {
+                parts.append("Imported \(importedDocuments.count) \(importedDocuments.count == 1 ? "document" : "documents")")
+            }
+            if !duplicateDocuments.isEmpty {
+                parts.append("\(duplicateDocuments.count) already in Library")
+            }
+            if !failedMessages.isEmpty {
+                parts.append("\(failedMessages.count) failed")
+            }
+            if !parts.isEmpty {
+                showStatus(
+                    parts.joined(separator: " · ") + ".",
+                    systemImage: importedDocuments.isEmpty ? "doc.badge.ellipsis" : "checkmark.circle"
+                )
+            }
+            if !failedMessages.isEmpty {
+                errorMessage = failedMessages.joined(separator: "\n")
+            }
+        }
+    }
+
+    private enum SingleImportOutcome {
+        case duplicate(ReadingDocument)
+        case imported(ReadingDocument, ScreenshotTextCleaningResult?, PDFTextExtractionResult?)
+    }
+
+    private func importSingleFile(_ url: URL) async throws -> SingleImportOutcome {
         let didAccess = url.startAccessingSecurityScopedResource()
         defer {
             if didAccess {
@@ -629,64 +861,49 @@ final class ReaderViewModel: ObservableObject {
             }
         }
 
-        do {
-            let kind = kind(for: url)
-
-            if let fileSize = try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int,
-               let existing = repository.findExistingImport(
-                   originalFileName: url.lastPathComponent,
-                   fileSize: fileSize,
-                   kind: kind
-               ) {
-                selectedDocument = existing
-                clearSelection()
-                showStatus("Already imported — switched to existing document.", systemImage: "doc.badge.ellipsis")
-                return
-            }
-
-            let text: String
-            let textCleaningResult: ScreenshotTextCleaningResult?
-            let pdfExtractionResult: PDFTextExtractionResult?
-            switch kind {
-            case .text:
-                text = try String(contentsOf: url, encoding: .utf8)
-                textCleaningResult = nil
-                pdfExtractionResult = nil
-            case .image:
-                let recognizedText = try await ocrService.recognizeText(from: url)
-                let cleaningResult = ScreenshotTextCleaner().clean(recognizedText)
-                text = cleaningResult.text
-                textCleaningResult = cleaningResult
-                pdfExtractionResult = nil
-            case .pdf:
-                let extractionResult = try await pdfExtractor.extract(from: url)
-                text = extractionResult.text
-                textCleaningResult = nil
-                pdfExtractionResult = extractionResult
-            }
-
-            let readableText = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !readableText.isEmpty else {
-                throw ImportFlowError.noReadableText(kind: kind, fileName: url.lastPathComponent)
-            }
-
-            let document = try repository.addImportedDocument(
-                title: url.deletingPathExtension().lastPathComponent,
-                kind: kind,
-                text: readableText,
-                originalURL: url
-            )
-            selectedDocument = document
-            clearSelection()
-            refreshAIServiceStatus()
-            importFeedback = .imported(
-                document: document,
-                cleaningResult: textCleaningResult,
-                pdfExtractionResult: pdfExtractionResult
-            )
-        } catch {
-            errorMessage = error.localizedDescription
+        let kind = kind(for: url)
+        if let fileSize = try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int,
+           let existing = repository.findExistingImport(
+               originalFileName: url.lastPathComponent,
+               fileSize: fileSize,
+               kind: kind
+           ) {
+            return .duplicate(existing)
         }
+
+        let text: String
+        let textCleaningResult: ScreenshotTextCleaningResult?
+        let pdfExtractionResult: PDFTextExtractionResult?
+        switch kind {
+        case .text:
+            text = try String(contentsOf: url, encoding: .utf8)
+            textCleaningResult = nil
+            pdfExtractionResult = nil
+        case .image:
+            let recognizedText = try await ocrService.recognizeText(from: url)
+            let cleaningResult = ScreenshotTextCleaner().clean(recognizedText)
+            text = cleaningResult.text
+            textCleaningResult = cleaningResult
+            pdfExtractionResult = nil
+        case .pdf:
+            let extractionResult = try await pdfExtractor.extract(from: url)
+            text = extractionResult.text
+            textCleaningResult = nil
+            pdfExtractionResult = extractionResult
+        }
+
+        let readableText = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !readableText.isEmpty else {
+            throw ImportFlowError.noReadableText(kind: kind, fileName: url.lastPathComponent)
+        }
+
+        let document = try repository.addImportedDocument(
+            title: url.deletingPathExtension().lastPathComponent,
+            kind: kind,
+            text: readableText,
+            originalURL: url
+        )
+        return .imported(document, textCleaningResult, pdfExtractionResult)
     }
 
     private func explainSelectionAsync() async {

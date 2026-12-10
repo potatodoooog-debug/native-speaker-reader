@@ -20,6 +20,7 @@ struct PDFKitReadingView: NSViewRepresentable {
     let onPageChange: (Int) -> Void
     let onSelectionChange: (PDFSelectionSnapshot) -> Void
     let onOversizedSelection: (SelectionSizeGuardResult) -> Void
+    var onPageCountResolved: (Int) -> Void = { _ in }
 
     func makeCoordinator() -> Coordinator {
         Coordinator(
@@ -35,7 +36,14 @@ struct PDFKitReadingView: NSViewRepresentable {
         pdfView.autoScales = true
         pdfView.displayMode = .singlePageContinuous
         pdfView.displaysPageBreaks = true
-        pdfView.document = PDFDocument(url: url)
+        let document = PDFDocument(url: url)
+        pdfView.document = document
+        if let pageCount = document?.pageCount, pageCount > 0 {
+            let callback = onPageCountResolved
+            Task { @MainActor in
+                callback(pageCount)
+            }
+        }
         context.coordinator.observe(pdfView)
         context.coordinator.goToInitialPage(in: pdfView)
         return pdfView
@@ -46,7 +54,14 @@ struct PDFKitReadingView: NSViewRepresentable {
         context.coordinator.onSelectionChange = onSelectionChange
         context.coordinator.onOversizedSelection = onOversizedSelection
         if pdfView.document?.documentURL != url {
-            pdfView.document = PDFDocument(url: url)
+            let document = PDFDocument(url: url)
+            pdfView.document = document
+            if let pageCount = document?.pageCount, pageCount > 0 {
+                let callback = onPageCountResolved
+                Task { @MainActor in
+                    callback(pageCount)
+                }
+            }
             context.coordinator.observe(pdfView)
             context.coordinator.goToPage(initialPageIndex, in: pdfView)
         }
@@ -63,6 +78,7 @@ struct PDFKitReadingView: UIViewRepresentable {
     let onPageChange: (Int) -> Void
     let onSelectionChange: (PDFSelectionSnapshot) -> Void
     let onOversizedSelection: (SelectionSizeGuardResult) -> Void
+    var onPageCountResolved: (Int) -> Void = { _ in }
 
     func makeCoordinator() -> Coordinator {
         Coordinator(
@@ -78,7 +94,14 @@ struct PDFKitReadingView: UIViewRepresentable {
         pdfView.autoScales = true
         pdfView.displayMode = .singlePageContinuous
         pdfView.displaysPageBreaks = true
-        pdfView.document = PDFDocument(url: url)
+        let document = PDFDocument(url: url)
+        pdfView.document = document
+        if let pageCount = document?.pageCount, pageCount > 0 {
+            let callback = onPageCountResolved
+            Task { @MainActor in
+                callback(pageCount)
+            }
+        }
         context.coordinator.observe(pdfView)
         context.coordinator.goToInitialPage(in: pdfView)
         return pdfView
@@ -89,7 +112,14 @@ struct PDFKitReadingView: UIViewRepresentable {
         context.coordinator.onSelectionChange = onSelectionChange
         context.coordinator.onOversizedSelection = onOversizedSelection
         if pdfView.document?.documentURL != url {
-            pdfView.document = PDFDocument(url: url)
+            let document = PDFDocument(url: url)
+            pdfView.document = document
+            if let pageCount = document?.pageCount, pageCount > 0 {
+                let callback = onPageCountResolved
+                Task { @MainActor in
+                    callback(pageCount)
+                }
+            }
             context.coordinator.observe(pdfView)
             context.coordinator.goToPage(initialPageIndex, in: pdfView)
         }

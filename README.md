@@ -9,7 +9,7 @@ Display name: `MurMur Reader`. Internal package, storage, and Keychain identifie
 MurMur Reader is currently a macOS-first private beta.
 
 - Current verified product target: macOS 14+ on Apple Silicon.
-- Current local app version: `0.41.0` build `41`.
+- Current local app version: `0.42.0` build `42`.
 - Current distribution state: local ad-hoc signed `.app` for owner/developer testing.
 - Friend beta scope: one trusted macOS tester first, using the guide in `Docs/friend-beta-test-guide.md`.
 - Technical tester path: GitHub clone + CLI/agent quickstart in `Docs/technical-tester-quickstart.md`.
@@ -20,7 +20,8 @@ MurMur Reader is currently a macOS-first private beta.
 
 ## MVP
 
-- Import pasted text, screenshots/images, and PDFs.
+- Import pasted text, screenshots/images, and PDFs (including multi-file `Import` and drag-and-drop on Bookshelf).
+- Browse your entire library in the Dedicated Bookshelf (`Command + 0` or toolbar `Bookshelf` / `Reader`), featuring async PDF page-1 and top-aligned screenshot covers, reading progress, format filters, live search, 4 sort modes, Grid/List toggle, inline-validated Rename, and direct `★ N` favorites review jumps.
 - Extract text locally with PDFKit and Vision OCR.
 - Select words, sentences, or paragraphs in the reader.
 - Send only the selection plus nearby context to OpenAI for Chinese explanations.

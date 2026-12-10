@@ -1,6 +1,17 @@
 import Foundation
 import Combine
 
+public enum ReadingRepositoryError: Error, LocalizedError, Equatable, Sendable {
+    case emptyDocumentTitle
+
+    public var errorDescription: String? {
+        switch self {
+        case .emptyDocumentTitle:
+            "Please enter a non-empty document title."
+        }
+    }
+}
+
 @MainActor
 public protocol ReadingRepository: AnyObject {
     var documents: [ReadingDocument] { get }
@@ -13,6 +24,7 @@ public protocol ReadingRepository: AnyObject {
     func recordLookup(document: ReadingDocument?, request: LookupRequest, result: ExplanationResult) throws -> LookupHistoryItem
     func toggleFavorite(_ item: LookupHistoryItem) throws
     func deleteHistoryItem(_ item: LookupHistoryItem) throws
+    func renameDocument(_ document: ReadingDocument, title: String) throws
     func deleteDocument(_ document: ReadingDocument) throws
 }
 
@@ -100,6 +112,20 @@ public final class LocalReadingRepository: ObservableObject, ReadingRepository {
         }
     }
 
+    public func renameDocument(_ document: ReadingDocument, title: String) throws {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            throw ReadingRepositoryError.emptyDocumentTitle
+        }
+        guard let index = documents.firstIndex(where: { $0.id == document.id }) else {
+            return
+        }
+        objectWillChange.send()
+        documents[index].title = trimmed
+        documents[index].updatedAt = Date()
+        try saveToDisk()
+    }
+
     public func deleteDocument(_ document: ReadingDocument) throws {
         guard documents.contains(where: { $0.id == document.id }) else {
             return
@@ -111,6 +137,7 @@ public final class LocalReadingRepository: ObservableObject, ReadingRepository {
         if let fileName = document.fileName {
             try fileStore.removeImportedFile(named: fileName)
         }
+        fileStore.removeThumbnail(for: document.id)
     }
 
     private func loadFromDisk() {

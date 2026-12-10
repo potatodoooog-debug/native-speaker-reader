@@ -101,9 +101,117 @@ public struct ReadingStateStore {
         defaults.set(isExpanded, forKey: Self.removedSourcesExpandedKey)
     }
 
+    public func loadLastOpenedDate(for documentID: UUID) -> Date? {
+        guard let timestamp = lastOpenedTimestamps()[documentID.uuidString] else {
+            return nil
+        }
+        return Date(timeIntervalSince1970: timestamp)
+    }
+
+    public func saveLastOpenedDate(_ date: Date, for documentID: UUID) {
+        var timestamps = lastOpenedTimestamps()
+        timestamps[documentID.uuidString] = date.timeIntervalSince1970
+        saveLastOpenedTimestamps(timestamps)
+    }
+
+    private func lastOpenedTimestamps() -> [String: Double] {
+        guard let data = defaults.data(forKey: Self.lastOpenedTimestampsKey),
+              let timestamps = try? JSONDecoder().decode([String: Double].self, from: data) else {
+            return [:]
+        }
+        return timestamps
+    }
+
+    private func saveLastOpenedTimestamps(_ timestamps: [String: Double]) {
+        guard let data = try? JSONEncoder().encode(timestamps) else {
+            return
+        }
+        defaults.set(data, forKey: Self.lastOpenedTimestampsKey)
+    }
+
+    public func loadPDFPageCount(for documentID: UUID) -> Int? {
+        pdfPageCounts()[documentID.uuidString]
+    }
+
+    public func savePDFPageCount(_ pageCount: Int, for documentID: UUID) {
+        guard pageCount > 0 else {
+            return
+        }
+        var pageCounts = pdfPageCounts()
+        pageCounts[documentID.uuidString] = pageCount
+        savePDFPageCounts(pageCounts)
+    }
+
+    private func pdfPageCounts() -> [String: Int] {
+        guard let data = defaults.data(forKey: Self.pdfPageCountsKey),
+              let pageCounts = try? JSONDecoder().decode([String: Int].self, from: data) else {
+            return [:]
+        }
+        return pageCounts
+    }
+
+    private func savePDFPageCounts(_ pageCounts: [String: Int]) {
+        guard let data = try? JSONEncoder().encode(pageCounts) else {
+            return
+        }
+        defaults.set(data, forKey: Self.pdfPageCountsKey)
+    }
+
+    public func removeDocumentState(for documentID: UUID) {
+        let key = documentID.uuidString
+
+        var pageIndexes = pdfPageIndexes()
+        if pageIndexes.removeValue(forKey: key) != nil {
+            savePDFPageIndexes(pageIndexes)
+        }
+
+        var pageCounts = pdfPageCounts()
+        if pageCounts.removeValue(forKey: key) != nil {
+            savePDFPageCounts(pageCounts)
+        }
+
+        var fractions = textScrollFractions()
+        if fractions.removeValue(forKey: key) != nil {
+            saveTextScrollFractions(fractions)
+        }
+
+        var timestamps = lastOpenedTimestamps()
+        if timestamps.removeValue(forKey: key) != nil {
+            saveLastOpenedTimestamps(timestamps)
+        }
+    }
+
+    public func loadBookshelfDisplayStyle() -> BookshelfDisplayStyle {
+        guard let rawValue = defaults.string(forKey: Self.bookshelfDisplayStyleKey),
+              let style = BookshelfDisplayStyle(rawValue: rawValue) else {
+            return .grid
+        }
+        return style
+    }
+
+    public func saveBookshelfDisplayStyle(_ style: BookshelfDisplayStyle) {
+        defaults.set(style.rawValue, forKey: Self.bookshelfDisplayStyleKey)
+    }
+
+    public func loadBookshelfSortOrder() -> BookshelfSortOrder {
+        guard let rawValue = defaults.string(forKey: Self.bookshelfSortOrderKey),
+              let order = BookshelfSortOrder(rawValue: rawValue) else {
+            return .recentlyRead
+        }
+        return order
+    }
+
+    public func saveBookshelfSortOrder(_ order: BookshelfSortOrder) {
+        defaults.set(order.rawValue, forKey: Self.bookshelfSortOrderKey)
+    }
+
     private static let lastSelectedDocumentIDKey = "NativeSpeakerReader.lastSelectedDocumentID"
     private static let pdfPageIndexesKey = "NativeSpeakerReader.pdfPageIndexesByDocumentID"
     private static let textScrollFractionsKey = "NativeSpeakerReader.textScrollFractionsByDocumentID"
     private static let expandedSidebarDocumentIDsKey = "NativeSpeakerReader.expandedSidebarDocumentIDs"
     private static let removedSourcesExpandedKey = "NativeSpeakerReader.removedSourcesExpanded"
+    private static let lastOpenedTimestampsKey = "NativeSpeakerReader.lastOpenedTimestampsByDocumentID"
+    private static let pdfPageCountsKey = "NativeSpeakerReader.pdfPageCountsByDocumentID"
+    private static let bookshelfDisplayStyleKey = "NativeSpeakerReader.bookshelfDisplayStyle"
+    private static let bookshelfSortOrderKey = "NativeSpeakerReader.bookshelfSortOrder"
 }
