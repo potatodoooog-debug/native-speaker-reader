@@ -187,10 +187,15 @@ if [[ "${NSR_INSTALL_TO_APPLICATIONS:-0}" == "1" ]]; then
 fi
 
 if [[ "${NSR_CREATE_DESKTOP_ALIAS:-0}" == "1" ]]; then
-  rm -f "$HOME/Desktop/$APP_NAME"
+  DESKTOP_LAUNCHER="$HOME/Desktop/$APP_NAME"
   remove_legacy_desktop_launcher
-  ln -s "$APP_DIR" "$HOME/Desktop/$APP_NAME"
-  echo "Desktop launcher created: $HOME/Desktop/$APP_NAME"
+  if [[ -L "$DESKTOP_LAUNCHER" && "$(readlink "$DESKTOP_LAUNCHER")" == "$APP_DIR" ]]; then
+    echo "Desktop launcher already up to date: $DESKTOP_LAUNCHER"
+  else
+    rm -f "$DESKTOP_LAUNCHER"
+    ln -s "$APP_DIR" "$DESKTOP_LAUNCHER"
+    echo "Desktop launcher created: $DESKTOP_LAUNCHER"
+  fi
 fi
 
 echo "Created: $APP_DIR"
