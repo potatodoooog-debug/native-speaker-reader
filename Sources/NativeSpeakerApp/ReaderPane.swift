@@ -250,6 +250,10 @@ private struct FloatingSelectionPill: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorScheme) private var colorScheme
 
+    private var isLoadingSelection: Bool {
+        speechService.loadingSpeechID == "selection"
+    }
+
     private var isSpeakingSelection: Bool {
         speechService.isSpeaking && speechService.activeSpeechID == "selection"
     }
@@ -285,18 +289,27 @@ private struct FloatingSelectionPill: View {
                 .padding(.horizontal, 2)
 
             Button(action: onListen) {
-                Image(systemName: isSpeakingSelection ? "stop.fill" : "speaker.wave.2")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(isSpeakingSelection ? Color.white : Color.primary)
-                    .frame(width: 28, height: 28)
-                    .background(
-                        isSpeakingSelection ? Color.teal : Color.primary.opacity(0.06),
-                        in: Circle()
-                    )
+                Group {
+                    if isLoadingSelection {
+                        ProgressView()
+                            .controlSize(.mini)
+                    } else {
+                        Image(systemName: isSpeakingSelection ? "stop.fill" : "speaker.wave.2")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(isSpeakingSelection ? Color.white : Color.primary)
+                    }
+                }
+                .frame(width: 28, height: 28)
+                .background(
+                    isSpeakingSelection
+                        ? AnyShapeStyle(Color.teal)
+                        : AnyShapeStyle(isLoadingSelection ? Color.teal.opacity(0.14) : Color.primary.opacity(0.06)),
+                    in: Circle()
+                )
             }
             .buttonStyle(TactileCapsuleButtonStyle())
-            .help(isSpeakingSelection ? "Stop speaking" : "Listen to selection")
-            .accessibilityLabel(isSpeakingSelection ? "Stop speaking" : "Listen")
+            .help(isLoadingSelection ? "Generating speech… (click to cancel)" : (isSpeakingSelection ? "Stop speaking" : "Listen to selection"))
+            .accessibilityLabel(isLoadingSelection ? "Generating speech" : (isSpeakingSelection ? "Stop speaking" : "Listen"))
 
             Button(action: onCopy) {
                 Image(systemName: copied ? "checkmark" : "doc.on.doc")

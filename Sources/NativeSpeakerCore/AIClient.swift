@@ -147,6 +147,7 @@ public struct AIProviderConfiguration: Codable, Equatable, Sendable {
 
 public protocol AIClient: Sendable {
     func explain(_ request: LookupRequest, apiKey: String) async throws -> ExplanationResult
+    func askFollowUp(_ request: FollowUpRequest, apiKey: String) async throws -> String
 }
 
 public struct OpenAIResponsesClient: AIClient {
@@ -236,6 +237,55 @@ public struct OpenAIResponsesClient: AIClient {
         }
     }
 
+    public func askFollowUp(_ request: FollowUpRequest, apiKey: String) async throws -> String {
+        let question = request.question.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !question.isEmpty else {
+            throw AIClientError.emptySelection
+        }
+        guard !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw AIClientError.missingAPIKey
+        }
+
+        let configuration = configuration.normalized
+        let endpointURL = try endpointOverride ?? configuration.endpointURL()
+        var urlRequest = URLRequest(url: endpointURL)
+        urlRequest.httpMethod = "POST"
+        urlRequest.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        let prompt = ExplanationPromptTemplate.makeFollowUpPrompt(for: request)
+        switch configuration.endpointKind {
+        case .responses:
+            urlRequest.httpBody = try JSONEncoder().encode(OpenAIResponsesRequest(
+                model: configuration.model,
+                input: prompt
+            ))
+        case .chatCompletions:
+            urlRequest.httpBody = try JSONEncoder().encode(OpenAIChatCompletionsRequest(
+                model: configuration.model,
+                messages: [
+                    OpenAIChatMessage(role: "user", content: prompt)
+                ]
+            ))
+        }
+
+        let (data, response) = try await session.data(for: urlRequest)
+        guard let httpResponse = response as? HTTPURLResponse else {
+            throw AIClientError.invalidResponse
+        }
+
+        guard (200..<300).contains(httpResponse.statusCode) else {
+            let message = Self.safeErrorMessage(from: data)
+            throw AIClientError.requestFailed(httpResponse.statusCode, message)
+        }
+
+        switch configuration.endpointKind {
+        case .responses:
+            return try ExplanationResultParser.parsePlainTextFromResponsesData(data)
+        case .chatCompletions:
+            return try parseChatCompletionsPlainText(data)
+        }
+    }
+
     private static func safeErrorMessage(from data: Data) -> String {
         let fallback = String(data: data, encoding: .utf8) ?? "No response body"
         let message: String
@@ -266,12 +316,17 @@ public struct OpenAIResponsesClient: AIClient {
     }
 
     private func parseChatCompletionsData(_ data: Data) throws -> ExplanationResult {
+        let content = try parseChatCompletionsPlainText(data)
+        return try ExplanationResultParser.parseGeneratedText(content)
+    }
+
+    private func parseChatCompletionsPlainText(_ data: Data) throws -> String {
         let response = try JSONDecoder().decode(OpenAIChatCompletionsResponse.self, from: data)
         guard let content = response.choices.first?.message.content?.trimmingCharacters(in: .whitespacesAndNewlines),
               !content.isEmpty else {
             throw AIClientError.invalidResponse
         }
-        return try ExplanationResultParser.parseGeneratedText(content)
+        return content
     }
 
 }
@@ -297,6 +352,16 @@ public struct PreviewAIClient: AIClient {
             keyPhrases: reviewChunks.isEmpty ? [selectedText] : reviewChunks,
             naturalExpressionNotes: "自然表达的关键是判断它在当前场景里是否正式、委婉、口语或带强调。学习时不要只背中文释义，还要记住它适合回应什么情境。常见误区是把每个词都翻出来，却忽略整句话的功能。"
         )
+    }
+
+    public func askFollowUp(_ request: FollowUpRequest, apiKey: String) async throws -> String {
+        let selectedText = request.selectedText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let question = request.question.trimmingCharacters(in: .whitespacesAndNewlines)
+        return """
+        针对“\(selectedText)”和你的追问“\(question)”：在真实交流里，这句话的核心是把态度自然地传给对方，不必按字面硬译。
+        • 例句 1：That sounds like a lot to take in on your first day.（听起来你第一天需要消化的信息量真不小。）
+        • 例句 2：Give me a minute—I’m still processing all of this.（给我一分钟，我还在消化这些内容。）
+        """
     }
 }
 

@@ -93,4 +93,10 @@ public enum NativeSpeakerKeychainAccount {
         let resolvedID = AIProviderPreset.preset(id: trimmed)?.id ?? AIProviderPreset.custom.id
         return "api-key.\(resolvedID)"
     }
+
+    public static func speechAPIKeyAccount(forEngineID engineID: String) -> String {
+        let trimmed = engineID.trimmingCharacters(in: .whitespacesAndNewlines)
+        let resolvedID = SpeechEngineKind(rawValue: trimmed)?.rawValue ?? SpeechEngineKind.custom.rawValue
+        return "speech-api-key.\(resolvedID)"
+    }
 }

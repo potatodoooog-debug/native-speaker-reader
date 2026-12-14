@@ -18,6 +18,7 @@ struct ExplanationPanel: View {
     @ObservedObject var viewModel: ReaderViewModel
     var onOpenSettings: () -> Void = {}
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var activeTab: ExplanationPanelTab = .explain
     @State private var historyFilter: HistoryFilterScope = .all
     @State private var showCurrentDocumentOnly = false
@@ -142,94 +143,156 @@ struct ExplanationPanel: View {
     // MARK: - Explain Tab
 
     private var explainTabContent: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                if viewModel.aiServiceStatus.mode == .missingKey, !isViewingHistoryDetail {
-                    liveRequirementBanner
-                } else if viewModel.aiServiceStatus.usesPreviewExplanations,
-                          !isViewingHistoryDetail,
-                          viewModel.explanation == nil,
-                          !viewModel.isExplaining {
-                    previewModeNotice
-                }
+        ScrollViewReader { scrollProxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    if viewModel.aiServiceStatus.mode == .missingKey, !isViewingHistoryDetail {
+                        liveRequirementBanner
+                    } else if viewModel.aiServiceStatus.usesPreviewExplanations,
+                              !isViewingHistoryDetail,
+                              viewModel.explanation == nil,
+                              !viewModel.isExplaining {
+                        previewModeNotice
+                    }
 
-                if let failure = viewModel.explanationFailure, !isViewingHistoryDetail {
-                    inlineFailureBanner(failure)
-                }
+                    if let failure = viewModel.explanationFailure, !isViewingHistoryDetail {
+                        inlineFailureBanner(failure)
+                    }
 
-                if viewModel.isExplaining {
-                    explainingSkeletonState
-                } else if let historyItem = selectedHistoryItem {
-                    ExplanationNoteView(
-                        selectedText: historyItem.selectedText,
-                        chineseExplanation: historyItem.explanationSummary,
-                        grammarAnalysis: historyItem.grammarNotes,
-                        usageScenarioLines: splitLines(historyItem.usageScenarios),
-                        keyPhraseLines: splitLines(historyItem.keyPhrases),
-                        naturalExpressionNotes: historyItem.naturalExpressionNotes,
-                        noteSpeechID: "note-\(historyItem.id.uuidString)",
-                        historyItem: historyItem,
-                        historySourceSummary: viewModel.sourceSummary(for: historyItem),
-                        isSourceMissing: historyItem.documentID != nil && viewModel.sourceDocument(for: historyItem) == nil,
-                        isViewingHistoryDetail: true,
-                        speechService: viewModel.speechService,
-                        onBackToCurrent: {
-                            viewModel.showCurrentExplanation()
-                        },
-                        onToggleFavorite: {
-                            viewModel.toggleFavorite(historyItem)
-                        },
-                        onSpeak: { text, id in
-                            viewModel.toggleSpeak(text: text, id: id)
-                        },
-                        onCopyNote: {
-                            AppClipboard.copy(HistoryClipboardFormatter.format(item: historyItem))
-                        },
-                        onCopyPhrase: { phrase in
-                            AppClipboard.copy(phrase)
-                        }
-                    )
-                } else if let result = viewModel.explanation {
-                    let liveSavedItem = liveLatestSavedLookup
-                    ExplanationNoteView(
-                        selectedText: viewModel.selectedText,
-                        chineseExplanation: result.chineseExplanation,
-                        grammarAnalysis: result.grammarAnalysis,
-                        usageScenarioLines: cleanedLines(result.usageScenarios),
-                        keyPhraseLines: cleanedLines(result.keyPhrases),
-                        naturalExpressionNotes: result.naturalExpressionNotes,
-                        noteSpeechID: "note-\(liveSavedItem?.id.uuidString ?? "current")",
-                        historyItem: liveSavedItem,
-                        historySourceSummary: nil,
-                        isSourceMissing: false,
-                        isViewingHistoryDetail: false,
-                        speechService: viewModel.speechService,
-                        onBackToCurrent: nil,
-                        onToggleFavorite: liveSavedItem.map { item in
-                            { viewModel.toggleFavorite(item) }
-                        },
-                        onSpeak: { text, id in
-                            viewModel.toggleSpeak(text: text, id: id)
-                        },
-                        onCopyNote: {
-                            let formatted = liveSavedItem.map { HistoryClipboardFormatter.format(item: $0) }
-                                ?? HistoryClipboardFormatter.format(selectedText: viewModel.selectedText, result: result)
-                            AppClipboard.copy(formatted)
-                        },
-                        onCopyPhrase: { phrase in
-                            AppClipboard.copy(phrase)
-                        }
-                    )
-                } else if hasSelection {
-                    selectionReadyView
-                } else {
-                    emptyReadyView
+                    if viewModel.isExplaining {
+                        explainingSkeletonState
+                    } else if let historyItem = selectedHistoryItem {
+                        ExplanationNoteView(
+                            selectedText: historyItem.selectedText,
+                            chineseExplanation: historyItem.explanationSummary,
+                            grammarAnalysis: historyItem.grammarNotes,
+                            usageScenarioLines: splitLines(historyItem.usageScenarios),
+                            keyPhraseLines: splitLines(historyItem.keyPhrases),
+                            naturalExpressionNotes: historyItem.naturalExpressionNotes,
+                            noteSpeechID: "note-\(historyItem.id.uuidString)",
+                            historyItem: historyItem,
+                            historySourceSummary: viewModel.sourceSummary(for: historyItem),
+                            isSourceMissing: historyItem.documentID != nil && viewModel.sourceDocument(for: historyItem) == nil,
+                            isViewingHistoryDetail: true,
+                            speechService: viewModel.speechService,
+                            askingFollowUpItemID: viewModel.askingFollowUpItemID,
+                            followUpErrorMessage: viewModel.followUpErrorMessage,
+                            followUpErrorNeedsSettings: viewModel.followUpErrorNeedsSettings,
+                            onBackToCurrent: {
+                                viewModel.showCurrentExplanation()
+                            },
+                            onToggleFavorite: {
+                                viewModel.toggleFavorite(historyItem)
+                            },
+                            onSpeak: { text, id in
+                                viewModel.toggleSpeak(text: text, id: id)
+                            },
+                            onCopyNote: {
+                                AppClipboard.copy(HistoryClipboardFormatter.format(item: historyItem))
+                            },
+                            onCopyPhrase: { phrase in
+                                AppClipboard.copy(phrase)
+                            },
+                            onAskFollowUp: { question, item in
+                                viewModel.askFollowUp(question: question, for: item)
+                            },
+                            onDeleteFollowUp: { turn, item in
+                                viewModel.deleteFollowUp(turn, from: item)
+                            },
+                            onDismissFollowUpError: {
+                                viewModel.clearFollowUpError()
+                            },
+                            onOpenSettings: onOpenSettings
+                        )
+                    } else if let result = viewModel.explanation {
+                        let liveSavedItem = liveLatestSavedLookup
+                        ExplanationNoteView(
+                            selectedText: viewModel.selectedText,
+                            chineseExplanation: result.chineseExplanation,
+                            grammarAnalysis: result.grammarAnalysis,
+                            usageScenarioLines: cleanedLines(result.usageScenarios),
+                            keyPhraseLines: cleanedLines(result.keyPhrases),
+                            naturalExpressionNotes: result.naturalExpressionNotes,
+                            noteSpeechID: "note-\(liveSavedItem?.id.uuidString ?? "current")",
+                            historyItem: liveSavedItem,
+                            historySourceSummary: nil,
+                            isSourceMissing: false,
+                            isViewingHistoryDetail: false,
+                            speechService: viewModel.speechService,
+                            askingFollowUpItemID: viewModel.askingFollowUpItemID,
+                            followUpErrorMessage: viewModel.followUpErrorMessage,
+                            followUpErrorNeedsSettings: viewModel.followUpErrorNeedsSettings,
+                            onBackToCurrent: nil,
+                            onToggleFavorite: liveSavedItem.map { item in
+                                { viewModel.toggleFavorite(item) }
+                            },
+                            onSpeak: { text, id in
+                                viewModel.toggleSpeak(text: text, id: id)
+                            },
+                            onCopyNote: {
+                                let formatted = liveSavedItem.map { HistoryClipboardFormatter.format(item: $0) }
+                                    ?? HistoryClipboardFormatter.format(selectedText: viewModel.selectedText, result: result)
+                                AppClipboard.copy(formatted)
+                            },
+                            onCopyPhrase: { phrase in
+                                AppClipboard.copy(phrase)
+                            },
+                            onAskFollowUp: { question, item in
+                                viewModel.askFollowUp(question: question, for: item)
+                            },
+                            onDeleteFollowUp: { turn, item in
+                                viewModel.deleteFollowUp(turn, from: item)
+                            },
+                            onDismissFollowUpError: {
+                                viewModel.clearFollowUpError()
+                            },
+                            onOpenSettings: onOpenSettings
+                        )
+                    } else if hasSelection {
+                        selectionReadyView
+                    } else {
+                        emptyReadyView
+                    }
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 16)
+                .frame(maxWidth: noteMaxWidth, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .center)
+            }
+            .onChange(of: activeNoteFollowUpCount) { oldCount, newCount in
+                if newCount > oldCount {
+                    scrollToFollowUpBottom(scrollProxy)
                 }
             }
-            .padding(.horizontal, 18)
-            .padding(.vertical, 16)
-            .frame(maxWidth: noteMaxWidth, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .center)
+            .onChange(of: viewModel.askingFollowUpItemID) { _, newValue in
+                if newValue != nil, newValue == activeNoteHistoryItem?.id {
+                    scrollToFollowUpBottom(scrollProxy)
+                }
+            }
+        }
+    }
+
+    private var activeNoteHistoryItem: LookupHistoryItem? {
+        if let selectedHistoryItem {
+            return selectedHistoryItem
+        }
+        if viewModel.explanation != nil {
+            return liveLatestSavedLookup
+        }
+        return nil
+    }
+
+    private var activeNoteFollowUpCount: Int {
+        activeNoteHistoryItem?.followUps.count ?? 0
+    }
+
+    private func scrollToFollowUpBottom(_ proxy: ScrollViewProxy) {
+        if reduceMotion {
+            proxy.scrollTo("follow-up-bottom", anchor: .bottom)
+        } else {
+            withAnimation(.easeOut(duration: 0.22)) {
+                proxy.scrollTo("follow-up-bottom", anchor: .bottom)
+            }
         }
     }
 
@@ -346,6 +409,7 @@ struct ExplanationPanel: View {
 
     private var selectionReadyView: some View {
         let contextWordCount = TextMetrics.analyze(viewModel.surroundingContext).wordCount
+        let isLoadingSelection = viewModel.speechService.loadingSpeechID == "selection"
         let isSpeakingSelection = viewModel.speechService.isSpeaking
             && viewModel.speechService.activeSpeechID == "selection"
         let needsSetup = viewModel.aiServiceStatus.mode == .missingKey
@@ -396,12 +460,21 @@ struct ExplanationPanel: View {
                 Button {
                     viewModel.toggleSpeak(text: viewModel.selectedText, id: "selection")
                 } label: {
-                    Label(
-                        isSpeakingSelection ? "Stop" : "Listen",
-                        systemImage: isSpeakingSelection ? "stop.fill" : "speaker.wave.2"
-                    )
+                    if isLoadingSelection {
+                        HStack(spacing: 6) {
+                            ProgressView()
+                                .controlSize(.small)
+                            Text("Generating...")
+                        }
+                    } else {
+                        Label(
+                            isSpeakingSelection ? "Stop" : "Listen",
+                            systemImage: isSpeakingSelection ? "stop.fill" : "speaker.wave.2"
+                        )
+                    }
                 }
                 .buttonStyle(.bordered)
+                .help(isLoadingSelection ? "Generating speech… (click to cancel)" : (isSpeakingSelection ? "Stop speaking" : "Listen to selection"))
             }
         }
     }
@@ -801,17 +874,28 @@ private struct ExplanationNoteView: View {
     let isSourceMissing: Bool
     let isViewingHistoryDetail: Bool
     @ObservedObject var speechService: SpeechService
+    let askingFollowUpItemID: UUID?
+    let followUpErrorMessage: String?
+    let followUpErrorNeedsSettings: Bool
     let onBackToCurrent: (() -> Void)?
     let onToggleFavorite: (() -> Void)?
     let onSpeak: (String, String) -> Void
     let onCopyNote: () -> Void
     let onCopyPhrase: (String) -> Void
+    let onAskFollowUp: (String, LookupHistoryItem) -> Void
+    let onDeleteFollowUp: (ExplanationFollowUp, LookupHistoryItem) -> Void
+    let onDismissFollowUpError: () -> Void
+    let onOpenSettings: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var copiedNote = false
     @State private var copiedNoteToken = UUID()
     @State private var copiedPhraseIndex: Int?
     @State private var copiedPhraseToken = UUID()
+
+    private var isLoadingQuote: Bool {
+        speechService.loadingSpeechID == noteSpeechID
+    }
 
     private var isSpeakingQuote: Bool {
         speechService.isSpeaking && speechService.activeSpeechID == noteSpeechID
@@ -916,6 +1000,23 @@ private struct ExplanationNoteView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+
+            if let historyItem {
+                FollowUpSectionView(
+                    historyItem: historyItem,
+                    isAsking: askingFollowUpItemID == historyItem.id,
+                    errorMessage: followUpErrorMessage,
+                    errorNeedsSettings: followUpErrorNeedsSettings,
+                    onAskFollowUp: { question in
+                        onAskFollowUp(question, historyItem)
+                    },
+                    onDeleteFollowUp: { turn in
+                        onDeleteFollowUp(turn, historyItem)
+                    },
+                    onDismissError: onDismissFollowUpError,
+                    onOpenSettings: onOpenSettings
+                )
+            }
         }
         .onChange(of: noteSpeechID) { _, _ in
             copiedNote = false
@@ -969,18 +1070,27 @@ private struct ExplanationNoteView: View {
                     Button {
                         onSpeak(selectedText, noteSpeechID)
                     } label: {
-                        Image(systemName: isSpeakingQuote ? "stop.fill" : "speaker.wave.2")
-                            .font(.callout)
-                            .foregroundStyle(isSpeakingQuote ? Color.white : Color.secondary)
-                            .frame(width: 28, height: 28)
-                            .background(
-                                isSpeakingQuote ? Color.teal : Color.primary.opacity(0.05),
-                                in: Circle()
-                            )
+                        Group {
+                            if isLoadingQuote {
+                                ProgressView()
+                                    .controlSize(.mini)
+                            } else {
+                                Image(systemName: isSpeakingQuote ? "stop.fill" : "speaker.wave.2")
+                                    .font(.callout)
+                                    .foregroundStyle(isSpeakingQuote ? Color.white : Color.secondary)
+                            }
+                        }
+                        .frame(width: 28, height: 28)
+                        .background(
+                            isSpeakingQuote
+                                ? AnyShapeStyle(Color.teal)
+                                : AnyShapeStyle(isLoadingQuote ? Color.teal.opacity(0.14) : Color.primary.opacity(0.05)),
+                            in: Circle()
+                        )
                     }
                     .buttonStyle(TactileNoteButtonStyle())
-                    .help(isSpeakingQuote ? "Stop pronunciation" : "Listen to passage")
-                    .accessibilityLabel(isSpeakingQuote ? "Stop" : "Listen")
+                    .help(isLoadingQuote ? "Generating speech… (click to cancel)" : (isSpeakingQuote ? "Stop pronunciation" : "Listen to passage"))
+                    .accessibilityLabel(isLoadingQuote ? "Generating speech" : (isSpeakingQuote ? "Stop" : "Listen"))
 
                     Button {
                         onCopyNote()
@@ -1097,6 +1207,10 @@ private struct PhraseCapsuleChip: View {
     let onToggleSpeak: () -> Void
     let onCopy: () -> Void
 
+    private var isLoading: Bool {
+        speechService.loadingSpeechID == speechID
+    }
+
     private var isSpeaking: Bool {
         speechService.isSpeaking && speechService.activeSpeechID == speechID
     }
@@ -1105,9 +1219,17 @@ private struct PhraseCapsuleChip: View {
         HStack(spacing: 6) {
             Button(action: onToggleSpeak) {
                 HStack(spacing: 6) {
-                    Image(systemName: isSpeaking ? "stop.fill" : "speaker.wave.2")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(isSpeaking ? Color.teal : Color.secondary)
+                    Group {
+                        if isLoading {
+                            ProgressView()
+                                .controlSize(.mini)
+                        } else {
+                            Image(systemName: isSpeaking ? "stop.fill" : "speaker.wave.2")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(isSpeaking ? Color.teal : Color.secondary)
+                        }
+                    }
+                    .frame(width: 14, height: 14)
 
                     Text(phrase)
                         .font(.callout)
@@ -1117,7 +1239,7 @@ private struct PhraseCapsuleChip: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(TactileNoteButtonStyle())
-            .help(isSpeaking ? "Stop pronunciation" : "Listen to phrase")
+            .help(isLoading ? "Generating speech… (click to cancel)" : (isSpeaking ? "Stop pronunciation" : "Listen to phrase"))
 
             Button(action: onCopy) {
                 Image(systemName: isCopied ? "checkmark" : "doc.on.doc")
@@ -1132,16 +1254,331 @@ private struct PhraseCapsuleChip: View {
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
         .background(
-            Color.teal.opacity(isSpeaking ? 0.14 : 0.06),
+            Color.teal.opacity(isSpeaking ? 0.14 : (isLoading ? 0.10 : 0.06)),
             in: RoundedRectangle(cornerRadius: 8, style: .continuous)
         )
         .overlay {
             RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .stroke(
-                    isSpeaking ? Color.teal.opacity(0.45) : Color.primary.opacity(0.08),
-                    lineWidth: isSpeaking ? 1 : 0.5
+                    isSpeaking ? Color.teal.opacity(0.45) : (isLoading ? Color.teal.opacity(0.32) : Color.primary.opacity(0.08)),
+                    lineWidth: (isSpeaking || isLoading) ? 1 : 0.5
                 )
         }
+    }
+}
+
+private struct FollowUpSectionView: View {
+    let historyItem: LookupHistoryItem
+    let isAsking: Bool
+    let errorMessage: String?
+    let errorNeedsSettings: Bool
+    let onAskFollowUp: (String) -> Void
+    let onDeleteFollowUp: (ExplanationFollowUp) -> Void
+    let onDismissError: () -> Void
+    let onOpenSettings: () -> Void
+
+    private static let quickPrompts = [
+        "给两个生活例句",
+        "换更口语的说法",
+        "讲讲语气和潜台词"
+    ]
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @FocusState private var isInputFocused: Bool
+    @State private var followUpDraft = ""
+    @State private var showQuickChips = false
+    @State private var blurCollapseTask: Task<Void, Never>?
+
+    private var hasReachedLimit: Bool {
+        historyItem.followUps.count >= ReaderViewModel.maxFollowUpsPerItem
+    }
+
+    private var canSubmitDraft: Bool {
+        !isAsking
+            && !hasReachedLimit
+            && !followUpDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if !historyItem.followUps.isEmpty {
+                Divider().opacity(0.55)
+
+                HStack(spacing: 6) {
+                    Text("追问笔记")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Text("\(historyItem.followUps.count)")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.tertiary)
+                        .monospacedDigit()
+                }
+
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(Array(historyItem.followUps.enumerated()), id: \.element.id) { index, turn in
+                        FollowUpTurnRow(turn: turn) {
+                            onDeleteFollowUp(turn)
+                        }
+                        if index < historyItem.followUps.count - 1 {
+                            Divider().opacity(0.35)
+                        }
+                    }
+                }
+            }
+
+            if isAsking {
+                FollowUpThinkingView()
+            }
+
+            if let errorMessage, !errorMessage.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .top, spacing: 8) {
+                        Image(systemName: "exclamationmark.triangle")
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                            .padding(.top, 2)
+                        Text(errorMessage)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 4)
+                        Button(action: onDismissError) {
+                            Image(systemName: "xmark")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                                .frame(width: 20, height: 20)
+                        }
+                        .buttonStyle(.plain)
+                        .help("Dismiss error")
+                    }
+
+                    if errorNeedsSettings {
+                        Button {
+                            onOpenSettings()
+                        } label: {
+                            Label("Open Settings", systemImage: "gearshape")
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                    }
+                }
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .stroke(Color.orange.opacity(0.35), lineWidth: 0.5)
+                }
+            }
+
+            Divider().opacity(0.55)
+
+            VStack(alignment: .leading, spacing: 8) {
+                if showQuickChips && !isAsking && !hasReachedLimit {
+                    PhraseCapsuleFlowLayout(spacing: 6) {
+                        ForEach(Self.quickPrompts, id: \.self) { prompt in
+                            Button {
+                                submitQuestion(prompt)
+                            } label: {
+                                Text(prompt)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 5)
+                                    .background(Color.primary.opacity(0.045), in: Capsule())
+                                    .overlay {
+                                        Capsule()
+                                            .stroke(Color.primary.opacity(0.08), lineWidth: 0.5)
+                                    }
+                            }
+                            .buttonStyle(TactileNoteButtonStyle())
+                        }
+                    }
+                    .transition(.opacity.combined(with: .offset(y: 4)))
+                }
+
+                if hasReachedLimit {
+                    Text("Follow-up limit reached for this note (\(ReaderViewModel.maxFollowUpsPerItem)). Delete an earlier note to ask more.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    HStack(spacing: 8) {
+                        TextField("Ask a follow-up...", text: $followUpDraft)
+                            .textFieldStyle(.plain)
+                            .font(.callout)
+                            .focused($isInputFocused)
+                            .disabled(isAsking)
+                            .onSubmit {
+                                submitDraft()
+                            }
+
+                        Button(action: submitDraft) {
+                            Image(systemName: "arrow.up")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(canSubmitDraft ? Color.white : Color.secondary.opacity(0.75))
+                                .frame(width: 26, height: 26)
+                                .background(
+                                    canSubmitDraft ? Color.teal : Color.primary.opacity(0.08),
+                                    in: Circle()
+                                )
+                        }
+                        .buttonStyle(TactileNoteButtonStyle())
+                        .disabled(!canSubmitDraft)
+                        .help("Send follow-up question")
+                        .accessibilityLabel("Send follow-up")
+                    }
+                    .padding(.leading, 12)
+                    .padding(.trailing, 5)
+                    .padding(.vertical, 5)
+                    .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .stroke(
+                                isInputFocused ? Color.teal.opacity(0.45) : Color.primary.opacity(0.08),
+                                lineWidth: 0.5
+                            )
+                    }
+                }
+            }
+
+            Color.clear
+                .frame(height: 1)
+                .id("follow-up-bottom")
+        }
+        .onChange(of: isInputFocused) { _, focused in
+            blurCollapseTask?.cancel()
+            if focused {
+                withAnimation(reduceMotion ? .easeOut(duration: 0.12) : .easeOut(duration: 0.18)) {
+                    showQuickChips = true
+                }
+            } else {
+                blurCollapseTask = Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(0.18))
+                    guard !Task.isCancelled, !isInputFocused else {
+                        return
+                    }
+                    withAnimation(reduceMotion ? .easeOut(duration: 0.12) : .easeOut(duration: 0.18)) {
+                        showQuickChips = false
+                    }
+                }
+            }
+        }
+        .onChange(of: historyItem.id) { _, _ in
+            blurCollapseTask?.cancel()
+            followUpDraft = ""
+            showQuickChips = false
+            isInputFocused = false
+        }
+        .onDisappear {
+            blurCollapseTask?.cancel()
+        }
+    }
+
+    private func submitDraft() {
+        let trimmed = followUpDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !isAsking, !hasReachedLimit else {
+            return
+        }
+        followUpDraft = ""
+        submitQuestion(trimmed)
+    }
+
+    private func submitQuestion(_ question: String) {
+        blurCollapseTask?.cancel()
+        withAnimation(reduceMotion ? .easeOut(duration: 0.12) : .easeOut(duration: 0.18)) {
+            showQuickChips = false
+        }
+        isInputFocused = false
+        onAskFollowUp(question)
+    }
+}
+
+private struct FollowUpTurnRow: View {
+    let turn: ExplanationFollowUp
+    let onDelete: () -> Void
+
+    @State private var isHovering = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top, spacing: 8) {
+                Text("Q")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.teal)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(Color.teal.opacity(0.10), in: Capsule())
+
+                Text(turn.question)
+                    .font(.callout.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                // Permanently mounted for macOS hover safety
+                Button(role: .destructive, action: onDelete) {
+                    Image(systemName: "trash")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .frame(width: 22, height: 22)
+                }
+                .buttonStyle(.plain)
+                .opacity(isHovering ? 0.75 : 0.0)
+                .allowsHitTesting(isHovering)
+                .help("Delete follow-up note")
+                .accessibilityLabel("Delete follow-up note")
+            }
+
+            Text(turn.answer)
+                .font(.body)
+                .lineSpacing(5)
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.vertical, 2)
+        .contentShape(Rectangle())
+        .onHover { hovering in
+            isHovering = hovering
+        }
+    }
+}
+
+private struct FollowUpThinkingView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isAnimating = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                ProgressView()
+                    .controlSize(.small)
+                Text("Thinking...")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            VStack(alignment: .leading, spacing: 6) {
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .fill(Color.primary.opacity(0.08))
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 16)
+                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    .fill(Color.primary.opacity(0.07))
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 16)
+                    .scaleEffect(x: 0.72, y: 1, anchor: .leading)
+            }
+            .opacity(reduceMotion ? 0.55 : (isAnimating ? 0.85 : 0.45))
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.easeInOut(duration: 1.0).repeatForever(autoreverses: true)) {
+                    isAnimating = true
+                }
+            }
+        }
+        .padding(.vertical, 4)
     }
 }
 

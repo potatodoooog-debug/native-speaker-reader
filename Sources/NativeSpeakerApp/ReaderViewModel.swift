@@ -53,6 +53,11 @@ final class ReaderViewModel: ObservableObject {
                 return
             }
             readingStateStore.saveReaderPreferences(normalized)
+            if oldValue.speechEngine != normalized.speechEngine {
+                speechAPIKeyDraft = ""
+                speechKeyErrorMessage = nil
+                refreshSpeechKeyStatus()
+            }
         }
     }
     @Published private(set) var currentPDFPageIndex: Int = 0
@@ -67,6 +72,14 @@ final class ReaderViewModel: ObservableObject {
     @Published var errorMessage: String?
     @Published var settingsErrorMessage: String?
     @Published var apiKeyDraft = ""
+    @Published var speechAPIKeyDraft = ""
+    @Published private(set) var hasSavedDedicatedSpeechAPIKey = false
+    @Published private(set) var isUsingSharedOpenAISpeechKey = false
+    @Published var speechKeyErrorMessage: String?
+    @Published private(set) var speechCacheByteCount: Int = 0
+    @Published private(set) var askingFollowUpItemID: UUID?
+    @Published var followUpErrorMessage: String?
+    @Published private(set) var followUpErrorNeedsSettings = false
     @Published private(set) var activeProviderConfiguration: AIProviderConfiguration
     @Published private(set) var activeProviderPresetID: String
     @Published private(set) var hasSavedActiveAPIKey: Bool
@@ -103,6 +116,9 @@ final class ReaderViewModel: ObservableObject {
     private let previewAIClient = PreviewAIClient()
     let keychain: KeychainStore
     private let apiKeyStore: ProviderAPIKeyStore
+    private let speechAPIKeyStore: SpeechAPIKeyStore
+    private let speechAudioCache: SpeechAudioCache
+    private let speechSynthesisClient: any SpeechSynthesisClient
     private let providerSettingsStore: AIProviderSettingsStore
     private let readingStateStore: ReadingStateStore
     private let fileStore: FileStore
@@ -124,11 +140,15 @@ final class ReaderViewModel: ObservableObject {
         fileStore: FileStore = .applicationSupportStore(),
         ocrService: any OCRService = VisionOCRService(),
         updateService: AppUpdateService = AppUpdateService(),
+        speechSynthesisClient: any SpeechSynthesisClient = OnlineSpeechSynthesisClient(),
         isDemoMode: Bool = false
     ) {
         self.repository = repository
         self.keychain = keychain
         self.apiKeyStore = ProviderAPIKeyStore(secretStore: keychain)
+        self.speechAPIKeyStore = SpeechAPIKeyStore(secretStore: keychain)
+        self.speechAudioCache = SpeechAudioCache(fileStore: fileStore)
+        self.speechSynthesisClient = speechSynthesisClient
         self.providerSettingsStore = providerSettingsStore
         self.readingStateStore = readingStateStore
         self.fileStore = fileStore
@@ -180,6 +200,8 @@ final class ReaderViewModel: ObservableObject {
 
         Task {
             await refreshSavedAPIKeyStatus(resetConnectionCheck: false, migrateLegacy: true)
+            refreshSpeechKeyStatus()
+            refreshSpeechCacheSize()
         }
     }
 
@@ -201,16 +223,28 @@ final class ReaderViewModel: ObservableObject {
         providerPresetMemory = loadedMemory
         apiKeyDraft = ""
         settingsErrorMessage = nil
+        speechAPIKeyDraft = ""
+        speechKeyErrorMessage = nil
         hasSavedAPIKey = hasSavedActiveAPIKey
         refreshDraftAPIKeyStatus(forPresetID: selectedProviderPresetID)
+        refreshSpeechKeyStatus()
+        refreshSpeechCacheSize()
     }
 
     @discardableResult
     func saveAPIKey() -> Bool {
         settingsErrorMessage = nil
+        speechKeyErrorMessage = nil
         do {
+            if !speechAPIKeyDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+               readerPreferences.speechEngine.isOnline {
+                guard saveSpeechAPIKeyDraft() else {
+                    return false
+                }
+            }
             let isReplacingKey = APIKeyDraftPolicy.replacementKey(from: apiKeyDraft) != nil
             let apiKey = try persistAISettingsDraft()
+            refreshSpeechKeyStatus()
             if isReplacingKey {
                 showStatus("API key saved in Keychain.", systemImage: "key.fill")
             } else if apiKey.isEmpty {
@@ -252,6 +286,8 @@ final class ReaderViewModel: ObservableObject {
         providerPresetMemory = loadedMemory
         apiKeyDraft = ""
         settingsErrorMessage = nil
+        speechAPIKeyDraft = ""
+        speechKeyErrorMessage = nil
         hasSavedAPIKey = hasSavedActiveAPIKey
         if draftDiverged, case .failed = aiConnectionCheckStatus {
             aiConnectionCheckStatus = .idle
@@ -276,8 +312,88 @@ final class ReaderViewModel: ObservableObject {
                 )
             }
             showStatus("API key removed for \(providerName).", systemImage: "key.slash")
+            refreshSpeechKeyStatus()
         } catch {
             settingsErrorMessage = error.localizedDescription
+        }
+    }
+
+    func refreshSpeechKeyStatus() {
+        let engine = readerPreferences.speechEngine
+        let speechStore = speechAPIKeyStore
+        let providerStore = apiKeyStore
+        Task {
+            let (dedicated, shared) = await Task.detached {
+                let hasDedicated = (try? speechStore.hasDedicatedKey(for: engine)) ?? false
+                let effective = try? speechStore.effectiveKey(for: engine, providerKeyStore: providerStore)
+                let usesShared = !hasDedicated && (effective?.usesSharedOpenAIKey ?? false)
+                return (hasDedicated, usesShared)
+            }.value
+            guard readerPreferences.speechEngine == engine else {
+                return
+            }
+            hasSavedDedicatedSpeechAPIKey = dedicated
+            isUsingSharedOpenAISpeechKey = shared
+        }
+    }
+
+    @discardableResult
+    func saveSpeechAPIKeyDraft() -> Bool {
+        speechKeyErrorMessage = nil
+        let engine = readerPreferences.speechEngine
+        guard engine.isOnline else {
+            return true
+        }
+        let trimmed = speechAPIKeyDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            return false
+        }
+        do {
+            try speechAPIKeyStore.saveDedicatedKey(trimmed, for: engine)
+            speechAPIKeyDraft = ""
+            hasSavedDedicatedSpeechAPIKey = true
+            isUsingSharedOpenAISpeechKey = false
+            showStatus("\(engine.title) speech key saved in Keychain.", systemImage: "key.fill")
+            return true
+        } catch {
+            speechKeyErrorMessage = error.localizedDescription
+            return false
+        }
+    }
+
+    func removeDedicatedSpeechAPIKey() {
+        speechKeyErrorMessage = nil
+        let engine = readerPreferences.speechEngine
+        do {
+            try speechAPIKeyStore.deleteDedicatedKey(for: engine)
+            speechAPIKeyDraft = ""
+            hasSavedDedicatedSpeechAPIKey = false
+            let sharedAvailable = (try? speechAPIKeyStore.effectiveKey(for: engine, providerKeyStore: apiKeyStore)?.usesSharedOpenAIKey) ?? false
+            isUsingSharedOpenAISpeechKey = sharedAvailable
+            showStatus("Removed dedicated \(engine.title) speech key.", systemImage: "key.slash")
+        } catch {
+            speechKeyErrorMessage = error.localizedDescription
+        }
+    }
+
+    func clearSpeechCache() {
+        speechKeyErrorMessage = nil
+        do {
+            try speechAudioCache.clearAll()
+            speechCacheByteCount = 0
+            showStatus("Cleared cached speech audio.", systemImage: "trash")
+        } catch {
+            speechKeyErrorMessage = error.localizedDescription
+        }
+    }
+
+    func refreshSpeechCacheSize() {
+        let cache = speechAudioCache
+        Task {
+            let bytes = await Task.detached {
+                cache.totalByteSize()
+            }.value
+            speechCacheByteCount = bytes
         }
     }
 
@@ -455,12 +571,27 @@ final class ReaderViewModel: ObservableObject {
         pendingPDFPageReveal = PDFPageRevealRequest(documentID: doc.id, pageIndex: clamped)
     }
 
-    func toggleSpeak(text: String, id: String) {
+    func toggleSpeak(text: String, id: String, emotionHint: String? = nil) {
+        let engine = readerPreferences.speechEngine
+        let resolvedKey: String? = if engine.isOnline {
+            (try? speechAPIKeyStore.effectiveKey(for: engine, providerKeyStore: apiKeyStore))?.key
+        } else {
+            nil
+        }
         speechService.toggleSpeak(
             text: text,
             id: id,
-            accent: readerPreferences.speechAccent,
-            rate: readerPreferences.speechRate
+            preferences: readerPreferences,
+            apiKey: resolvedKey,
+            cache: speechAudioCache,
+            client: speechSynthesisClient,
+            emotionHint: emotionHint,
+            onCacheUpdated: { [weak self] in
+                self?.refreshSpeechCacheSize()
+            },
+            onFallbackNotice: { [weak self] message in
+                self?.showStatus(message, systemImage: "speaker.wave.2")
+            }
         )
     }
 
@@ -519,11 +650,11 @@ final class ReaderViewModel: ObservableObject {
     }
 
     var currentAppVersion: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.43.0"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.44.0"
     }
 
     var currentAppBuildNumber: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "43"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "44"
     }
 
     var currentAppVersionDisplay: String {
@@ -760,6 +891,7 @@ final class ReaderViewModel: ObservableObject {
         historyDetailPrefersFavoritesFilter = preferFavoritesFilter && item.isFavorite
         historyDetailItemID = item.id
         historyDetailOpenToken = UUID()
+        clearFollowUpError()
     }
 
     func showCurrentExplanation() {
@@ -768,6 +900,83 @@ final class ReaderViewModel: ObservableObject {
         }
         historyDetailPrefersFavoritesFilter = false
         historyDetailItemID = nil
+        clearFollowUpError()
+    }
+
+    static let maxFollowUpsPerItem = 10
+
+    func askFollowUp(question: String, for item: LookupHistoryItem) {
+        let trimmedQuestion = question.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedQuestion.isEmpty else {
+            return
+        }
+        guard askingFollowUpItemID == nil else {
+            return
+        }
+        guard item.followUps.count < Self.maxFollowUpsPerItem else {
+            return
+        }
+
+        let targetItemID = item.id
+        let targetPresetID = activeProviderPresetID
+        let targetConfiguration = activeProviderConfiguration
+        let itemDocument = item.documentID.flatMap { docID in
+            repository.documents.first { $0.id == docID }
+        }
+        let usesPreview = isDemoMode || (DemoHarness.isDemoDocument(itemDocument) && !hasSavedActiveAPIKey)
+
+        askingFollowUpItemID = targetItemID
+        clearFollowUpError()
+
+        let request = FollowUpRequest(
+            selectedText: item.selectedText,
+            surroundingContext: item.surroundingContext,
+            explanationSummary: item.explanationSummary,
+            grammarNotes: item.grammarNotes,
+            naturalExpressionNotes: item.naturalExpressionNotes,
+            previousTurns: item.followUps,
+            question: trimmedQuestion,
+            documentKind: item.documentKind
+        )
+
+        Task {
+            defer {
+                if askingFollowUpItemID == targetItemID {
+                    askingFollowUpItemID = nil
+                }
+            }
+
+            do {
+                let apiKey = usesPreview ? "" : (try apiKeyStore.readKey(forPresetID: targetPresetID) ?? "")
+                let client: any AIClient = usesPreview
+                    ? previewAIClient
+                    : OpenAIResponsesClient(configuration: targetConfiguration)
+                let answer = try await client.askFollowUp(request, apiKey: apiKey)
+                let turn = ExplanationFollowUp(question: trimmedQuestion, answer: answer)
+                try repository.appendFollowUp(turn, toHistoryItemID: targetItemID)
+                objectWillChange.send()
+            } catch {
+                let failureKind = ExplanationFailureKind(error: error)
+                followUpErrorNeedsSettings = (failureKind == .missingAPIKey)
+                let diagnostic = AIProviderDiagnostics.diagnose(error, configuration: targetConfiguration)
+                followUpErrorMessage = diagnostic.summary
+            }
+        }
+    }
+
+    func deleteFollowUp(_ followUp: ExplanationFollowUp, from item: LookupHistoryItem) {
+        do {
+            try repository.deleteFollowUp(id: followUp.id, fromHistoryItemID: item.id)
+            objectWillChange.send()
+            showStatus("Follow-up note removed.", systemImage: "trash")
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func clearFollowUpError() {
+        followUpErrorMessage = nil
+        followUpErrorNeedsSettings = false
     }
 
     func sourceDocument(for item: LookupHistoryItem) -> ReadingDocument? {
@@ -1092,6 +1301,7 @@ final class ReaderViewModel: ObservableObject {
         historyDetailPrefersFavoritesFilter = false
         historyDetailItemID = nil
         latestSavedLookup = nil
+        clearFollowUpError()
     }
 
     private func showStatus(_ message: String, systemImage: String) {

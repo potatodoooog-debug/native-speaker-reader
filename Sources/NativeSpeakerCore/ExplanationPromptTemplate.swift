@@ -1,5 +1,36 @@
 import Foundation
 
+public struct FollowUpRequest: Equatable, Sendable {
+    public var selectedText: String
+    public var surroundingContext: String
+    public var explanationSummary: String
+    public var grammarNotes: String
+    public var naturalExpressionNotes: String
+    public var previousTurns: [ExplanationFollowUp]
+    public var question: String
+    public var documentKind: DocumentKind
+
+    public init(
+        selectedText: String,
+        surroundingContext: String,
+        explanationSummary: String,
+        grammarNotes: String,
+        naturalExpressionNotes: String,
+        previousTurns: [ExplanationFollowUp] = [],
+        question: String,
+        documentKind: DocumentKind
+    ) {
+        self.selectedText = selectedText
+        self.surroundingContext = surroundingContext
+        self.explanationSummary = explanationSummary
+        self.grammarNotes = grammarNotes
+        self.naturalExpressionNotes = naturalExpressionNotes
+        self.previousTurns = previousTurns
+        self.question = question
+        self.documentKind = documentKind
+    }
+}
+
 public enum ExplanationPromptTemplate {
     public static func makePrompt(for request: LookupRequest) -> String {
         """
@@ -37,6 +68,48 @@ public enum ExplanationPromptTemplate {
           "keyPhrases": ["reusable phrase 1", "reusable phrase 2"],
           "naturalExpressionNotes": "自然表达提示：语域、替代表达、常见误解"
         }
+        """
+    }
+
+    public static func makeFollowUpPrompt(for request: FollowUpRequest) -> String {
+        let recentTurns = request.previousTurns.suffix(4)
+        let historyBlock: String
+        if recentTurns.isEmpty {
+            historyBlock = "None yet."
+        } else {
+            historyBlock = recentTurns
+                .map { "Q: \($0.question)\nA: \($0.answer)" }
+                .joined(separator: "\n\n")
+        }
+
+        return """
+        You are a senior English reading coach for a Chinese learner continuing a study note.
+
+        Stay strictly grounded in the selected English and surrounding context. Do not invent facts outside the passage.
+
+        Response rules:
+        - Answer concisely in clear Chinese (2-5 sentences or short scannable lines).
+        - Include natural English example sentences with brief Chinese glosses when asked for examples or alternatives.
+        - Return plain readable text only (no Markdown headings like ### and no JSON wrapper).
+
+        Document kind: \(request.documentKind.rawValue)
+
+        Selected English:
+        \(request.selectedText)
+
+        Surrounding context:
+        \(request.surroundingContext)
+
+        Prior explanation summary:
+        中文精讲: \(request.explanationSummary)
+        语法解析: \(request.grammarNotes)
+        自然表达提示: \(request.naturalExpressionNotes)
+
+        Recent follow-up turns:
+        \(historyBlock)
+
+        User follow-up question:
+        \(request.question)
         """
     }
 }

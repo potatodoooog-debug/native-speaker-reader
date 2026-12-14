@@ -133,6 +133,58 @@ struct SettingsSheet: View {
                 }
 
                 Section("Pronunciation") {
+                    Picker("Voice Engine", selection: $viewModel.readerPreferences.speechEngine) {
+                        ForEach(SpeechEngineKind.allCases) { engine in
+                            Text(engine.title).tag(engine)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .onChange(of: viewModel.readerPreferences.speechEngine) { _, _ in
+                        stopSettingsSample()
+                    }
+
+                    Text(viewModel.readerPreferences.speechEngine.subtitle)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    if !viewModel.readerPreferences.speechEngine.isOnline {
+                        let voiceInfo = SpeechService.installedOfflineVoiceQuality(for: viewModel.readerPreferences.speechAccent)
+                        LabeledContent("Current voice", value: "\(voiceInfo.voiceName) (\(voiceInfo.qualityLabel))")
+                        if voiceInfo.isCompactOnly {
+                            Text("Tip: Download free Enhanced/Premium voices in System Settings → Accessibility → Spoken Content for warmer offline speech.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    } else {
+                        Picker("Style", selection: $viewModel.readerPreferences.speechStyle) {
+                            ForEach(SpeechStylePreset.allCases) { style in
+                                Text(style.title).tag(style)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .onChange(of: viewModel.readerPreferences.speechStyle) { _, _ in
+                            stopSettingsSample()
+                        }
+
+                        SpeechAPIKeyBlock(viewModel: viewModel)
+
+                        if viewModel.readerPreferences.speechEngine == .custom {
+                            DisclosureGroup("Custom speech endpoint") {
+                                VStack(alignment: .leading, spacing: 10) {
+                                    TextField("Base URL (e.g. https://api.example.com/v1)", text: $viewModel.readerPreferences.speechCustomConfiguration.baseURL)
+                                        .textFieldStyle(.roundedBorder)
+                                    TextField("Model (e.g. gpt-4o-mini-tts)", text: $viewModel.readerPreferences.speechCustomConfiguration.model)
+                                        .textFieldStyle(.roundedBorder)
+                                    TextField("Voice (e.g. coral)", text: $viewModel.readerPreferences.speechCustomConfiguration.voice)
+                                        .textFieldStyle(.roundedBorder)
+                                }
+                                .padding(.top, 6)
+                            }
+                        }
+                    }
+
                     Picker("Accent", selection: $viewModel.readerPreferences.speechAccent) {
                         ForEach(SpeechAccent.allCases) { accent in
                             Text(accent.title).tag(accent)
@@ -140,9 +192,7 @@ struct SettingsSheet: View {
                     }
                     .pickerStyle(.segmented)
                     .onChange(of: viewModel.readerPreferences.speechAccent) { _, _ in
-                        if viewModel.speechService.activeSpeechID == "settings-sample" {
-                            viewModel.stopSpeech()
-                        }
+                        stopSettingsSample()
                     }
 
                     Picker("Speed", selection: $viewModel.readerPreferences.speechRate) {
@@ -152,23 +202,50 @@ struct SettingsSheet: View {
                     }
                     .pickerStyle(.segmented)
                     .onChange(of: viewModel.readerPreferences.speechRate) { _, _ in
-                        if viewModel.speechService.activeSpeechID == "settings-sample" {
-                            viewModel.stopSpeech()
-                        }
+                        stopSettingsSample()
                     }
 
+                    let isLoadingSample = viewModel.speechService.loadingSpeechID == "settings-sample"
                     let isPlayingSample = viewModel.speechService.isSpeaking
                         && viewModel.speechService.activeSpeechID == "settings-sample"
                     Button {
+                        if !isLoadingSample && !isPlayingSample,
+                           viewModel.readerPreferences.speechEngine.isOnline,
+                           !viewModel.speechAPIKeyDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            guard viewModel.saveSpeechAPIKeyDraft() else {
+                                return
+                            }
+                        }
                         viewModel.toggleSpeak(
-                            text: "That phrasing carries a subtle note of irony.",
+                            text: "Ohhhh, I didn't realize you meant that!",
                             id: "settings-sample"
                         )
                     } label: {
-                        Label(
-                            isPlayingSample ? "Stop Sample" : "Test Voice",
-                            systemImage: isPlayingSample ? "stop.fill" : "speaker.wave.2"
-                        )
+                        if isLoadingSample {
+                            HStack(spacing: 6) {
+                                ProgressView()
+                                    .controlSize(.small)
+                                Text("Generating...")
+                            }
+                        } else {
+                            Label(
+                                isPlayingSample ? "Stop Sample" : "Test Voice",
+                                systemImage: isPlayingSample ? "stop.fill" : "speaker.wave.2"
+                            )
+                        }
+                    }
+
+                    LabeledContent("Audio Cache") {
+                        HStack(spacing: 10) {
+                            Text(ByteCountFormatter.string(fromByteCount: Int64(viewModel.speechCacheByteCount), countStyle: .file))
+                                .monospacedDigit()
+                                .foregroundStyle(.secondary)
+                            Button("Clear") {
+                                viewModel.clearSpeechCache()
+                            }
+                            .buttonStyle(.borderless)
+                            .disabled(viewModel.speechCacheByteCount == 0)
+                        }
                     }
                 }
 
@@ -187,6 +264,7 @@ struct SettingsSheet: View {
 
                 Section("Privacy") {
                     LabeledContent("Default upload scope", value: "Selection + context")
+                    LabeledContent("Speech", value: "Offline by default; online voices send target phrase only")
                     LabeledContent("Local processing", value: "PDF text, OCR, speech, history")
                     LabeledContent("Update check", value: "Public GitHub only (optional)")
                 }
@@ -215,15 +293,20 @@ struct SettingsSheet: View {
             showingConnectionDetails = selectedPreset.requiresManualConnectionDetails
         }
         .onDisappear {
-            if viewModel.speechService.activeSpeechID == "settings-sample" {
-                viewModel.stopSpeech()
-            }
+            stopSettingsSample()
             viewModel.cancelSettingsEdits()
         }
         .onChange(of: viewModel.selectedProviderPresetID) { _, _ in
             if selectedPreset.requiresManualConnectionDetails {
                 showingConnectionDetails = true
             }
+        }
+    }
+
+    private func stopSettingsSample() {
+        if viewModel.speechService.activeSpeechID == "settings-sample"
+            || viewModel.speechService.loadingSpeechID == "settings-sample" {
+            viewModel.stopSpeech()
         }
     }
 
@@ -565,6 +648,84 @@ private struct ProviderEditorField: View {
             Text(helper)
                 .font(.caption)
                 .foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+private struct SpeechAPIKeyBlock: View {
+    @ObservedObject var viewModel: ReaderViewModel
+
+    private var engine: SpeechEngineKind {
+        viewModel.readerPreferences.speechEngine
+    }
+
+    private var statusTitle: String {
+        if viewModel.hasSavedDedicatedSpeechAPIKey {
+            return "Dedicated key saved for \(engine.title)"
+        }
+        if engine == .openAI && viewModel.isUsingSharedOpenAISpeechKey {
+            return "Using your saved OpenAI API key"
+        }
+        return "No speech key saved for \(engine.title)"
+    }
+
+    private var hasEffectiveKey: Bool {
+        viewModel.hasSavedDedicatedSpeechAPIKey || (engine == .openAI && viewModel.isUsingSharedOpenAISpeechKey)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center, spacing: 10) {
+                Image(systemName: hasEffectiveKey ? "key.fill" : "key.slash")
+                    .foregroundStyle(hasEffectiveKey ? .green : .secondary)
+                    .frame(width: 20)
+
+                Text(statusTitle)
+                    .font(.subheadline.weight(.medium))
+
+                Spacer()
+
+                if viewModel.hasSavedDedicatedSpeechAPIKey {
+                    Button(role: .destructive) {
+                        viewModel.removeDedicatedSpeechAPIKey()
+                    } label: {
+                        Label("Remove", systemImage: "trash")
+                    }
+                    .buttonStyle(.borderless)
+                    .controlSize(.small)
+                }
+            }
+            .padding(10)
+            .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 8))
+
+            HStack(spacing: 8) {
+                SecureField(
+                    viewModel.hasSavedDedicatedSpeechAPIKey ? "Paste a new speech key to replace" : "Paste \(engine.title) speech API key",
+                    text: $viewModel.speechAPIKeyDraft
+                )
+                .textFieldStyle(.roundedBorder)
+
+                Button("Save Key") {
+                    _ = viewModel.saveSpeechAPIKeyDraft()
+                }
+                .buttonStyle(.bordered)
+                .disabled(viewModel.speechAPIKeyDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
+
+            if engine == .gemini {
+                Text("Google AI Studio free tier includes free TTS quota; Google notes free-tier inputs may help improve their services.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if let speechError = viewModel.speechKeyErrorMessage, !speechError.isEmpty {
+                Text(speechError)
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(.vertical, 4)
     }

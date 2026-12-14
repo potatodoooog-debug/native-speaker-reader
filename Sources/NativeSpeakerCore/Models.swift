@@ -97,6 +97,7 @@ public final class LookupHistoryItem: Codable, Identifiable, Hashable {
     public var naturalExpressionNotes: String
     public var isFavorite: Bool
     public var createdAt: Date
+    public var followUps: [ExplanationFollowUp]
 
     public init(
         id: UUID = UUID(),
@@ -104,7 +105,8 @@ public final class LookupHistoryItem: Codable, Identifiable, Hashable {
         request: LookupRequest,
         result: ExplanationResult,
         isFavorite: Bool = false,
-        createdAt: Date = Date()
+        createdAt: Date = Date(),
+        followUps: [ExplanationFollowUp] = []
     ) {
         self.id = id
         self.documentID = documentID
@@ -119,6 +121,7 @@ public final class LookupHistoryItem: Codable, Identifiable, Hashable {
         self.naturalExpressionNotes = result.naturalExpressionNotes
         self.isFavorite = isFavorite
         self.createdAt = createdAt
+        self.followUps = followUps
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -135,6 +138,7 @@ public final class LookupHistoryItem: Codable, Identifiable, Hashable {
         case naturalExpressionNotes
         case isFavorite
         case createdAt
+        case followUps
     }
 
     public init(from decoder: any Decoder) throws {
@@ -152,6 +156,7 @@ public final class LookupHistoryItem: Codable, Identifiable, Hashable {
         self.naturalExpressionNotes = try container.decode(String.self, forKey: .naturalExpressionNotes)
         self.isFavorite = try container.decode(Bool.self, forKey: .isFavorite)
         self.createdAt = try container.decode(Date.self, forKey: .createdAt)
+        self.followUps = try container.decodeIfPresent([ExplanationFollowUp].self, forKey: .followUps) ?? []
     }
 
     public var documentKind: DocumentKind {
@@ -164,6 +169,25 @@ public final class LookupHistoryItem: Codable, Identifiable, Hashable {
 
     public func hash(into hasher: inout Hasher) {
         hasher.combine(id)
+    }
+}
+
+public struct ExplanationFollowUp: Codable, Equatable, Identifiable, Sendable {
+    public var id: UUID
+    public var question: String
+    public var answer: String
+    public var createdAt: Date
+
+    public init(
+        id: UUID = UUID(),
+        question: String,
+        answer: String,
+        createdAt: Date = Date()
+    ) {
+        self.id = id
+        self.question = question
+        self.answer = answer
+        self.createdAt = createdAt
     }
 }
 

@@ -38,6 +38,10 @@ public enum HistoryQuery {
                 || item.usageScenarios.localizedCaseInsensitiveContains(trimmedQuery)
                 || item.keyPhrases.localizedCaseInsensitiveContains(trimmedQuery)
                 || item.naturalExpressionNotes.localizedCaseInsensitiveContains(trimmedQuery)
+                || item.followUps.contains {
+                    $0.question.localizedCaseInsensitiveContains(trimmedQuery)
+                        || $0.answer.localizedCaseInsensitiveContains(trimmedQuery)
+                }
         }
     }
 }
@@ -61,7 +65,8 @@ public enum HistoryClipboardFormatter {
             grammarAnalysis: item.grammarNotes,
             usageScenarioLines: item.usageScenarios.components(separatedBy: .newlines),
             keyPhraseLines: item.keyPhrases.components(separatedBy: .newlines),
-            naturalExpressionNotes: item.naturalExpressionNotes
+            naturalExpressionNotes: item.naturalExpressionNotes,
+            followUps: item.followUps
         )
     }
 
@@ -71,7 +76,8 @@ public enum HistoryClipboardFormatter {
         grammarAnalysis: String,
         usageScenarioLines: [String],
         keyPhraseLines: [String],
-        naturalExpressionNotes: String
+        naturalExpressionNotes: String,
+        followUps: [ExplanationFollowUp] = []
     ) -> String {
         var sections: [String] = []
 
@@ -103,6 +109,20 @@ public enum HistoryClipboardFormatter {
         let trimmedNotes = naturalExpressionNotes.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmedNotes.isEmpty {
             sections.append("自然表达提示\n\(trimmedNotes)")
+        }
+
+        let formattedFollowUps = followUps
+            .compactMap { turn -> String? in
+                let q = turn.question.trimmingCharacters(in: .whitespacesAndNewlines)
+                let a = turn.answer.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !q.isEmpty || !a.isEmpty else {
+                    return nil
+                }
+                return "Q: \(q)\nA: \(a)"
+            }
+            .joined(separator: "\n\n")
+        if !formattedFollowUps.isEmpty {
+            sections.append("追问笔记\n\(formattedFollowUps)")
         }
 
         return sections.joined(separator: "\n\n")

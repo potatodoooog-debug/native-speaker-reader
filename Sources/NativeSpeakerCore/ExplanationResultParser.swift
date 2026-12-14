@@ -2,6 +2,11 @@ import Foundation
 
 public enum ExplanationResultParser {
     public static func parseResponsesData(_ data: Data) throws -> ExplanationResult {
+        let text = try parsePlainTextFromResponsesData(data)
+        return try parseGeneratedText(text)
+    }
+
+    public static func parsePlainTextFromResponsesData(_ data: Data) throws -> String {
         let envelope: OpenAIResponsesResponseEnvelope
         do {
             envelope = try JSONDecoder().decode(OpenAIResponsesResponseEnvelope.self, from: data)
@@ -13,8 +18,7 @@ public enum ExplanationResultParser {
         guard !text.isEmpty else {
             throw AIClientError.invalidResponse
         }
-
-        return try parseGeneratedText(text)
+        return text
     }
 
     public static func parseGeneratedText(_ text: String) throws -> ExplanationResult {

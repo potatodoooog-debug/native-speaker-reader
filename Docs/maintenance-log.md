@@ -6,6 +6,41 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R86 - Expressive Neural Speech + Follow-up Q&A
+
+Date: 2026-12-14
+
+Tag: `r86-expressive-speech-followup`
+
+Purpose: upgrade pronunciation to support 5 voice engine presets (`System Offline`, `Gemini`, `xAI Grok`, `OpenAI`, `Custom`) with per-engine Keychain isolation, disk LRU audio caching, and offline interjection anti-spelling fallback, and add contextual Follow-up Q&A study annotations (`追问笔记`) inside `ExplanationNoteView` at `0.44.0` build `44`.
+
+Implemented:
+
+- Added `SpeechAPIKeyStore.swift` (`speech-api-key.<engineID>` with safe `.openAI` fallback to `api-key.openai`), `OfflineSpeechTextNormalizer.swift` (conservative interjection/stretched-word normalization applied strictly before offline `AVSpeechSynthesizer`), `SpeechAudioCache.swift` (SHA-256 disk LRU cache under `SpeechCache/` with 50 MB / 200-clip cap), and `SpeechSynthesisClient.swift` (`SpeechSynthesisRequest` with `emotionHint` seam, pure-Swift `WAVEncoder.wrapPCM16Mono`, and `OnlineSpeechSynthesisClient` for Gemini `x-goog-api-key` + 24kHz PCM->WAV, xAI Grok `/v1/tts`, OpenAI `gpt-4o-mini-tts`, and Custom `/audio/speech`, plus `AIza...` / `sk-...` redaction).
+- Extended `KeychainStore.swift` (`speechAPIKeyAccount`), `FileStore.swift` (`speechCacheDirectory`), `ReaderPreferences.swift` (`SpeechEngineKind`, `SpeechStylePreset`, `SpeechCustomConfiguration`, `SpeechRatePreset.audioPlayerRate`/`promptGuidance` while keeping `hasCustomTypography`/`resetTypographyDefaults` isolated), `Models.swift` (`ExplanationFollowUp` and backwards-compatible `LookupHistoryItem.followUps`), `ExplanationPromptTemplate.swift` (`FollowUpRequest`, `makeFollowUpPrompt`), `ExplanationResultParser.swift` (`parsePlainTextFromResponsesData`), `AIClient.swift` (`askFollowUp` on `OpenAIResponsesClient` and `PreviewAIClient`), `ReadingRepository.swift` (`appendFollowUp`, `deleteFollowUp`), and `HistoryQuery.swift` (follow-up search + `"追问笔记"` clipboard section).
+- Upgraded `SpeechService.swift` (hybrid `AVAudioPlayer` + `AVSpeechSynthesizer`, `loadingSpeechID`, `playbackGeneration` cancellation guard, Swift-6-safe `nonisolated` delegates, instant offline fallback with toast reason, and `installedOfflineVoiceQuality`), `ReaderViewModel.swift` (speech Keychain draft/save/remove, cache size/clear, follow-up async guard & persistence, fallback version `0.44.0` / `44`), `ReaderPane.swift` (fixed `28×28` Listen spinner), `ExplanationPanel.swift` (fixed-size Listen spinners + `FollowUpSectionView` with borderless annotations, hover-safe delete, single-line idle composer, focus-revealed 3 quick-ask chips with `0.18s` macOS blur guard, and `ScrollViewReader` auto-scroll), and `SettingsSheet.swift` (`Section("Pronunciation")` 5-tier engine picker, offline voice quality tip, 3-tier style, per-engine key block, cache size/clear, and updated `Section("Privacy")`).
+- Bumped `Scripts/package-macos-app.sh` to `0.44.0` build `44` and added 7 deterministic TDD checks in `Sources/NativeSpeakerCoreChecks/main.swift` using temp dirs, `InMemoryKeychainStore`, isolated `UserDefaults`, and `StubURLProtocol`.
+
+User value:
+
+- Readers can keep zero-setup offline speech (with natural interjection cleanup so `Ohhhh` no longer spells out letters) or switch to expressive Gemini/xAI Grok/OpenAI/Custom neural voices with cached replay and automatic offline fallback.
+- Readers can ask contextual follow-up questions directly at the bottom of any study note (with one-click Chinese quick prompts) and search/copy/review saved `追问笔记` alongside the main explanation.
+
+Verification:
+
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `swift run NativeSpeakerExplainQualityChecks`
+- `swift run NativeSpeakerSmokeTests`
+- `Scripts/verify-round.sh --no-ai-validation`
+- `NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh`
+- `codesign --verify --deep --strict "dist/MurMur Reader.app"`
+
+Reusable lesson:
+
+- On macOS SwiftUI, collapsing focus-revealed quick-action chips immediately on `@FocusState` blur drops chip button taps before they fire; a short cancellable `0.18s` blur delay preserves whisper-quiet idle states while guaranteeing reliable chip clicks.
+- When loading cached OpenAI/Custom TTS audio from disk (where server-side `speed` was already applied), reset `appliesClientPlaybackRate` by engine before `AVAudioPlayer` playback so non-1.0× speeds are not applied twice.
+
 ## R85 - Reader & Explain Studio Redesign + Offline Native Speech
 
 Date: 2026-12-14

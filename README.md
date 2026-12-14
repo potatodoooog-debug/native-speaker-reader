@@ -9,7 +9,7 @@ Display name: `MurMur Reader`. Internal package, storage, and Keychain identifie
 MurMur Reader is currently a macOS-first private beta.
 
 - Current verified product target: macOS 14+ on Apple Silicon.
-- Current local app version: `0.43.0` build `43`.
+- Current local app version: `0.44.0` build `44`.
 - Current distribution state: local ad-hoc signed `.app` for owner/developer testing.
 - Friend beta scope: one trusted macOS tester first, using the guide in `Docs/friend-beta-test-guide.md`.
 - Technical tester path: GitHub clone + CLI/agent quickstart in `Docs/technical-tester-quickstart.md`.
@@ -23,13 +23,13 @@ MurMur Reader is currently a macOS-first private beta.
 - Import pasted text, screenshots/images, and PDFs (including multi-file `Import` and drag-and-drop on Bookshelf).
 - Browse your entire library in the Dedicated Bookshelf (`Command + 0` or toolbar `Bookshelf` / `Reader`), featuring async PDF page-1 and top-aligned screenshot covers, reading progress, format filters, live search, 4 sort modes, Grid/List toggle, inline-validated Rename, and direct `★ N` favorites review jumps.
 - Customize Text/Screenshot reading typography in the Reader `Aa` popover (`Sans`/`Serif`, `14–22pt`, line spacing, centered reading width, and Light/Dark-adaptive `System`/`Warm Paper`/`Crisp` paper tones), and navigate PDFs with `Page X / N` jump, `− / Fit / +` zoom, and conditional `Outline` TOC popovers.
-- Trigger `Explain ⌘↩`, offline native English `Listen` (`AVSpeechSynthesizer` with configurable US/UK accent and `0.85×`/`1.0×`/`1.15×` speed in `Settings > Pronunciation`), or `Copy` directly from the floating liquid-glass pill near your Text or PDF selection.
+- Trigger `Explain ⌘↩`, `Listen` (offline `AVSpeechSynthesizer` with interjection anti-spelling cleanup by default, or optional expressive neural TTS via `Gemini`, `xAI Grok`, `OpenAI`, or `Custom` `/audio/speech` with `Natural`/`Storyteller`/`Coach` styles, 50 MB / 200-clip disk LRU cache, and automatic offline fallback), or `Copy` directly from the floating liquid-glass pill near your Text or PDF selection.
 - Extract text locally with PDFKit and Vision OCR.
 - Select words, sentences, or paragraphs in the reader.
 - Send only the selection plus nearby context to OpenAI for Chinese explanations.
 - Store API keys in Keychain.
 - Save lookup history automatically and mark useful items as favorites, grouped cleanly under each source book in the collapsible Library sidebar.
-- Review notes in the `Explain | History` segmented right panel with unified editorial study notes, speakable/copyable `可复用表达` phrase capsules, and instant History search (`All` / `Favorites` / `This Book`).
+- Review notes in the `Explain | History` segmented right panel with unified editorial study notes, speakable/copyable `可复用表达` phrase capsules, contextual Follow-up Q&A (`追问笔记`) with focus-revealed Chinese quick prompts, and instant History search (`All` / `Favorites` / `This Book`).
 - Jump from newly saved text Favorites or History items back to the original passage with a temporary Reader highlight.
 - Review History and Favorites comfortably across balanced, reader-focused, and explain-focused layouts after the latest desktop app polish pass.
 - Switch between saved layout presets for reading-focused, balanced, review, split-screen, or custom workflows.

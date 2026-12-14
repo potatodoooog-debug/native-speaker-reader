@@ -59,6 +59,13 @@ struct NativeSpeakerCoreChecks {
         try historyClipboardFormatterProducesCleanReadableNote()
         try floatingSelectionPlacementHandlesAboveFlipFallbackAndClamping()
         try libraryAndHistorySchemasRemainUnchangedAfterR85Preferences()
+        try offlineSpeechTextNormalizerCollapsesElongatedInterjectionsSafely()
+        try wavEncoderBuildsValidRIFFHeaderForPCM24kHz()
+        try speechAudioCacheStoresHitsEvictsLRUAndClears()
+        try speechAPIKeyStoreIsolatesEnginesAndReusesOpenAIKeySafely()
+        try await onlineSpeechSynthesisClientFormatsRequestsAndRedactsErrors()
+        try await followUpPersistsBackwardsCompatiblyAndIntegratesSearchAndClipboard()
+        try readerPreferencesSpeechFieldsRoundTripWithoutBreakingTypographyReset()
         try semanticVersionComparesReleaseAndPrereleaseVersions()
         try appUpdateEnvironmentDetectsLocalGitAndStandaloneModes()
         try await localGitUpdaterChecksBehindCountAndDirtyState()
@@ -2464,6 +2471,449 @@ struct NativeSpeakerCoreChecks {
         try check(reloadedRepo.documents.first?.id == document.id, "Document did not round-trip.")
         try check(reloadedRepo.history.first?.id == item.id, "History item did not round-trip.")
         try check(ReadingStateStore(defaults: defaults).loadReaderPreferences() == customPrefs, "Preferences did not stay intact in UserDefaults.")
+    }
+
+    private static func offlineSpeechTextNormalizerCollapsesElongatedInterjectionsSafely() throws {
+        try check(OfflineSpeechTextNormalizer.normalize("Ohhhh, really?") == "Oh, really?", "Should collapse 'Ohhhh' to 'Oh'.")
+        try check(OfflineSpeechTextNormalizer.normalize("OHHHH noooo!") == "Oh no!", "Should collapse all-caps 'OHHHH noooo!' to 'Oh no!'.")
+        try check(OfflineSpeechTextNormalizer.normalize("ummmm... hmmmm, yessss!") == "um... hmm, yes!", "Should collapse ummmm/hmmmm/yessss.")
+        try check(OfflineSpeechTextNormalizer.normalize("soooo good") == "so good", "Should collapse 'soooo' to 'so'.")
+        try check(OfflineSpeechTextNormalizer.normalize("pleaaase waitttt") == "please wait", "General fallback should collapse 3+ repeated letters.")
+        try check(OfflineSpeechTextNormalizer.normalize("aaahhh uhhhh shhhh wowwww whoooaa") == "ah uh shh wow whoa", "Should normalize common interjections.")
+
+        let untouched = "I see how you feel about Book III on www.example.com."
+        try check(OfflineSpeechTextNormalizer.normalize(untouched) == untouched, "Normal double-letter words, Roman numeral III, and www must stay untouched.")
+    }
+
+    private static func wavEncoderBuildsValidRIFFHeaderForPCM24kHz() throws {
+        let pcmData = Data((0..<480).map { UInt8($0 % 251) })
+        let wavData = WAVEncoder.wrapPCM16Mono(pcmData, sampleRate: 24_000)
+
+        try check(wavData.count == 44 + 480, "WAV output length was \(wavData.count), expected \(44 + 480).")
+        try check(String(data: wavData.subdata(in: 0..<4), encoding: .ascii) == "RIFF", "Missing RIFF header magic.")
+        try check(String(data: wavData.subdata(in: 8..<12), encoding: .ascii) == "WAVE", "Missing WAVE header magic.")
+        try check(String(data: wavData.subdata(in: 12..<16), encoding: .ascii) == "fmt ", "Missing fmt chunk magic.")
+        try check(String(data: wavData.subdata(in: 36..<40), encoding: .ascii) == "data", "Missing data chunk magic.")
+
+        func readUInt32LE(at offset: Int) -> UInt32 {
+            wavData.subdata(in: offset..<(offset + 4)).withUnsafeBytes {
+                UInt32(littleEndian: $0.load(as: UInt32.self))
+            }
+        }
+        func readUInt16LE(at offset: Int) -> UInt16 {
+            wavData.subdata(in: offset..<(offset + 2)).withUnsafeBytes {
+                UInt16(littleEndian: $0.load(as: UInt16.self))
+            }
+        }
+
+        try check(readUInt32LE(at: 4) == UInt32(36 + 480), "RIFF chunk size mismatch.")
+        try check(readUInt32LE(at: 16) == 16, "Subchunk1Size must be 16 for PCM.")
+        try check(readUInt16LE(at: 20) == 1, "AudioFormat must be 1 (PCM).")
+        try check(readUInt16LE(at: 22) == 1, "NumChannels must be 1 (mono).")
+        try check(readUInt32LE(at: 24) == 24_000, "SampleRate must be 24000.")
+        try check(readUInt32LE(at: 28) == 48_000, "ByteRate must be 48000.")
+        try check(readUInt16LE(at: 32) == 2, "BlockAlign must be 2.")
+        try check(readUInt16LE(at: 34) == 16, "BitsPerSample must be 16.")
+        try check(readUInt32LE(at: 40) == 480, "Subchunk2Size must be 480.")
+        try check(wavData.subdata(in: 44..<wavData.count) == pcmData, "PCM payload bytes changed.")
+    }
+
+    private static func speechAudioCacheStoresHitsEvictsLRUAndClears() throws {
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let fileStore = FileStore(rootDirectory: root)
+        let cache = SpeechAudioCache(fileStore: fileStore, maxBytes: 1200, maxFiles: 3)
+
+        let key1 = SpeechAudioCache.cacheKey(engine: .gemini, style: .conversational, accent: .us, rate: .normal, model: "m", voice: "Aoede", text: "one", emotionHint: nil)
+        let key2 = SpeechAudioCache.cacheKey(engine: .gemini, style: .conversational, accent: .us, rate: .normal, model: "m", voice: "Aoede", text: "two", emotionHint: nil)
+        let key3 = SpeechAudioCache.cacheKey(engine: .gemini, style: .conversational, accent: .us, rate: .normal, model: "m", voice: "Aoede", text: "three", emotionHint: nil)
+        let key4 = SpeechAudioCache.cacheKey(engine: .gemini, style: .conversational, accent: .us, rate: .normal, model: "m", voice: "Aoede", text: "four", emotionHint: nil)
+
+        try check(key1.count == 64 && key1 != key2, "Cache keys should be distinct 64-char SHA-256 hex strings.")
+
+        let clip1 = SynthesizedAudioClip(data: Data(repeating: 0x11, count: 350), fileExtension: "wav", appliesClientPlaybackRate: true)
+        let clip2 = SynthesizedAudioClip(data: Data(repeating: 0x22, count: 350), fileExtension: "wav", appliesClientPlaybackRate: true)
+        let clip3 = SynthesizedAudioClip(data: Data(repeating: 0x33, count: 350), fileExtension: "wav", appliesClientPlaybackRate: true)
+        let clip4 = SynthesizedAudioClip(data: Data(repeating: 0x44, count: 350), fileExtension: "mp3", appliesClientPlaybackRate: true)
+
+        _ = try cache.store(clip1, forKey: key1)
+        Thread.sleep(forTimeInterval: 0.015)
+        _ = try cache.store(clip2, forKey: key2)
+        Thread.sleep(forTimeInterval: 0.015)
+        _ = try cache.store(clip3, forKey: key3)
+        Thread.sleep(forTimeInterval: 0.015)
+
+        // Touch clip1 so clip2 becomes the least recently used entry.
+        let hit1 = cache.cachedClip(forKey: key1)
+        try check(hit1?.data == clip1.data && hit1?.fileExtension == "wav", "Expected cache hit on clip1.")
+        Thread.sleep(forTimeInterval: 0.015)
+
+        _ = try cache.store(clip4, forKey: key4)
+
+        try check(cache.totalByteSize() <= 1200, "Cache size \(cache.totalByteSize()) exceeded maxBytes 1200.")
+        try check(cache.cachedClip(forKey: key2) == nil, "LRU clip2 should have been evicted.")
+        try check(cache.cachedClip(forKey: key1)?.data == clip1.data, "Recently accessed clip1 should stay cached.")
+        try check(cache.cachedClip(forKey: key3)?.data == clip3.data, "clip3 should stay cached.")
+        try check(cache.cachedClip(forKey: key4)?.data == clip4.data, "Newly stored clip4 should stay cached.")
+
+        try cache.clearAll()
+        try check(cache.totalByteSize() == 0, "clearAll() must reset totalByteSize() to 0.")
+        try check(cache.cachedClip(forKey: key4) == nil, "clearAll() must remove cached clips.")
+    }
+
+    private static func speechAPIKeyStoreIsolatesEnginesAndReusesOpenAIKeySafely() throws {
+        let keychain = InMemoryKeychainStore()
+        let speechStore = SpeechAPIKeyStore(secretStore: keychain)
+        let providerStore = ProviderAPIKeyStore(secretStore: keychain)
+
+        try speechStore.saveDedicatedKey("AIza-gemini-speech", for: .gemini)
+        let hasGeminiSpeech = try speechStore.hasDedicatedKey(for: .gemini)
+        let grokSpeech = try speechStore.readDedicatedKey(for: .xaiGrok)
+        let openAISpeech = try speechStore.readDedicatedKey(for: .openAI)
+        let grokEffective = try speechStore.effectiveKey(for: .xaiGrok, providerKeyStore: providerStore)
+        try check(hasGeminiSpeech, "Gemini dedicated speech key should be saved.")
+        try check(grokSpeech == nil, "Gemini key must not leak to xAI Grok.")
+        try check(openAISpeech == nil, "Gemini key must not leak to OpenAI.")
+        try check(grokEffective == nil, "xAI Grok should have no effective key.")
+
+        try providerStore.saveKey("sk-openai-shared-text", forPresetID: AIProviderPreset.openAI.id)
+        let sharedEffective = try speechStore.effectiveKey(for: .openAI, providerKeyStore: providerStore)
+        try check(sharedEffective?.key == "sk-openai-shared-text" && sharedEffective?.usesSharedOpenAIKey == true, "OpenAI speech should fall back to saved OpenAI text key.")
+
+        try speechStore.saveDedicatedKey("sk-openai-dedicated-speech", for: .openAI)
+        let dedicatedEffective = try speechStore.effectiveKey(for: .openAI, providerKeyStore: providerStore)
+        try check(dedicatedEffective?.key == "sk-openai-dedicated-speech" && dedicatedEffective?.usesSharedOpenAIKey == false, "Dedicated OpenAI speech key should override shared text key.")
+
+        try speechStore.deleteDedicatedKey(for: .openAI)
+        let hasDedicatedAfterDelete = try speechStore.hasDedicatedKey(for: .openAI)
+        try check(!hasDedicatedAfterDelete, "Dedicated OpenAI speech key should be deleted.")
+        let fallbackAfterDelete = try speechStore.effectiveKey(for: .openAI, providerKeyStore: providerStore)
+        try check(fallbackAfterDelete?.key == "sk-openai-shared-text" && fallbackAfterDelete?.usesSharedOpenAIKey == true, "Deleting dedicated speech key must fall back to OpenAI text key.")
+        let openAITextKeyAfterDelete = try providerStore.readKey(forPresetID: AIProviderPreset.openAI.id)
+        try check(openAITextKeyAfterDelete == "sk-openai-shared-text", "deleteDedicatedKey must never delete api-key.openai.")
+
+        var rejectedEmpty = false
+        do {
+            try speechStore.saveDedicatedKey("  \n ", for: .gemini)
+        } catch SpeechSynthesisError.missingAPIKey(.gemini) {
+            rejectedEmpty = true
+        }
+        try check(rejectedEmpty, "Empty speech API key should throw missingAPIKey.")
+    }
+
+    private static func onlineSpeechSynthesisClientFormatsRequestsAndRedactsErrors() async throws {
+        func readRequestBodyData(_ request: URLRequest) -> Data {
+            if let body = request.httpBody {
+                return body
+            }
+            guard let stream = request.httpBodyStream else {
+                return Data()
+            }
+            stream.open()
+            defer { stream.close() }
+            var data = Data()
+            let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: 4096)
+            defer { buffer.deallocate() }
+            while stream.hasBytesAvailable {
+                let read = stream.read(buffer, maxLength: 4096)
+                if read > 0 {
+                    data.append(buffer, count: read)
+                } else {
+                    break
+                }
+            }
+            return data
+        }
+
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [StubURLProtocol.self]
+        let session = URLSession(configuration: configuration)
+        let client = OnlineSpeechSynthesisClient(session: session)
+
+        // 1. Gemini TTS request + base64 PCM -> WAV wrapping
+        let samplePCM = Data((0..<480).map { UInt8($0 % 200) })
+        StubURLProtocol.handler = { request in
+            try check(
+                request.url?.absoluteString == "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent",
+                "Unexpected Gemini endpoint: \(request.url?.absoluteString ?? "nil")"
+            )
+            try check(request.url?.query == nil, "Gemini API key must never be placed in URL query string.")
+            try check(request.value(forHTTPHeaderField: "x-goog-api-key") == "AIza-test-key", "Missing x-goog-api-key header.")
+
+            let bodyData = readRequestBodyData(request)
+            let json = try JSONSerialization.jsonObject(with: bodyData) as? [String: Any]
+            let genConfig = json?["generationConfig"] as? [String: Any]
+            let modalities = genConfig?["responseModalities"] as? [String]
+            let speechConfig = genConfig?["speechConfig"] as? [String: Any]
+            let voiceConfig = speechConfig?["voiceConfig"] as? [String: Any]
+            let prebuilt = voiceConfig?["prebuiltVoiceConfig"] as? [String: Any]
+            try check(modalities == ["AUDIO"], "Gemini responseModalities must be [AUDIO].")
+            try check(prebuilt?["voiceName"] as? String == "Aoede", "Gemini conversational voice should be Aoede.")
+
+            let responsePayload: [String: Any] = [
+                "candidates": [
+                    [
+                        "content": [
+                            "parts": [
+                                [
+                                    "inlineData": [
+                                        "mimeType": "audio/L16;codec=pcm;rate=24000",
+                                        "data": samplePCM.base64EncodedString()
+                                    ]
+                                ]
+                            ]
+                        ]
+                    ]
+                ]
+            ]
+            let responseData = try JSONSerialization.data(withJSONObject: responsePayload)
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!
+            return (response, responseData)
+        }
+
+        let geminiClip = try await client.synthesize(
+            SpeechSynthesisRequest(text: "Ohhhh, really?", engine: .gemini, style: .conversational, accent: .us, rate: .normal),
+            apiKey: "AIza-test-key"
+        )
+        try check(geminiClip.fileExtension == "wav", "Gemini PCM should wrap as wav.")
+        try check(geminiClip.appliesClientPlaybackRate == true, "Gemini clip should apply client playback rate.")
+        try check(geminiClip.data.count == 44 + 480, "Wrapped WAV length mismatch.")
+        try check(String(data: geminiClip.data.subdata(in: 0..<4), encoding: .ascii) == "RIFF", "Gemini WAV missing RIFF header.")
+
+        // 2. xAI Grok TTS request
+        let mp3Stub = Data([0x49, 0x44, 0x33, 0x01, 0x02, 0x03])
+        StubURLProtocol.handler = { request in
+            try check(request.url?.absoluteString == "https://api.x.ai/v1/tts", "Unexpected xAI endpoint.")
+            try check(request.value(forHTTPHeaderField: "Authorization") == "Bearer xai-test-key", "Missing xAI Bearer auth.")
+            let bodyData = readRequestBodyData(request)
+            let json = try JSONSerialization.jsonObject(with: bodyData) as? [String: Any]
+            try check(json?["text"] as? String == "Hello there", "xAI text mismatch.")
+            try check(json?["voice_id"] as? String == "sal", "xAI warmNarrative voice_id should be sal.")
+            try check(json?["language"] as? String == "en-GB", "xAI language should be en-GB.")
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": "audio/mpeg"])!
+            return (response, mp3Stub)
+        }
+        let grokClip = try await client.synthesize(
+            SpeechSynthesisRequest(text: "Hello there", engine: .xaiGrok, style: .warmNarrative, accent: .uk, rate: .slow),
+            apiKey: "xai-test-key"
+        )
+        try check(grokClip.fileExtension == "mp3" && grokClip.data == mp3Stub, "xAI should return mp3 clip.")
+        try check(grokClip.appliesClientPlaybackRate == true, "xAI clip should apply client playback rate.")
+
+        // 3. OpenAI TTS request
+        StubURLProtocol.handler = { request in
+            try check(request.url?.absoluteString == "https://api.openai.com/v1/audio/speech", "Unexpected OpenAI TTS endpoint.")
+            try check(request.value(forHTTPHeaderField: "Authorization") == "Bearer sk-test-key", "Missing OpenAI Bearer auth.")
+            let bodyData = readRequestBodyData(request)
+            let json = try JSONSerialization.jsonObject(with: bodyData) as? [String: Any]
+            try check(json?["model"] as? String == "gpt-4o-mini-tts", "OpenAI TTS model mismatch.")
+            try check(json?["voice"] as? String == "alloy", "OpenAI crispCoach voice should be alloy.")
+            try check(json?["instructions"] as? String != nil, "OpenAI gpt-4o-mini-tts should include instructions.")
+            let speed = json?["speed"] as? Double ?? 0
+            try check(abs(speed - 1.15) < 0.01, "OpenAI brisk speed should be 1.15.")
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": "audio/mpeg"])!
+            return (response, mp3Stub)
+        }
+        let openAIClip = try await client.synthesize(
+            SpeechSynthesisRequest(text: "Good morning", engine: .openAI, style: .crispCoach, accent: .us, rate: .brisk),
+            apiKey: "sk-test-key"
+        )
+        try check(openAIClip.fileExtension == "mp3" && openAIClip.appliesClientPlaybackRate == false, "OpenAI server-side speed should set appliesClientPlaybackRate = false.")
+
+        // 4. Error classification & secret redaction (401, 429, 400)
+        StubURLProtocol.handler = { request in
+            let response = HTTPURLResponse(url: request.url!, statusCode: 401, httpVersion: nil, headerFields: nil)!
+            return (response, Data("{\"error\":{\"message\":\"Bad key AIzaSyLeak123456\"}}".utf8))
+        }
+        var caughtAuth = false
+        do {
+            _ = try await client.synthesize(SpeechSynthesisRequest(text: "Test", engine: .gemini), apiKey: "AIza-bad")
+        } catch SpeechSynthesisError.authenticationFailed(.gemini) {
+            caughtAuth = true
+        }
+        try check(caughtAuth, "401 should map to authenticationFailed(.gemini).")
+
+        StubURLProtocol.handler = { request in
+            let response = HTTPURLResponse(url: request.url!, statusCode: 429, httpVersion: nil, headerFields: nil)!
+            return (response, Data("rate limit".utf8))
+        }
+        var caughtRateLimit = false
+        do {
+            _ = try await client.synthesize(SpeechSynthesisRequest(text: "Test", engine: .openAI), apiKey: "sk-test")
+        } catch SpeechSynthesisError.rateLimited(.openAI) {
+            caughtRateLimit = true
+        }
+        try check(caughtRateLimit, "429 should map to rateLimited(.openAI).")
+
+        StubURLProtocol.handler = { request in
+            let response = HTTPURLResponse(url: request.url!, statusCode: 400, httpVersion: nil, headerFields: nil)!
+            return (response, Data("{\"error\":{\"message\":\"Rejected AIzaSySecret123456 and sk-secret-abcdef token\"}}".utf8))
+        }
+        do {
+            _ = try await client.synthesize(SpeechSynthesisRequest(text: "Test", engine: .gemini), apiKey: "AIza-test")
+            throw CheckFailure("400 should throw requestFailed.")
+        } catch let error as SpeechSynthesisError {
+            guard case .requestFailed(400, let message) = error else {
+                throw CheckFailure("Expected requestFailed(400, _), got \(error).")
+            }
+            try check(!message.contains("AIzaSySecret") && !message.contains("sk-secret-abcdef"), "Secret keys leaked in speech error: \(message)")
+        }
+    }
+
+    @MainActor
+    private static func followUpPersistsBackwardsCompatiblyAndIntegratesSearchAndClipboard() async throws {
+        // 1. Decode legacy LookupHistoryItem JSON without "followUps" key
+        let itemID = UUID()
+        let legacyJSON = """
+        {
+          "id": "\(itemID.uuidString)",
+          "selectedText": "take it with a grain of salt",
+          "surroundingContext": "Context sentence.",
+          "documentKindRawValue": "text",
+          "explanationSummary": "不要全信。",
+          "grammarNotes": "固定习语。",
+          "usageScenarios": "新闻阅读",
+          "keyPhrases": "grain of salt",
+          "naturalExpressionNotes": "口语常用。",
+          "isFavorite": false,
+          "createdAt": 0
+        }
+        """.data(using: .utf8)!
+        let decodedLegacy = try JSONDecoder().decode(LookupHistoryItem.self, from: legacyJSON)
+        try check(decodedLegacy.followUps.isEmpty, "Legacy LookupHistoryItem without followUps key should decode with empty followUps.")
+
+        // 2. Repository persistence + 8-field ReadingDocument guard
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let fileStore = FileStore(rootDirectory: root)
+        let repository = LocalReadingRepository(fileStore: fileStore)
+        let docSourceURL = root.appending(path: "followup-doc.txt")
+        let docText = "That meeting was a lot to take in."
+        try docText.write(to: docSourceURL, atomically: true, encoding: .utf8)
+        let doc = try repository.addImportedDocument(title: "Follow-up Doc", kind: .text, text: docText, originalURL: docSourceURL)
+        let lookupReq = LookupRequest(selectedText: "a lot to take in", surroundingContext: doc.textContent, documentKind: .text)
+        let lookupRes = ExplanationResult(
+            chineseExplanation: "信息量很大，一时消化不了。",
+            grammarAnalysis: "名词短语 + 不定式定语。",
+            usageScenarios: ["会后交流"],
+            keyPhrases: ["a lot to take in"],
+            naturalExpressionNotes: "很地道的口语。"
+        )
+        let savedItem = try repository.recordLookup(document: doc, request: lookupReq, result: lookupRes)
+
+        let turn = ExplanationFollowUp(
+            question: "换更口语的说法",
+            answer: "更口语一点可以说 That was overwhelming 或 My brain is fried."
+        )
+        try repository.appendFollowUp(turn, toHistoryItemID: savedItem.id)
+
+        let reloaded = LocalReadingRepository(fileStore: fileStore)
+        try check(reloaded.history.first?.followUps.count == 1, "Appended follow-up did not persist across reload.")
+        try check(reloaded.history.first?.followUps.first?.answer.contains("overwhelming") == true, "Follow-up answer mismatch after reload.")
+
+        // Verify ReadingDocument still has exact 8 keys in Library.json
+        let libraryData = try Data(contentsOf: root.appending(path: "Library.json"))
+        let jsonObject = try JSONSerialization.jsonObject(with: libraryData) as? [String: Any]
+        let docsArray = jsonObject?["documents"] as? [[String: Any]]
+        let docKeys = Set(docsArray?.first?.keys.map { $0 } ?? [])
+        let expectedDocKeys: Set<String> = ["id", "title", "kindRawValue", "fileName", "textContent", "createdAt", "updatedAt", "readingProgress"]
+        try check(docKeys == expectedDocKeys, "ReadingDocument 8-field schema changed: \(docKeys)")
+
+        // 3. HistoryQuery searches followUps question and answer
+        try check(HistoryQuery.filter(reloaded.history, searchQuery: "换更口语").count == 1, "HistoryQuery should match follow-up question.")
+        try check(HistoryQuery.filter(reloaded.history, searchQuery: "overwhelming").count == 1, "HistoryQuery should match follow-up answer.")
+        try check(HistoryQuery.filter(reloaded.history, searchQuery: "nonexistent-xyz").isEmpty, "HistoryQuery should not match absent query.")
+
+        // 4. HistoryClipboardFormatter formats & omits followUps cleanly
+        if let currentItem = reloaded.history.first {
+            let formatted = HistoryClipboardFormatter.format(item: currentItem)
+            try check(formatted.contains("追问笔记"), "Clipboard output should include 追问笔记 section.")
+            try check(formatted.contains("Q: 换更口语的说法"), "Clipboard output should include Q: line.")
+            try check(formatted.contains("A: 更口语一点可以说 That was overwhelming"), "Clipboard output should include A: line.")
+        }
+
+        try reloaded.deleteFollowUp(id: turn.id, fromHistoryItemID: savedItem.id)
+        let reloadedAfterDelete = LocalReadingRepository(fileStore: fileStore)
+        try check(reloadedAfterDelete.history.first?.followUps.isEmpty == true, "deleteFollowUp did not persist.")
+        if let clearedItem = reloadedAfterDelete.history.first {
+            let formattedWithoutFollowUps = HistoryClipboardFormatter.format(item: clearedItem)
+            try check(!formattedWithoutFollowUps.contains("追问笔记"), "Clipboard output should omit 追问笔记 when followUps is empty.")
+        }
+
+        // 5. PreviewAIClient.askFollowUp deterministic response
+        let followUpRequest = FollowUpRequest(
+            selectedText: "a lot to take in",
+            surroundingContext: doc.textContent,
+            explanationSummary: lookupRes.chineseExplanation,
+            grammarNotes: lookupRes.grammarAnalysis,
+            naturalExpressionNotes: lookupRes.naturalExpressionNotes,
+            previousTurns: [],
+            question: "给两个生活例句",
+            documentKind: .text
+        )
+        let previewAnswer = try await PreviewAIClient().askFollowUp(followUpRequest, apiKey: "")
+        try check(!previewAnswer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, "PreviewAIClient.askFollowUp must return non-empty answer.")
+    }
+
+    private static func readerPreferencesSpeechFieldsRoundTripWithoutBreakingTypographyReset() throws {
+        let defaultsSuiteName = "NativeSpeakerCoreChecks-R86Prefs-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: defaultsSuiteName)!
+        defer {
+            defaults.removePersistentDomain(forName: defaultsSuiteName)
+        }
+
+        // 1. Legacy R85 JSON missing speechEngine / speechStyle / speechCustomConfiguration
+        let legacyJSON = """
+        {
+          "fontFamily": "serif",
+          "fontSize": 18,
+          "lineSpacing": "relaxed",
+          "contentWidth": "wide",
+          "paperTone": "warmPaper",
+          "speechAccent": "uk",
+          "speechRate": "slow"
+        }
+        """.data(using: .utf8)!
+        defaults.set(legacyJSON, forKey: "NativeSpeakerReader.readerPreferences")
+
+        let store = ReadingStateStore(defaults: defaults)
+        let migrated = store.loadReaderPreferences()
+        try check(migrated.fontFamily == .serif && migrated.speechAccent == .uk, "Legacy typography/speech fields should decode.")
+        try check(migrated.speechEngine == .systemOffline, "Missing speechEngine should default to .systemOffline.")
+        try check(migrated.speechStyle == .conversational, "Missing speechStyle should default to .conversational.")
+        try check(migrated.speechCustomConfiguration == .default, "Missing speechCustomConfiguration should default cleanly.")
+
+        // 2. Round-trip new R86 speech fields
+        let customConfig = SpeechCustomConfiguration(baseURL: "  https://tts.example.com/v1  ", model: " custom-tts ", voice: " nova ")
+        var prefs = ReaderPreferences.default
+        prefs.speechEngine = .gemini
+        prefs.speechStyle = .warmNarrative
+        prefs.speechAccent = .uk
+        prefs.speechRate = .brisk
+        prefs.speechCustomConfiguration = customConfig
+
+        try check(!prefs.hasCustomTypography, "Changing speech engine/style/custom config must NOT mark typography as customized.")
+
+        store.saveReaderPreferences(prefs)
+        let reloaded = store.loadReaderPreferences()
+        try check(reloaded.speechEngine == .gemini, "speechEngine did not round-trip.")
+        try check(reloaded.speechStyle == .warmNarrative, "speechStyle did not round-trip.")
+        try check(reloaded.speechCustomConfiguration == customConfig.normalized, "speechCustomConfiguration did not round-trip normalized.")
+
+        // 3. resetTypographyDefaults preserves ALL speech fields
+        var mixed = reloaded
+        mixed.fontFamily = .serif
+        mixed.fontSize = 20
+        mixed.paperTone = .warmPaper
+        try check(mixed.hasCustomTypography, "Mixed preferences should report hasCustomTypography == true.")
+        mixed.resetTypographyDefaults()
+        try check(!mixed.hasCustomTypography, "resetTypographyDefaults should clear typography customizations.")
+        try check(mixed.speechEngine == .gemini, "resetTypographyDefaults must preserve speechEngine.")
+        try check(mixed.speechStyle == .warmNarrative, "resetTypographyDefaults must preserve speechStyle.")
+        try check(mixed.speechAccent == .uk, "resetTypographyDefaults must preserve speechAccent.")
+        try check(mixed.speechRate == .brisk, "resetTypographyDefaults must preserve speechRate.")
+        try check(mixed.speechCustomConfiguration == customConfig.normalized, "resetTypographyDefaults must preserve speechCustomConfiguration.")
     }
 
     private static func check(_ condition: @autoclosure () -> Bool, _ message: String) throws {

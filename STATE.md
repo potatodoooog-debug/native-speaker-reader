@@ -4,15 +4,15 @@ Last updated: 2026-12-14
 
 ## Current Snapshot
 
-- Latest round: R85 Reader & Explain Studio Redesign + Offline Native Speech (`ExplanationPanel` `Explain | History` segmented workspace, unified editorial `ExplanationNoteView`, interactive `可复用表达` phrase capsules, floating liquid-glass selection pill, `Aa` typography popover with dynamic paper tones, PDF page jump/zoom/outline controls, and offline `AVSpeechSynthesizer` English pronunciation).
-- Latest tag target: `r85-reader-explain-redesign-review` (base: `r85-reader-explain-redesign`).
+- Latest round: R86 Expressive Neural Speech + Follow-up Q&A (`SpeechAPIKeyStore` per-engine Keychain isolation, 5 voice engine presets `System Offline`/`Gemini`/`xAI Grok`/`OpenAI`/`Custom`, 3 tone styles `Natural`/`Storyteller`/`Coach`, `SpeechAudioCache` 50 MB / 200-clip disk LRU cache, `OfflineSpeechTextNormalizer` anti-spelling fallback + installed voice quality inspection, fixed-size loading spinners on Listen buttons, and whisper-quiet `FollowUpSectionView` study annotations with focus-revealed Chinese quick-ask chips, 0.18s macOS blur guard, and `HistoryQuery` / `HistoryClipboardFormatter` integration).
+- Latest tag target: `r86-expressive-speech-followup` (previous: `r85-reader-explain-redesign-review`).
 - Previous round: R84 Dedicated Bookshelf (`r84-dedicated-bookshelf`).
 - App display name: `MurMur Reader`.
 - Internal package/product, bundle id, Keychain service (`"NativeSpeakerReader"`), UserDefaults keys, and Application Support directory still use `NativeSpeakerReader`.
 - Current double-click app path: `dist/MurMur Reader.app`.
 - Current Desktop launcher: `~/Desktop/MurMur Reader`.
 - Current release posture: private friend beta planning (macOS 14+ Apple Silicon first), not public release.
-- Current local app version: `0.43.0` build `43`.
+- Current local app version: `0.44.0` build `44`.
 - Technical tester entry path: GitHub clone + CLI/agent quickstart in `Docs/technical-tester-quickstart.md` (zip fallback: `MurMur Reader-0.40.0-friend-beta.1-macos-arm64.zip` in `dist/`).
 
 ## Standard Commands
@@ -47,11 +47,12 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 - Dedicated Bookshelf: `BookshelfView` (`Cmd + 0` or toolbar `Bookshelf` / `Reader` button) provides Grid/List views, `All`/`PDF`/`Screenshots`/`Text` filters, search, 4 sort modes, `BookshelfProgressFormatter` progress labels, drag-and-drop multi-file import, inline-validated `RenameDocumentSheet` (shared in `RenameDocumentSheet.swift` across Bookshelf, Reader `⋯` menu, and Library context menu), confirmed delete, and `★ N` review jumps linked to R83's sidebar. Cold start opens directly into the last-read document (or Bookshelf if the library is empty).
 - Async Cover Cache: `CoverThumbnailService` renders PDF page-1 thumbnails and 480px downsampled image thumbnails off the main thread as `Sendable` PNG `Data` cached in `<Application Support>/NativeSpeakerReader/Thumbnails/<UUID>.png` and `@MainActor` `NSCache`, without modifying `Library.json`'s 8-field schema.
 - Reader Studio & Floating Selection Pill: `ReaderPreferences` persists font (`Sans`/`Serif`), size (`14–22pt`), line spacing, centered reading width, dynamic Light/Dark paper tones (`System`/`Warm Paper`/`Crisp`), and speech accent/speed in `UserDefaults` (`ReadingStateStore`). `SelectableReadingTextView` applies typography/tone updates without resetting scroll or clearing active reveal highlights; `PDFKitReadingView` adds `Page X / N` jump popover, zoom (`− / Fit / +`), and conditional `Outline` TOC popover. Both emit `isFlipped`-safe selection overlay rects on mouse-up / debounce (and dismiss immediately on scroll) for `FloatingSelectionPill` (`Explain ⌘↩`, `Listen`, `Copy`).
-- Explain Studio & Offline Native Speech: `ExplanationPanel` uses an `Explain | History` segmented workspace, unified `ExplanationNoteView` (1-click Favorite, Listen, Copy formatted note, interactive `PhraseCapsuleFlowLayout` chips), calm skeleton loading, and `HistoryQuery` live search + `All / Favorites` + `This Book` scope filters with permanently mounted `HistoryRow` icon buttons. `SpeechService` wraps `AVSpeechSynthesizer` with utterance-token race guarding and `SettingsSheet > Pronunciation` (`US/UK`, `0.85×/1.0×/1.15×`, `Test Voice`).
+- Explain Studio & Offline Native Speech: `ExplanationPanel` uses an `Explain | History` segmented workspace, unified `ExplanationNoteView` (1-click Favorite, Listen, Copy formatted note, interactive `PhraseCapsuleFlowLayout` chips), calm skeleton loading, and `HistoryQuery` live search + `All / Favorites` + `This Book` scope filters with permanently mounted `HistoryRow` icon buttons.
+- Expressive Neural Speech & Follow-up Q&A: `SpeechService` pairs `AVAudioPlayer` (cached/online WAV & MP3 via `OnlineSpeechSynthesisClient` and 50 MB / 200-clip SHA-256 `SpeechAudioCache`) with `AVSpeechSynthesizer` (`OfflineSpeechTextNormalizer` + `installedOfflineVoiceQuality`), using `loadingSpeechID` and `playbackGeneration` cancellation guards plus Swift-6-safe `nonisolated` delegates; `SpeechAPIKeyStore` isolates `speech-api-key.<engineID>` with safe `.openAI` fallback to `api-key.openai`. `FollowUpSectionView` embeds borderless `追问笔记` annotations in `LookupHistoryItem.followUps` (without altering `ReadingDocument`'s 8-field `Library.json` schema), with focus-revealed 3 quick-ask chips (`0.18s` macOS blur guard), `ScrollViewReader` auto-scroll, and automatic `HistoryQuery` / `HistoryClipboardFormatter` integration.
 - Keep API keys in Keychain or local env vars only; never commit secrets, real user data, or hardcoded user home directory paths.
 - Keep `LOOP.md` lightweight: update `STATE.md` + `Docs/maintenance-log.md` every round, `README.md` / `Docs/manual-app-smoke-test.md` when behavior changes, and `Docs/dashboard.html` on visual milestones.
 
 ## Next Candidate Tasks
 
-1. Double-click desktop `MurMur Reader` to visually verify R85 (floating selection pill across Text & PDF, `Aa` typography & Warm Paper in Light/Dark mode, PDF page jump/zoom/outline, `Explain | History` studio note, and offline pronunciation) and refresh `Docs/dashboard.html` screenshots after visual review if desired.
+1. Double-click desktop `MurMur Reader` to visually verify R86 (fixed-size Listen loading spinners, offline `"Ohhhh, I didn't realize you meant that!"` pronunciation, optional Gemini/Grok/OpenAI neural voice playback & instant offline fallback, and `ExplanationNoteView` `追问笔记` composer/chips/annotations) and refresh `Docs/dashboard.html` screenshots after visual review if desired.
 2. Send GitHub/CLI quickstart & updater workflow to technical friend tester and collect feedback (`Docs/technical-tester-quickstart.md`).

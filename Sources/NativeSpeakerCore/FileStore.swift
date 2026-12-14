@@ -71,6 +71,12 @@ public struct FileStore: Sendable {
         try? FileManager.default.removeItem(at: url)
     }
 
+    public func speechCacheDirectory() throws -> URL {
+        let directory = rootDirectory.appending(path: "SpeechCache", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        return directory
+    }
+
     private func slug(_ value: String) -> String {
         let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-_"))
         let scalars = value.unicodeScalars.map { allowed.contains($0) ? Character($0) : "-" }

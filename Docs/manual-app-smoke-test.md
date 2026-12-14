@@ -431,6 +431,19 @@ Expected purpose: make icon-only controls predictable before clicking.
 
 Pass criteria: top toolbar controls can be understood before clicking, without waiting for macOS system tooltip timing.
 
+## Expressive Neural Speech & Follow-up Q&A Check (R86)
+
+Expected purpose: verify offline anti-spelling pronunciation, optional online neural TTS settings/fallback/cache, and contextual Follow-up Q&A (`追问笔记`).
+
+1. Open `Settings > Pronunciation`, keep `Voice Engine` on `System Offline`, check the installed voice quality readout, and click `Test Voice`. Confirm `"Ohhhh, I didn't realize you meant that!"` pronounces `"Oh"` naturally without spelling out `"O-H"`.
+2. Switch `Voice Engine` to `Gemini` (or `OpenAI` / `xAI Grok` / `Custom`), verify `Style` (`Natural` / `Storyteller` / `Coach`) and the per-engine speech API key section appear, and confirm switching engines without saving a key falls back cleanly to offline speech with a status notice when clicking `Listen` or `Test Voice`.
+3. If testing with a valid online speech key, click `Listen` on a selection, note header, or `可复用表达` capsule; confirm a fixed-size spinner appears inside the button without shifting neighboring pills, replays near-instantly from `Audio Cache` on a second tap, and `Settings > Pronunciation > Audio Cache > Clear` resets cache size to `Zero KB`.
+4. Explain a passage in Demo or live mode, scroll to the bottom of the study note, and verify only the single-line `Ask a follow-up...` bar is visible when idle.
+5. Click inside `Ask a follow-up...`, confirm the 3 Chinese quick-ask chips (`给两个生活例句`, `换更口语的说法`, `讲讲语气和潜台词`) appear, click one chip, and confirm the note auto-scrolls and saves a borderless `Q` + Chinese answer under `追问笔记`.
+6. Hover over a saved `追问笔记` item to confirm the delete button appears cleanly, click Copy Note to verify `追问笔记` is included in clipboard output, and search a word from the follow-up in the `History` tab.
+
+Pass criteria: Listen buttons never jump layout while loading, online failures fall back to offline speech with a clear status notice, and Follow-up Q&A persists, searches, copies, and deletes cleanly.
+
 ## Stop The Background App
 
 If the app was started in the background:

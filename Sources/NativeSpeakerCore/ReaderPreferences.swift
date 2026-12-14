@@ -112,6 +112,95 @@ public enum SpeechRatePreset: String, CaseIterable, Identifiable, Codable, Senda
         case .brisk: 0.56
         }
     }
+    public var audioPlayerRate: Float {
+        switch self {
+        case .slow: 0.85
+        case .normal: 1.0
+        case .brisk: 1.15
+        }
+    }
+    public var promptGuidance: String {
+        switch self {
+        case .slow: "slightly measured, relaxed"
+        case .normal: "natural everyday"
+        case .brisk: "slightly brisk, lively"
+        }
+    }
+}
+
+public enum SpeechEngineKind: String, CaseIterable, Identifiable, Codable, Sendable {
+    case systemOffline = "system-offline"
+    case gemini = "gemini"
+    case xaiGrok = "xai-grok"
+    case openAI = "openai"
+    case custom = "custom"
+
+    public var id: String { rawValue }
+    public var title: String {
+        switch self {
+        case .systemOffline: "System Offline"
+        case .gemini: "Gemini"
+        case .xaiGrok: "xAI Grok"
+        case .openAI: "OpenAI"
+        case .custom: "Custom"
+        }
+    }
+    public var isOnline: Bool {
+        self != .systemOffline
+    }
+    public var subtitle: String {
+        switch self {
+        case .systemOffline: "Free offline macOS voices with interjection cleanup."
+        case .gemini: "Expressive Gemini 2.5 Flash TTS (free tier available in Google AI Studio)."
+        case .xaiGrok: "Natural conversational xAI Grok TTS."
+        case .openAI: "Expressive OpenAI gpt-4o-mini-tts (reuses OpenAI key if saved)."
+        case .custom: "OpenAI-compatible /audio/speech proxy or gateway."
+        }
+    }
+}
+
+public enum SpeechStylePreset: String, CaseIterable, Identifiable, Codable, Sendable {
+    case conversational
+    case warmNarrative
+    case crispCoach
+
+    public var id: String { rawValue }
+    public var title: String {
+        switch self {
+        case .conversational: "Natural"
+        case .warmNarrative: "Storyteller"
+        case .crispCoach: "Coach"
+        }
+    }
+    public var promptGuidance: String {
+        switch self {
+        case .conversational: "natural, warm conversational"
+        case .warmNarrative: "calm, expressive warm storyteller"
+        case .crispCoach: "clear, articulate English reading coach"
+        }
+    }
+}
+
+public struct SpeechCustomConfiguration: Codable, Equatable, Sendable {
+    public var baseURL: String
+    public var model: String
+    public var voice: String
+
+    public init(baseURL: String = "", model: String = "gpt-4o-mini-tts", voice: String = "coral") {
+        self.baseURL = baseURL
+        self.model = model
+        self.voice = voice
+    }
+
+    public static let `default` = SpeechCustomConfiguration()
+
+    public var normalized: SpeechCustomConfiguration {
+        SpeechCustomConfiguration(
+            baseURL: baseURL.trimmingCharacters(in: .whitespacesAndNewlines),
+            model: model.trimmingCharacters(in: .whitespacesAndNewlines),
+            voice: voice.trimmingCharacters(in: .whitespacesAndNewlines)
+        )
+    }
 }
 
 public struct ReaderPreferences: Codable, Equatable, Sendable {
@@ -125,6 +214,9 @@ public struct ReaderPreferences: Codable, Equatable, Sendable {
     public var paperTone: ReaderPaperTone
     public var speechAccent: SpeechAccent
     public var speechRate: SpeechRatePreset
+    public var speechEngine: SpeechEngineKind
+    public var speechStyle: SpeechStylePreset
+    public var speechCustomConfiguration: SpeechCustomConfiguration
 
     public init(
         fontFamily: ReaderFontFamily = .sans,
@@ -133,7 +225,10 @@ public struct ReaderPreferences: Codable, Equatable, Sendable {
         contentWidth: ReaderContentWidth = .comfortable,
         paperTone: ReaderPaperTone = .system,
         speechAccent: SpeechAccent = .us,
-        speechRate: SpeechRatePreset = .normal
+        speechRate: SpeechRatePreset = .normal,
+        speechEngine: SpeechEngineKind = .systemOffline,
+        speechStyle: SpeechStylePreset = .conversational,
+        speechCustomConfiguration: SpeechCustomConfiguration = .default
     ) {
         self.fontFamily = fontFamily
         self.fontSize = Self.clampFontSize(fontSize)
@@ -142,6 +237,9 @@ public struct ReaderPreferences: Codable, Equatable, Sendable {
         self.paperTone = paperTone
         self.speechAccent = speechAccent
         self.speechRate = speechRate
+        self.speechEngine = speechEngine
+        self.speechStyle = speechStyle
+        self.speechCustomConfiguration = speechCustomConfiguration.normalized
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -152,6 +250,9 @@ public struct ReaderPreferences: Codable, Equatable, Sendable {
         case paperTone
         case speechAccent
         case speechRate
+        case speechEngine
+        case speechStyle
+        case speechCustomConfiguration
     }
 
     public init(from decoder: any Decoder) throws {
@@ -165,6 +266,9 @@ public struct ReaderPreferences: Codable, Equatable, Sendable {
         self.paperTone = try container.decodeIfPresent(ReaderPaperTone.self, forKey: .paperTone) ?? defaults.paperTone
         self.speechAccent = try container.decodeIfPresent(SpeechAccent.self, forKey: .speechAccent) ?? defaults.speechAccent
         self.speechRate = try container.decodeIfPresent(SpeechRatePreset.self, forKey: .speechRate) ?? defaults.speechRate
+        self.speechEngine = try container.decodeIfPresent(SpeechEngineKind.self, forKey: .speechEngine) ?? defaults.speechEngine
+        self.speechStyle = try container.decodeIfPresent(SpeechStylePreset.self, forKey: .speechStyle) ?? defaults.speechStyle
+        self.speechCustomConfiguration = (try container.decodeIfPresent(SpeechCustomConfiguration.self, forKey: .speechCustomConfiguration) ?? defaults.speechCustomConfiguration).normalized
     }
 
     public static let `default` = ReaderPreferences()
@@ -180,6 +284,7 @@ public struct ReaderPreferences: Codable, Equatable, Sendable {
     public var normalized: ReaderPreferences {
         var copy = self
         copy.fontSize = Self.clampFontSize(copy.fontSize)
+        copy.speechCustomConfiguration = copy.speechCustomConfiguration.normalized
         return copy
     }
 

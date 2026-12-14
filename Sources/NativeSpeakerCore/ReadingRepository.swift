@@ -24,6 +24,8 @@ public protocol ReadingRepository: AnyObject {
     func recordLookup(document: ReadingDocument?, request: LookupRequest, result: ExplanationResult) throws -> LookupHistoryItem
     func toggleFavorite(_ item: LookupHistoryItem) throws
     func deleteHistoryItem(_ item: LookupHistoryItem) throws
+    func appendFollowUp(_ followUp: ExplanationFollowUp, toHistoryItemID itemID: UUID) throws
+    func deleteFollowUp(id followUpID: UUID, fromHistoryItemID itemID: UUID) throws
     func renameDocument(_ document: ReadingDocument, title: String) throws
     func deleteDocument(_ document: ReadingDocument) throws
 }
@@ -98,6 +100,27 @@ public final class LocalReadingRepository: ObservableObject, ReadingRepository {
 
         objectWillChange.send()
         history.removeAll { $0.id == item.id }
+        try saveToDisk()
+    }
+
+    public func appendFollowUp(_ followUp: ExplanationFollowUp, toHistoryItemID itemID: UUID) throws {
+        guard let index = history.firstIndex(where: { $0.id == itemID }) else {
+            return
+        }
+        objectWillChange.send()
+        history[index].followUps.append(followUp)
+        try saveToDisk()
+    }
+
+    public func deleteFollowUp(id followUpID: UUID, fromHistoryItemID itemID: UUID) throws {
+        guard let index = history.firstIndex(where: { $0.id == itemID }) else {
+            return
+        }
+        guard history[index].followUps.contains(where: { $0.id == followUpID }) else {
+            return
+        }
+        objectWillChange.send()
+        history[index].followUps.removeAll { $0.id == followUpID }
         try saveToDisk()
     }
 
