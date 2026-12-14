@@ -195,6 +195,7 @@ struct PDFKitReadingView: UIViewRepresentable {
 #endif
 
 extension PDFKitReadingView {
+    @MainActor
     static func extractOutline(from document: PDFDocument?) -> [PDFOutlineEntry] {
         guard let document, let root = document.outlineRoot else {
             return []
@@ -204,49 +205,72 @@ extension PDFKitReadingView {
         let maxDepth = 3
         let maxEntries = 500
 
-        func walk(_ node: PDFOutline, depth: Int) {
-            guard entries.count < maxEntries, depth <= maxDepth else {
-                return
-            }
-
-            if depth >= 0 {
-                let rawTitle = node.label?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                let destinationPage = node.destination?.page ?? (node.action as? PDFActionGoTo)?.destination.page
-                if !rawTitle.isEmpty,
-                   let destinationPage {
-                    let pageIndex = document.index(for: destinationPage)
-                    if pageIndex >= 0 {
-                        entries.append(
-                            PDFOutlineEntry(
-                                id: "\(entries.count)-\(pageIndex)-\(rawTitle)",
-                                title: rawTitle,
-                                pageIndex: pageIndex,
-                                depth: depth
-                            )
-                        )
-                    }
-                }
-            }
-
-            guard depth < maxDepth, entries.count < maxEntries else {
-                return
-            }
-            for childIndex in 0..<node.numberOfChildren {
-                guard entries.count < maxEntries else { break }
-                if let child = node.child(at: childIndex) {
-                    walk(child, depth: depth + 1)
-                }
-            }
-        }
-
         for childIndex in 0..<root.numberOfChildren {
             guard entries.count < maxEntries else { break }
             if let child = root.child(at: childIndex) {
-                walk(child, depth: 0)
+                walkOutline(
+                    node: child,
+                    depth: 0,
+                    document: document,
+                    maxDepth: maxDepth,
+                    maxEntries: maxEntries,
+                    entries: &entries
+                )
             }
         }
 
         return entries
+    }
+
+    @MainActor
+    private static func walkOutline(
+        node: PDFOutline,
+        depth: Int,
+        document: PDFDocument,
+        maxDepth: Int,
+        maxEntries: Int,
+        entries: inout [PDFOutlineEntry]
+    ) {
+        guard entries.count < maxEntries, depth <= maxDepth else {
+            return
+        }
+
+        if depth >= 0 {
+            let rawTitle = node.label?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let goToAction = node.action as? PDFActionGoTo
+            let destinationPage = node.destination?.page ?? goToAction?.destination.page
+            if !rawTitle.isEmpty,
+               let destinationPage {
+                let pageIndex = document.index(for: destinationPage)
+                if pageIndex >= 0 {
+                    entries.append(
+                        PDFOutlineEntry(
+                            id: "\(entries.count)-\(pageIndex)-\(rawTitle)",
+                            title: rawTitle,
+                            pageIndex: pageIndex,
+                            depth: depth
+                        )
+                    )
+                }
+            }
+        }
+
+        guard depth < maxDepth, entries.count < maxEntries else {
+            return
+        }
+        for childIndex in 0..<node.numberOfChildren {
+            guard entries.count < maxEntries else { break }
+            if let child = node.child(at: childIndex) {
+                walkOutline(
+                    node: child,
+                    depth: depth + 1,
+                    document: document,
+                    maxDepth: maxDepth,
+                    maxEntries: maxEntries,
+                    entries: &entries
+                )
+            }
+        }
     }
 
     @MainActor
