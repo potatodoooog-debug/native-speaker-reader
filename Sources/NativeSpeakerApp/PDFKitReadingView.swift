@@ -83,18 +83,19 @@ struct PDFKitReadingView: NSViewRepresentable {
 
         if pdfView.document?.documentURL != url {
             context.coordinator.cancelPendingOverlay()
-            context.coordinator.emitOverlayRect(nil)
+            context.coordinator.clearOverlayRectAsync()
             let document = PDFDocument(url: url)
+            pdfView.autoScales = true
             pdfView.document = document
             emitDocumentMetadata(document, in: pdfView)
             context.coordinator.observe(pdfView)
-            context.coordinator.goToPage(initialPageIndex, in: pdfView)
+            context.coordinator.goToPage(initialPageIndex, in: pdfView, deferPageCallback: true)
         }
         if let revealRequest {
-            context.coordinator.revealPage(revealRequest, in: pdfView)
+            context.coordinator.revealPage(revealRequest, in: pdfView, deferPageCallback: true)
         }
         if let viewportCommand {
-            context.coordinator.applyViewportCommand(viewportCommand, in: pdfView)
+            context.coordinator.applyViewportCommand(viewportCommand, in: pdfView, deferStateCallbacks: true)
         }
     }
 
@@ -162,16 +163,17 @@ struct PDFKitReadingView: UIViewRepresentable {
 
         if pdfView.document?.documentURL != url {
             let document = PDFDocument(url: url)
+            pdfView.autoScales = true
             pdfView.document = document
             emitDocumentMetadata(document, in: pdfView)
             context.coordinator.observe(pdfView)
-            context.coordinator.goToPage(initialPageIndex, in: pdfView)
+            context.coordinator.goToPage(initialPageIndex, in: pdfView, deferPageCallback: true)
         }
         if let revealRequest {
-            context.coordinator.revealPage(revealRequest, in: pdfView)
+            context.coordinator.revealPage(revealRequest, in: pdfView, deferPageCallback: true)
         }
         if let viewportCommand {
-            context.coordinator.applyViewportCommand(viewportCommand, in: pdfView)
+            context.coordinator.applyViewportCommand(viewportCommand, in: pdfView, deferStateCallbacks: true)
         }
     }
 
@@ -289,6 +291,7 @@ extension PDFKitReadingView {
         private var scrollViewLookupRetryCount = 0
         nonisolated(unsafe) private var pendingOverlayWorkItem: DispatchWorkItem?
         private var hasPendingOverlayOnMouseUp = false
+        private var hasVisibleOverlay = false
         nonisolated(unsafe) private var mouseUpMonitor: Any?
         #endif
 
@@ -332,6 +335,9 @@ extension PDFKitReadingView {
             NotificationCenter.default.removeObserver(self, name: .PDFViewPageChanged, object: observedView)
             NotificationCenter.default.removeObserver(self, name: .PDFViewScaleChanged, object: observedView)
             #if os(macOS)
+            if let observedView {
+                NotificationCenter.default.removeObserver(self, name: NSView.frameDidChangeNotification, object: observedView)
+            }
             if let observedScrollView {
                 NotificationCenter.default.removeObserver(self, name: NSView.boundsDidChangeNotification, object: observedScrollView.contentView)
             }
@@ -358,6 +364,13 @@ extension PDFKitReadingView {
                 object: pdfView
             )
             #if os(macOS)
+            pdfView.postsFrameChangedNotifications = true
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(pdfViewDidResize(_:)),
+                name: NSView.frameDidChangeNotification,
+                object: pdfView
+            )
             observeScrollView(in: pdfView)
             if mouseUpMonitor == nil {
                 mouseUpMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseUp) { [weak self] event in
@@ -372,21 +385,21 @@ extension PDFKitReadingView {
 
         @MainActor
         func goToInitialPage(in pdfView: PDFView) {
-            goToPage(initialPageIndex, in: pdfView)
+            goToPage(initialPageIndex, in: pdfView, deferPageCallback: true)
         }
 
         @MainActor
-        func goToPage(_ pageIndex: Int, in pdfView: PDFView) {
+        func goToPage(_ pageIndex: Int, in pdfView: PDFView, deferPageCallback: Bool = false) {
             guard pageIndex > 0,
                   let page = pdfView.document?.page(at: pageIndex) else {
                 return
             }
             pdfView.go(to: page)
-            saveCurrentPage(in: pdfView)
+            saveCurrentPage(in: pdfView, deferCallback: deferPageCallback)
         }
 
         @MainActor
-        func revealPage(_ request: PDFPageRevealRequest, in pdfView: PDFView) {
+        func revealPage(_ request: PDFPageRevealRequest, in pdfView: PDFView, deferPageCallback: Bool = false) {
             guard lastRevealedRequestID != request.id else {
                 return
             }
@@ -394,16 +407,24 @@ extension PDFKitReadingView {
                 return
             }
             lastRevealedRequestID = request.id
+            #if os(macOS)
+            cancelPendingOverlay()
+            clearOverlayRectAsync()
+            #endif
             pdfView.go(to: page)
-            saveCurrentPage(in: pdfView)
+            saveCurrentPage(in: pdfView, deferCallback: deferPageCallback)
         }
 
         @MainActor
-        func applyViewportCommand(_ command: PDFViewportCommand, in pdfView: PDFView) {
+        func applyViewportCommand(_ command: PDFViewportCommand, in pdfView: PDFView, deferStateCallbacks: Bool = false) {
             guard lastHandledViewportCommandID != command.id else {
                 return
             }
             lastHandledViewportCommandID = command.id
+            #if os(macOS)
+            cancelPendingOverlay()
+            clearOverlayRectAsync()
+            #endif
             switch command.kind {
             case .zoomIn:
                 pdfView.autoScales = false
@@ -417,7 +438,15 @@ extension PDFKitReadingView {
                 pdfView.autoScales = false
                 pdfView.scaleFactor = 1.0
             }
-            onZoomStateChange(pdfView.scaleFactor, pdfView.autoScales)
+            let scale = pdfView.scaleFactor
+            let autoScales = pdfView.autoScales
+            if deferStateCallbacks {
+                Task { @MainActor [weak self] in
+                    self?.onZoomStateChange(scale, autoScales)
+                }
+            } else {
+                onZoomStateChange(scale, autoScales)
+            }
         }
 
         @MainActor
@@ -425,6 +454,10 @@ extension PDFKitReadingView {
             guard let pdfView = notification.object as? PDFView else {
                 return
             }
+            #if os(macOS)
+            cancelPendingOverlay(preservingMouseUp: NSEvent.pressedMouseButtons != 0)
+            emitOverlayRect(nil)
+            #endif
             onZoomStateChange(pdfView.scaleFactor, pdfView.autoScales)
         }
 
@@ -545,7 +578,7 @@ extension PDFKitReadingView {
                 return
             }
             #if os(macOS)
-            cancelPendingOverlay()
+            cancelPendingOverlay(preservingMouseUp: NSEvent.pressedMouseButtons != 0)
             emitOverlayRect(nil)
             #endif
             saveCurrentPage(in: pdfView)
@@ -553,15 +586,43 @@ extension PDFKitReadingView {
 
         #if os(macOS)
         @MainActor
-        func cancelPendingOverlay() {
+        func cancelPendingOverlay(preservingMouseUp: Bool = false) {
             pendingOverlayWorkItem?.cancel()
             pendingOverlayWorkItem = nil
-            hasPendingOverlayOnMouseUp = false
+            if !preservingMouseUp {
+                hasPendingOverlayOnMouseUp = false
+            }
         }
 
         @MainActor
         func emitOverlayRect(_ rect: CGRect?) {
-            onSelectionOverlayRectChange(rect)
+            if rect == nil {
+                guard hasVisibleOverlay else {
+                    return
+                }
+                hasVisibleOverlay = false
+                onSelectionOverlayRectChange(nil)
+            } else {
+                hasVisibleOverlay = true
+                onSelectionOverlayRectChange(rect)
+            }
+        }
+
+        @MainActor
+        func clearOverlayRectAsync() {
+            guard hasVisibleOverlay else {
+                return
+            }
+            hasVisibleOverlay = false
+            DispatchQueue.main.async { [weak self] in
+                self?.onSelectionOverlayRectChange(nil)
+            }
+        }
+
+        @MainActor
+        @objc private func pdfViewDidResize(_ notification: Notification) {
+            cancelPendingOverlay(preservingMouseUp: NSEvent.pressedMouseButtons != 0)
+            emitOverlayRect(nil)
         }
 
         @MainActor
@@ -616,7 +677,7 @@ extension PDFKitReadingView {
                   scrollView === observedScrollView?.contentView else {
                 return
             }
-            cancelPendingOverlay()
+            cancelPendingOverlay(preservingMouseUp: NSEvent.pressedMouseButtons != 0)
             emitOverlayRect(nil)
             saveCurrentPage(in: pdfView)
         }
@@ -657,13 +718,19 @@ extension PDFKitReadingView {
             onPageChange(pageIndex)
         }
 
-        private func saveCurrentPage(in pdfView: PDFView) {
+        private func saveCurrentPage(in pdfView: PDFView, deferCallback: Bool = false) {
             guard let currentPage = pdfView.currentPage,
                   let pageIndex = pdfView.document?.index(for: currentPage),
                   pageIndex >= 0 else {
                 return
             }
-            onPageChange(pageIndex)
+            if deferCallback {
+                Task { @MainActor [weak self] in
+                    self?.onPageChange(pageIndex)
+                }
+            } else {
+                onPageChange(pageIndex)
+            }
         }
     }
 }

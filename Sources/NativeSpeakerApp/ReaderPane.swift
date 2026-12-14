@@ -43,6 +43,7 @@ struct ReaderPane: View {
     @State private var pdfIsAutoScaling = true
     @State private var pdfViewportCommand: PDFViewportCommand?
     @State private var copiedSelectionFeedback = false
+    @State private var copiedSelectionToken = UUID()
 
     var body: some View {
         Group {
@@ -75,6 +76,11 @@ struct ReaderPane: View {
                     }
                     copiedSelectionFeedback = false
                 }
+                .onChange(of: viewModel.isExplaining) { _, isExplaining in
+                    if isExplaining {
+                        selectionOverlayRect = nil
+                    }
+                }
             } else {
                 EmptyReaderView(
                     onLoadDemo: {
@@ -98,7 +104,7 @@ struct ReaderPane: View {
                     PDFKitReadingView(
                         url: url,
                         initialPageIndex: viewModel.pdfPageIndex(for: document),
-                        revealRequest: viewModel.pendingPDFPageReveal,
+                        revealRequest: viewModel.pendingPDFPageReveal?.documentID == document.id ? viewModel.pendingPDFPageReveal : nil,
                         viewportCommand: pdfViewportCommand,
                         onPageChange: { pageIndex in
                             viewModel.updatePDFPageIndex(pageIndex, for: document)
@@ -146,6 +152,7 @@ struct ReaderPane: View {
                         revealRequest: viewModel.pendingTextReveal,
                         initialScrollFraction: viewModel.textScrollFraction(for: document),
                         preferences: viewModel.readerPreferences,
+                        isSelectionOverlayVisible: selectionOverlayRect != nil,
                         onSelectionChange: { selectedText, context, range in
                             viewModel.updateSelection(
                                 text: selectedText,
@@ -188,10 +195,14 @@ struct ReaderPane: View {
                         },
                         onCopy: {
                             AppClipboard.copy(viewModel.selectedText)
+                            let token = UUID()
+                            copiedSelectionToken = token
                             copiedSelectionFeedback = true
                             Task { @MainActor in
                                 try? await Task.sleep(for: .seconds(1.2))
-                                copiedSelectionFeedback = false
+                                if copiedSelectionToken == token {
+                                    copiedSelectionFeedback = false
+                                }
                             }
                         }
                     )
@@ -406,6 +417,7 @@ private struct ReaderHeader: View {
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
                         .background(Color.orange.opacity(0.12), in: Capsule())
+                        .fixedSize(horizontal: true, vertical: false)
                         .help("Select a shorter paragraph or a few sentences.")
                 }
 
@@ -423,8 +435,12 @@ private struct ReaderHeader: View {
                         Label("Typography", systemImage: "textformat.size")
                             .labelStyle(.iconOnly)
                             .font(.body)
+                            .foregroundStyle(showingTypographyPopover ? Color.teal : Color.primary)
                             .frame(width: 28, height: 26)
-                            .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                            .background(
+                                showingTypographyPopover ? Color.teal.opacity(0.14) : Color.primary.opacity(0.05),
+                                in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            )
                     }
                     .buttonStyle(.plain)
                     .help("Reading typography & paper tone")
@@ -462,7 +478,12 @@ private struct ReaderHeader: View {
             }
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .frame(minHeight: 54)
+        .onChange(of: document.id) { _, _ in
+            showingTypographyPopover = false
+            showingPageJumpPopover = false
+            showingOutlinePopover = false
+        }
         .sheet(item: $pendingDocumentRename) { doc in
             RenameDocumentSheet(document: doc) { newTitle in
                 viewModel.renameDocument(doc, title: newTitle)
@@ -506,11 +527,16 @@ private struct ReaderHeader: View {
             Text(totalPages.map { "Page \(currentPageNumber) / \($0)" } ?? "Page \(currentPageNumber)")
                 .font(.caption.weight(.medium))
                 .monospacedDigit()
+                .foregroundStyle(showingPageJumpPopover ? Color.teal : Color.primary)
                 .padding(.horizontal, 9)
                 .padding(.vertical, 4)
-                .background(Color.primary.opacity(0.05), in: Capsule())
+                .background(
+                    showingPageJumpPopover ? Color.teal.opacity(0.14) : Color.primary.opacity(0.05),
+                    in: Capsule()
+                )
         }
         .buttonStyle(.plain)
+        .fixedSize(horizontal: true, vertical: false)
         .help("Jump to a PDF page")
         .popover(isPresented: $showingPageJumpPopover, arrowEdge: .bottom) {
             PDFPageJumpPopover(
@@ -561,6 +587,7 @@ private struct ReaderHeader: View {
         }
         .padding(.horizontal, 4)
         .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        .fixedSize(horizontal: true, vertical: false)
 
         if !pdfOutlineEntries.isEmpty {
             Button {
@@ -568,10 +595,15 @@ private struct ReaderHeader: View {
             } label: {
                 Image(systemName: "list.bullet.indent")
                     .font(.caption.weight(.medium))
+                    .foregroundStyle(showingOutlinePopover ? Color.teal : Color.primary)
                     .frame(width: 26, height: 24)
-                    .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .background(
+                        showingOutlinePopover ? Color.teal.opacity(0.14) : Color.primary.opacity(0.05),
+                        in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    )
             }
             .buttonStyle(.plain)
+            .fixedSize(horizontal: true, vertical: false)
             .help("Table of contents")
             .accessibilityLabel("Table of contents")
             .popover(isPresented: $showingOutlinePopover, arrowEdge: .bottom) {
@@ -682,10 +714,10 @@ private struct ReaderTypographyPopover: View {
                 }
             }
 
-            if preferences != .default {
+            if preferences.hasCustomTypography {
                 Divider()
                 Button("Reset Defaults") {
-                    preferences = .default
+                    preferences.resetTypographyDefaults()
                 }
                 .buttonStyle(.link)
                 .font(.caption)
@@ -799,6 +831,7 @@ private struct PDFPageJumpPopover: View {
                     submitPageInput()
                 }
                 .buttonStyle(.borderedProminent)
+                .disabled(parsedPageNumber == nil)
             }
 
             HStack(spacing: 6) {
@@ -839,9 +872,16 @@ private struct PDFPageJumpPopover: View {
         }
     }
 
-    private func submitPageInput() {
+    private var parsedPageNumber: Int? {
         let trimmed = pageInput.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let parsed = Int(trimmed), parsed >= 1 else {
+            return nil
+        }
+        return parsed
+    }
+
+    private func submitPageInput() {
+        guard let parsed = parsedPageNumber else {
             return
         }
         let targetIndex: Int

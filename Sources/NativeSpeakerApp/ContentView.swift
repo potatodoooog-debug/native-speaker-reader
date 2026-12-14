@@ -199,6 +199,13 @@ struct ContentView: View {
                     viewModel.stopSpeech()
                 }
             }
+            .onChange(of: viewModel.isExplaining) { _, isExplaining in
+                if isExplaining && workspaceMode == .readerFocus {
+                    withAnimation(.easeInOut(duration: 0.22)) {
+                        workspaceMode = .standard
+                    }
+                }
+            }
             .task {
                 await viewModel.checkForUpdatesOnLaunchIfNeeded()
             }

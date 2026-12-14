@@ -2208,6 +2208,18 @@ struct NativeSpeakerCoreChecks {
         outOfRange.fontSize = 30.0
         store.saveReaderPreferences(outOfRange)
         try check(ReadingStateStore(defaults: defaults).loadReaderPreferences().fontSize == 22.0, "Saved font size 30.0 should clamp to 22.0.")
+
+        var speechOnlyCustom = ReaderPreferences.default
+        speechOnlyCustom.speechAccent = .uk
+        speechOnlyCustom.speechRate = .brisk
+        try check(!speechOnlyCustom.hasCustomTypography, "Changing speech accent/rate alone must not mark typography as customized.")
+
+        var mixedCustom = custom
+        try check(mixedCustom.hasCustomTypography, "Custom typography settings should report hasCustomTypography == true.")
+        mixedCustom.resetTypographyDefaults()
+        try check(!mixedCustom.hasCustomTypography, "resetTypographyDefaults should restore default typography.")
+        try check(mixedCustom.fontFamily == .sans && mixedCustom.fontSize == 16 && mixedCustom.paperTone == .system, "Typography fields should reset to defaults.")
+        try check(mixedCustom.speechAccent == .uk && mixedCustom.speechRate == .brisk, "resetTypographyDefaults must preserve speech accent and rate.")
     }
 
     private static func historyQueryFiltersByScopeDocumentAndSearchText() throws {
@@ -2369,6 +2381,13 @@ struct NativeSpeakerCoreChecks {
             pillSize: pillSize
         )
         try check(offscreenFallback.usedFallback, "Off-screen selectionRect should use fallback.")
+
+        let narrowContainer = FloatingSelectionPlacement.calculate(
+            selectionRect: CGRect(x: 10, y: 200, width: 120, height: 24),
+            containerSize: CGSize(width: 200, height: 500),
+            pillSize: pillSize
+        )
+        try check(abs(narrowContainer.center.x - 100) < 0.01, "Container narrower than pill + margins should center pill horizontally.")
     }
 
     @MainActor

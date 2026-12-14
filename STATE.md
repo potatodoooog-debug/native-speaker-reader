@@ -5,7 +5,7 @@ Last updated: 2026-12-14
 ## Current Snapshot
 
 - Latest round: R85 Reader & Explain Studio Redesign + Offline Native Speech (`ExplanationPanel` `Explain | History` segmented workspace, unified editorial `ExplanationNoteView`, interactive `可复用表达` phrase capsules, floating liquid-glass selection pill, `Aa` typography popover with dynamic paper tones, PDF page jump/zoom/outline controls, and offline `AVSpeechSynthesizer` English pronunciation).
-- Latest tag target: `r85-reader-explain-redesign`.
+- Latest tag target: `r85-reader-explain-redesign-review` (base: `r85-reader-explain-redesign`).
 - Previous round: R84 Dedicated Bookshelf (`r84-dedicated-bookshelf`).
 - App display name: `MurMur Reader`.
 - Internal package/product, bundle id, Keychain service (`"NativeSpeakerReader"`), UserDefaults keys, and Application Support directory still use `NativeSpeakerReader`.

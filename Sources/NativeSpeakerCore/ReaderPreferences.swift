@@ -182,6 +182,24 @@ public struct ReaderPreferences: Codable, Equatable, Sendable {
         copy.fontSize = Self.clampFontSize(copy.fontSize)
         return copy
     }
+
+    public var hasCustomTypography: Bool {
+        let defaults = Self.default
+        return fontFamily != defaults.fontFamily
+            || clampedFontSize != defaults.clampedFontSize
+            || lineSpacing != defaults.lineSpacing
+            || contentWidth != defaults.contentWidth
+            || paperTone != defaults.paperTone
+    }
+
+    public mutating func resetTypographyDefaults() {
+        let defaults = Self.default
+        fontFamily = defaults.fontFamily
+        fontSize = defaults.fontSize
+        lineSpacing = defaults.lineSpacing
+        contentWidth = defaults.contentWidth
+        paperTone = defaults.paperTone
+    }
 }
 
 public struct FloatingSelectionPlacementResult: Equatable, Sendable {
@@ -224,7 +242,12 @@ public enum FloatingSelectionPlacement {
             )
         }
 
-        let clampedX = min(max(rect.midX, minX), maxX)
+        let clampedX: CGFloat
+        if containerSize.width <= pillSize.width + margin * 2 {
+            clampedX = containerSize.width / 2
+        } else {
+            clampedX = min(max(rect.midX, minX), maxX)
+        }
         let minCenterY = margin + pillSize.height / 2
         let maxCenterY = containerSize.height - margin - pillSize.height / 2
 

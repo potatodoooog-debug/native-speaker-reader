@@ -10,6 +10,7 @@ struct SelectableReadingTextView: NSViewRepresentable {
     let revealRequest: TextRevealRequest?
     let initialScrollFraction: Double
     let preferences: ReaderPreferences
+    let isSelectionOverlayVisible: Bool
     let onSelectionChange: (String, String, TextSourceRange) -> Void
     let onOversizedSelection: (SelectionSizeGuardResult) -> Void
     let onScrollChange: (Double) -> Void
@@ -21,6 +22,7 @@ struct SelectableReadingTextView: NSViewRepresentable {
         revealRequest: TextRevealRequest? = nil,
         initialScrollFraction: Double = 0,
         preferences: ReaderPreferences = .default,
+        isSelectionOverlayVisible: Bool = false,
         onSelectionChange: @escaping (String, String, TextSourceRange) -> Void,
         onOversizedSelection: @escaping (SelectionSizeGuardResult) -> Void = { _ in },
         onScrollChange: @escaping (Double) -> Void = { _ in },
@@ -31,6 +33,7 @@ struct SelectableReadingTextView: NSViewRepresentable {
         self.revealRequest = revealRequest
         self.initialScrollFraction = initialScrollFraction
         self.preferences = preferences
+        self.isSelectionOverlayVisible = isSelectionOverlayVisible
         self.onSelectionChange = onSelectionChange
         self.onOversizedSelection = onOversizedSelection
         self.onScrollChange = onScrollChange
@@ -53,17 +56,19 @@ struct SelectableReadingTextView: NSViewRepresentable {
         guard let textView = scrollView.documentView as? NSTextView else {
             return scrollView
         }
-        textView.delegate = context.coordinator
         textView.isEditable = false
         textView.isSelectable = true
         textView.allowsUndo = false
         textView.textColor = .labelColor
         textView.textContainer?.lineFragmentPadding = 0
         textView.textContainer?.widthTracksTextView = true
-        textView.string = text
         context.coordinator.currentDocumentID = documentID
+        context.coordinator.isUpdatingTextOrStyle = true
+        textView.string = text
         context.coordinator.applyReaderStyle(preferences: preferences, in: scrollView, textView: textView)
         context.coordinator.lastAppliedPreferences = preferences
+        context.coordinator.isUpdatingTextOrStyle = false
+        textView.delegate = context.coordinator
         context.coordinator.observeScrollAndResize(in: scrollView)
         if let revealRequest, revealRequest.documentID == documentID {
             let targetDocumentID = documentID
@@ -100,14 +105,16 @@ struct SelectableReadingTextView: NSViewRepresentable {
         if context.coordinator.currentDocumentID != documentID || textView.string != text {
             context.coordinator.cancelPendingScrollSave()
             context.coordinator.cancelPendingOverlay()
-            context.coordinator.emitOverlayRect(nil)
+            context.coordinator.clearOverlayRectAsync()
             context.coordinator.isRestoringScroll = true
+            context.coordinator.isUpdatingTextOrStyle = true
             context.coordinator.clearHighlight(in: textView)
             context.coordinator.currentDocumentID = documentID
             context.coordinator.resetScrollTracking()
             textView.string = text
             context.coordinator.applyReaderStyle(preferences: preferences, in: scrollView, textView: textView)
             context.coordinator.lastAppliedPreferences = preferences
+            context.coordinator.isUpdatingTextOrStyle = false
 
             if revealRequest?.documentID == documentID {
                 context.coordinator.isRestoringScroll = false
@@ -124,9 +131,15 @@ struct SelectableReadingTextView: NSViewRepresentable {
             }
         } else if context.coordinator.lastAppliedPreferences != preferences {
             let savedOrigin = scrollView.contentView.bounds.origin
+            let shouldRefreshVisibleOverlay = isSelectionOverlayVisible
+                && context.coordinator.hasVisibleOverlay
+                && textView.selectedRange().length > 0
+                && NSEvent.pressedMouseButtons == 0
             context.coordinator.isRestoringScroll = true
+            context.coordinator.isUpdatingTextOrStyle = true
             context.coordinator.applyReaderStyle(preferences: preferences, in: scrollView, textView: textView)
             context.coordinator.lastAppliedPreferences = preferences
+            context.coordinator.isUpdatingTextOrStyle = false
             textView.layoutSubtreeIfNeeded()
             let maxY = max(0, textView.frame.height - scrollView.contentSize.height)
             let clampedY = min(max(0, savedOrigin.y), maxY)
@@ -136,7 +149,7 @@ struct SelectableReadingTextView: NSViewRepresentable {
             }
             context.coordinator.isRestoringScroll = false
 
-            if textView.selectedRange().length > 0 && NSEvent.pressedMouseButtons == 0 {
+            if shouldRefreshVisibleOverlay {
                 DispatchQueue.main.async {
                     context.coordinator.refreshSelectionOverlayNow(in: scrollView, textView: textView)
                 }
@@ -158,6 +171,8 @@ struct SelectableReadingTextView: NSViewRepresentable {
         var lastAppliedPreferences: ReaderPreferences?
         var currentPreferences: ReaderPreferences
         var isRestoringScroll = false
+        var isUpdatingTextOrStyle = false
+        private(set) var hasVisibleOverlay = false
         private var lastReportedFraction: Double?
         nonisolated(unsafe) private var pendingScrollSaveWorkItem: DispatchWorkItem?
         nonisolated(unsafe) private var pendingOverlayWorkItem: DispatchWorkItem?
@@ -199,14 +214,35 @@ struct SelectableReadingTextView: NSViewRepresentable {
             pendingScrollSaveWorkItem = nil
         }
 
-        func cancelPendingOverlay() {
+        func cancelPendingOverlay(preservingMouseUp: Bool = false) {
             pendingOverlayWorkItem?.cancel()
             pendingOverlayWorkItem = nil
-            hasPendingOverlayOnMouseUp = false
+            if !preservingMouseUp {
+                hasPendingOverlayOnMouseUp = false
+            }
         }
 
         func emitOverlayRect(_ rect: CGRect?) {
-            onSelectionOverlayRectChange(rect)
+            if rect == nil {
+                guard hasVisibleOverlay else {
+                    return
+                }
+                hasVisibleOverlay = false
+                onSelectionOverlayRectChange(nil)
+            } else {
+                hasVisibleOverlay = true
+                onSelectionOverlayRectChange(rect)
+            }
+        }
+
+        func clearOverlayRectAsync() {
+            guard hasVisibleOverlay else {
+                return
+            }
+            hasVisibleOverlay = false
+            DispatchQueue.main.async { [weak self] in
+                self?.onSelectionOverlayRectChange(nil)
+            }
         }
 
         func resetScrollTracking() {
@@ -304,6 +340,8 @@ struct SelectableReadingTextView: NSViewRepresentable {
                 return
             }
             updateContainerInsets(in: scrollView, textView: textView, preferences: currentPreferences)
+            cancelPendingOverlay(preservingMouseUp: NSEvent.pressedMouseButtons != 0)
+            emitOverlayRect(nil)
         }
 
         @MainActor
@@ -312,7 +350,7 @@ struct SelectableReadingTextView: NSViewRepresentable {
                 return
             }
 
-            cancelPendingOverlay()
+            cancelPendingOverlay(preservingMouseUp: NSEvent.pressedMouseButtons != 0)
             emitOverlayRect(nil)
 
             guard let clipView = notification.object as? NSClipView,
@@ -351,7 +389,8 @@ struct SelectableReadingTextView: NSViewRepresentable {
         }
 
         func textViewDidChangeSelection(_ notification: Notification) {
-            guard let textView = notification.object as? NSTextView else {
+            guard !isUpdatingTextOrStyle,
+                  let textView = notification.object as? NSTextView else {
                 return
             }
             let fullText = textView.string as NSString
@@ -456,7 +495,7 @@ struct SelectableReadingTextView: NSViewRepresentable {
                   let textContainer = textView.textContainer else {
                 return nil
             }
-            layoutManager.ensureLayout(for: textContainer)
+            layoutManager.ensureLayout(forCharacterRange: range)
             let glyphRange = layoutManager.glyphRange(forCharacterRange: range, actualCharacterRange: nil)
             guard glyphRange.length > 0 else {
                 return .null
@@ -562,6 +601,7 @@ struct SelectableReadingTextView: UIViewRepresentable {
     let revealRequest: TextRevealRequest?
     let initialScrollFraction: Double
     let preferences: ReaderPreferences
+    let isSelectionOverlayVisible: Bool
     let onSelectionChange: (String, String, TextSourceRange) -> Void
     let onOversizedSelection: (SelectionSizeGuardResult) -> Void
     let onScrollChange: (Double) -> Void
@@ -573,6 +613,7 @@ struct SelectableReadingTextView: UIViewRepresentable {
         revealRequest: TextRevealRequest? = nil,
         initialScrollFraction: Double = 0,
         preferences: ReaderPreferences = .default,
+        isSelectionOverlayVisible: Bool = false,
         onSelectionChange: @escaping (String, String, TextSourceRange) -> Void,
         onOversizedSelection: @escaping (SelectionSizeGuardResult) -> Void = { _ in },
         onScrollChange: @escaping (Double) -> Void = { _ in },
@@ -583,6 +624,7 @@ struct SelectableReadingTextView: UIViewRepresentable {
         self.revealRequest = revealRequest
         self.initialScrollFraction = initialScrollFraction
         self.preferences = preferences
+        self.isSelectionOverlayVisible = isSelectionOverlayVisible
         self.onSelectionChange = onSelectionChange
         self.onOversizedSelection = onOversizedSelection
         self.onScrollChange = onScrollChange

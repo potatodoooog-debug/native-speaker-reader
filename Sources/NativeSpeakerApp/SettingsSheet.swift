@@ -139,6 +139,11 @@ struct SettingsSheet: View {
                         }
                     }
                     .pickerStyle(.segmented)
+                    .onChange(of: viewModel.readerPreferences.speechAccent) { _, _ in
+                        if viewModel.speechService.activeSpeechID == "settings-sample" {
+                            viewModel.stopSpeech()
+                        }
+                    }
 
                     Picker("Speed", selection: $viewModel.readerPreferences.speechRate) {
                         ForEach(SpeechRatePreset.allCases) { rate in
@@ -146,6 +151,11 @@ struct SettingsSheet: View {
                         }
                     }
                     .pickerStyle(.segmented)
+                    .onChange(of: viewModel.readerPreferences.speechRate) { _, _ in
+                        if viewModel.speechService.activeSpeechID == "settings-sample" {
+                            viewModel.stopSpeech()
+                        }
+                    }
 
                     let isPlayingSample = viewModel.speechService.isSpeaking
                         && viewModel.speechService.activeSpeechID == "settings-sample"
@@ -177,7 +187,7 @@ struct SettingsSheet: View {
 
                 Section("Privacy") {
                     LabeledContent("Default upload scope", value: "Selection + context")
-                    LabeledContent("Local processing", value: "PDF text, OCR, history")
+                    LabeledContent("Local processing", value: "PDF text, OCR, speech, history")
                     LabeledContent("Update check", value: "Public GitHub only (optional)")
                 }
             }

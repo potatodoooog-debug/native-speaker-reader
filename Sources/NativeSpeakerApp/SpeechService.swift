@@ -35,7 +35,9 @@ final class SpeechService: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         activeSpeechID = id
         isSpeaking = true
 
-        synthesizer.stopSpeaking(at: .immediate)
+        if synthesizer.isSpeaking || synthesizer.isPaused {
+            synthesizer.stopSpeaking(at: .immediate)
+        }
         synthesizer.speak(utterance)
     }
 
@@ -43,7 +45,7 @@ final class SpeechService: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         activeUtteranceToken = nil
         activeSpeechID = nil
         isSpeaking = false
-        if synthesizer.isSpeaking {
+        if synthesizer.isSpeaking || synthesizer.isPaused {
             synthesizer.stopSpeaking(at: .immediate)
         }
     }
@@ -73,10 +75,21 @@ final class SpeechService: NSObject, ObservableObject, AVSpeechSynthesizerDelega
 
     static func bestVoice(for accent: SpeechAccent) -> AVSpeechSynthesisVoice? {
         let target = accent.languageCode.lowercased()
-        let matching = AVSpeechSynthesisVoice.speechVoices().filter {
-            $0.language.lowercased() == target
+        let naturalHighQualityVoices = AVSpeechSynthesisVoice.speechVoices().filter { voice in
+            guard voice.language.lowercased() == target else {
+                return false
+            }
+            guard !voice.identifier.lowercased().hasPrefix("com.apple.eloquence.") else {
+                return false
+            }
+            if #available(macOS 14.0, iOS 17.0, *) {
+                if voice.voiceTraits.contains(.isNoveltyVoice) {
+                    return false
+                }
+            }
+            return voice.quality.rawValue > AVSpeechSynthesisVoiceQuality.default.rawValue
         }
-        if let best = matching.max(by: { $0.quality.rawValue < $1.quality.rawValue }) {
+        if let best = naturalHighQualityVoices.max(by: { $0.quality.rawValue < $1.quality.rawValue }) {
             return best
         }
         return AVSpeechSynthesisVoice(language: accent.languageCode)

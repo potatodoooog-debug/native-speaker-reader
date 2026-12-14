@@ -55,11 +55,13 @@ struct ExplanationPanel: View {
             guard let newValue else {
                 return
             }
-            activeTab = .explain
-            if viewModel.historyDetailPrefersFavoritesFilter {
-                historyFilter = .favorites
+            syncForOpenedHistoryItem(newValue)
+        }
+        .onChange(of: viewModel.historyDetailOpenToken) { _, _ in
+            guard let itemID = viewModel.historyDetailItemID else {
+                return
             }
-            revealHistoryItem(newValue)
+            syncForOpenedHistoryItem(itemID)
         }
         .onChange(of: historyFilter) { _, _ in
             revealActiveHistoryItemOrResetPage()
@@ -106,11 +108,11 @@ struct ExplanationPanel: View {
             }
             .labelsHidden()
             .pickerStyle(.segmented)
-            .frame(width: 168)
+            .fixedSize()
 
             Spacer(minLength: 8)
 
-            if viewModel.isExplaining {
+            if viewModel.isExplaining && activeTab == .history {
                 ProgressView()
                     .controlSize(.small)
             }
@@ -118,7 +120,7 @@ struct ExplanationPanel: View {
             aiPathPill
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .frame(minHeight: 54)
     }
 
     private var aiPathPill: some View {
@@ -193,8 +195,8 @@ struct ExplanationPanel: View {
                         selectedText: viewModel.selectedText,
                         chineseExplanation: result.chineseExplanation,
                         grammarAnalysis: result.grammarAnalysis,
-                        usageScenarioLines: result.usageScenarios,
-                        keyPhraseLines: result.keyPhrases,
+                        usageScenarioLines: cleanedLines(result.usageScenarios),
+                        keyPhraseLines: cleanedLines(result.keyPhrases),
                         naturalExpressionNotes: result.naturalExpressionNotes,
                         noteSpeechID: "note-\(liveSavedItem?.id.uuidString ?? "current")",
                         historyItem: liveSavedItem,
@@ -441,6 +443,7 @@ struct ExplanationPanel: View {
                                 sourceLabel: viewModel.sourceSummary(for: item),
                                 isSelected: activeHistoryItemID == item.id,
                                 onSelect: {
+                                    activeTab = .explain
                                     viewModel.openHistoryItem(item)
                                 },
                                 onFavorite: {
@@ -492,52 +495,77 @@ struct ExplanationPanel: View {
             .padding(.vertical, 7)
             .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
 
-            HStack(spacing: 8) {
-                Picker("Scope", selection: $historyFilter) {
-                    ForEach(HistoryFilterScope.allCases) { scope in
-                        Text(scope.title).tag(scope)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    historyScopePicker
+                    if viewModel.selectedDocument != nil {
+                        thisBookFilterButton
                     }
-                }
-                .labelsHidden()
-                .pickerStyle(.segmented)
-                .frame(maxWidth: 168)
-
-                if viewModel.selectedDocument != nil {
-                    Button {
-                        showCurrentDocumentOnly.toggle()
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: showCurrentDocumentOnly ? "book.fill" : "book")
-                                .font(.caption2)
-                            Text("This Book")
-                                .font(.caption.weight(.medium))
-                            Text("\(currentBookMatchCount)")
-                                .font(.caption2)
-                                .monospacedDigit()
-                                .foregroundStyle(showCurrentDocumentOnly ? Color.white.opacity(0.85) : Color.secondary)
-                        }
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 5)
-                        .foregroundStyle(showCurrentDocumentOnly ? Color.white : Color.primary)
-                        .background(
-                            showCurrentDocumentOnly ? Color.teal : Color.primary.opacity(0.06),
-                            in: Capsule()
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    .help("Show only saved explanations from the current document")
+                    Spacer(minLength: 4)
+                    filteredCountLabel
                 }
 
-                Spacer(minLength: 4)
-
-                Text("\(filteredHistory.count)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 8) {
+                        historyScopePicker
+                        Spacer(minLength: 4)
+                        filteredCountLabel
+                    }
+                    if viewModel.selectedDocument != nil {
+                        thisBookFilterButton
+                    }
+                }
             }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
+    }
+
+    private var historyScopePicker: some View {
+        Picker("Scope", selection: $historyFilter) {
+            ForEach(HistoryFilterScope.allCases) { scope in
+                Text(scope.title).tag(scope)
+            }
+        }
+        .labelsHidden()
+        .pickerStyle(.segmented)
+        .fixedSize()
+    }
+
+    private var thisBookFilterButton: some View {
+        Button {
+            showCurrentDocumentOnly.toggle()
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: showCurrentDocumentOnly ? "book.fill" : "book")
+                    .font(.caption2)
+                Text("This Book")
+                    .font(.caption.weight(.medium))
+                    .lineLimit(1)
+                Text("\(currentBookMatchCount)")
+                    .font(.caption2)
+                    .monospacedDigit()
+                    .foregroundStyle(showCurrentDocumentOnly ? Color.white.opacity(0.85) : Color.secondary)
+            }
+            .padding(.horizontal, 9)
+            .padding(.vertical, 5)
+            .foregroundStyle(showCurrentDocumentOnly ? Color.white : Color.primary)
+            .background(
+                showCurrentDocumentOnly ? Color.teal : Color.primary.opacity(0.06),
+                in: Capsule()
+            )
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .help("Show only saved explanations from the current document")
+    }
+
+    private var filteredCountLabel: some View {
+        Text("\(filteredHistory.count)")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .monospacedDigit()
+            .fixedSize()
     }
 
     private var historyEmptyState: some View {
@@ -635,6 +663,9 @@ struct ExplanationPanel: View {
         guard let documentID = viewModel.selectedDocument?.id else {
             return 0
         }
+        if showCurrentDocumentOnly {
+            return filteredHistory.count
+        }
         return HistoryQuery.filter(
             viewModel.repository.history,
             scope: historyFilter,
@@ -708,10 +739,21 @@ struct ExplanationPanel: View {
     }
 
     private func splitLines(_ text: String) -> [String] {
-        text
-            .components(separatedBy: .newlines)
+        cleanedLines(text.components(separatedBy: .newlines))
+    }
+
+    private func cleanedLines(_ lines: [String]) -> [String] {
+        lines
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
+    }
+
+    private func syncForOpenedHistoryItem(_ itemID: UUID) {
+        activeTab = .explain
+        if viewModel.historyDetailPrefersFavoritesFilter {
+            historyFilter = .favorites
+        }
+        revealHistoryItem(itemID)
     }
 
     private func resetHistoryPage() {
@@ -767,7 +809,9 @@ private struct ExplanationNoteView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var copiedNote = false
+    @State private var copiedNoteToken = UUID()
     @State private var copiedPhraseIndex: Int?
+    @State private var copiedPhraseToken = UUID()
 
     private var isSpeakingQuote: Bool {
         speechService.isSpeaking && speechService.activeSpeechID == noteSpeechID
@@ -846,10 +890,12 @@ private struct ExplanationNoteView: View {
                                 },
                                 onCopy: {
                                     onCopyPhrase(phrase)
+                                    let token = UUID()
+                                    copiedPhraseToken = token
                                     copiedPhraseIndex = index
                                     Task { @MainActor in
                                         try? await Task.sleep(for: .seconds(1.2))
-                                        if copiedPhraseIndex == index {
+                                        if copiedPhraseToken == token {
                                             copiedPhraseIndex = nil
                                         }
                                     }
@@ -871,101 +917,118 @@ private struct ExplanationNoteView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
+        .onChange(of: noteSpeechID) { _, _ in
+            copiedNote = false
+            copiedPhraseIndex = nil
+        }
     }
 
     private var topActionStrip: some View {
-        HStack(alignment: .center, spacing: 10) {
-            if isViewingHistoryDetail, let historyItem {
-                HStack(spacing: 8) {
-                    if let onBackToCurrent {
-                        Button(action: onBackToCurrent) {
-                            Label("Current", systemImage: "arrow.uturn.backward")
-                                .font(.caption.weight(.medium))
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 4)
-                                .background(Color.primary.opacity(0.06), in: Capsule())
-                        }
-                        .buttonStyle(TactileNoteButtonStyle())
-                        .help("Return to current explanation")
-                    }
-
-                    HStack(spacing: 5) {
-                        if isSourceMissing {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .font(.caption2)
-                                .foregroundStyle(.orange)
-                        }
-                        Text(historySourceSummary ?? "")
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center, spacing: 10) {
+                if isViewingHistoryDetail, let onBackToCurrent {
+                    Button(action: onBackToCurrent) {
+                        Label("Current", systemImage: "arrow.uturn.backward")
+                            .font(.caption.weight(.medium))
                             .lineLimit(1)
-                        Text("·")
-                        Text(historyItem.createdAt.formatted(date: .abbreviated, time: .shortened))
-                            .lineLimit(1)
-                    }
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                }
-            } else {
-                Text(
-                    historyItem.map {
-                        "Saved · \($0.createdAt.formatted(date: .abbreviated, time: .shortened))"
-                    } ?? "Explained just now"
-                )
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            }
-
-            Spacer(minLength: 8)
-
-            HStack(spacing: 6) {
-                if let historyItem, let onToggleFavorite {
-                    Button(action: onToggleFavorite) {
-                        favoriteIcon(isFavorite: historyItem.isFavorite)
-                            .font(.callout)
-                            .foregroundStyle(historyItem.isFavorite ? Color.yellow : Color.secondary)
-                            .frame(width: 28, height: 28)
-                            .background(Color.primary.opacity(0.05), in: Circle())
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 5)
+                            .background(Color.primary.opacity(0.06), in: Capsule())
                     }
                     .buttonStyle(TactileNoteButtonStyle())
-                    .help(historyItem.isFavorite ? "Remove favorite" : "Save to favorites")
-                    .accessibilityLabel(historyItem.isFavorite ? "Unfavorite" : "Favorite")
+                    .fixedSize()
+                    .help("Return to current explanation")
+                } else {
+                    Text(
+                        historyItem.map {
+                            "Saved · \($0.createdAt.formatted(date: .abbreviated, time: .shortened))"
+                        } ?? "Explained just now"
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
                 }
 
-                Button {
-                    onSpeak(selectedText, noteSpeechID)
-                } label: {
-                    Image(systemName: isSpeakingQuote ? "stop.fill" : "speaker.wave.2")
-                        .font(.callout)
-                        .foregroundStyle(isSpeakingQuote ? Color.white : Color.secondary)
-                        .frame(width: 28, height: 28)
-                        .background(
-                            isSpeakingQuote ? Color.teal : Color.primary.opacity(0.05),
-                            in: Circle()
-                        )
-                }
-                .buttonStyle(TactileNoteButtonStyle())
-                .help(isSpeakingQuote ? "Stop pronunciation" : "Listen to passage")
-                .accessibilityLabel(isSpeakingQuote ? "Stop" : "Listen")
+                Spacer(minLength: 8)
 
-                Button {
-                    onCopyNote()
-                    copiedNote = true
-                    Task { @MainActor in
-                        try? await Task.sleep(for: .seconds(1.5))
-                        copiedNote = false
+                HStack(spacing: 6) {
+                    if let historyItem, let onToggleFavorite {
+                        Button(action: onToggleFavorite) {
+                            favoriteIcon(isFavorite: historyItem.isFavorite)
+                                .font(.callout)
+                                .foregroundStyle(historyItem.isFavorite ? Color.yellow : Color.secondary)
+                                .frame(width: 28, height: 28)
+                                .background(Color.primary.opacity(0.05), in: Circle())
+                        }
+                        .buttonStyle(TactileNoteButtonStyle())
+                        .help(historyItem.isFavorite ? "Remove favorite" : "Save to favorites")
+                        .accessibilityLabel(historyItem.isFavorite ? "Unfavorite" : "Favorite")
                     }
-                } label: {
-                    Image(systemName: copiedNote ? "checkmark" : "doc.on.doc")
-                        .font(.callout)
-                        .foregroundStyle(copiedNote ? Color.green : Color.secondary)
-                        .frame(width: 28, height: 28)
-                        .background(
-                            copiedNote ? Color.green.opacity(0.12) : Color.primary.opacity(0.05),
-                            in: Circle()
-                        )
+
+                    Button {
+                        onSpeak(selectedText, noteSpeechID)
+                    } label: {
+                        Image(systemName: isSpeakingQuote ? "stop.fill" : "speaker.wave.2")
+                            .font(.callout)
+                            .foregroundStyle(isSpeakingQuote ? Color.white : Color.secondary)
+                            .frame(width: 28, height: 28)
+                            .background(
+                                isSpeakingQuote ? Color.teal : Color.primary.opacity(0.05),
+                                in: Circle()
+                            )
+                    }
+                    .buttonStyle(TactileNoteButtonStyle())
+                    .help(isSpeakingQuote ? "Stop pronunciation" : "Listen to passage")
+                    .accessibilityLabel(isSpeakingQuote ? "Stop" : "Listen")
+
+                    Button {
+                        onCopyNote()
+                        let token = UUID()
+                        copiedNoteToken = token
+                        copiedNote = true
+                        Task { @MainActor in
+                            try? await Task.sleep(for: .seconds(1.5))
+                            if copiedNoteToken == token {
+                                copiedNote = false
+                            }
+                        }
+                    } label: {
+                        Image(systemName: copiedNote ? "checkmark" : "doc.on.doc")
+                            .font(.callout)
+                            .foregroundStyle(copiedNote ? Color.green : Color.secondary)
+                            .frame(width: 28, height: 28)
+                            .background(
+                                copiedNote ? Color.green.opacity(0.12) : Color.primary.opacity(0.05),
+                                in: Circle()
+                            )
+                    }
+                    .buttonStyle(TactileNoteButtonStyle())
+                    .help("Copy formatted study note")
+                    .accessibilityLabel(copiedNote ? "Copied" : "Copy note")
                 }
-                .buttonStyle(TactileNoteButtonStyle())
-                .help("Copy formatted study note")
-                .accessibilityLabel(copiedNote ? "Copied" : "Copy note")
+                .fixedSize()
+            }
+
+            if isViewingHistoryDetail, let historyItem {
+                HStack(spacing: 5) {
+                    if isSourceMissing {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.caption2)
+                            .foregroundStyle(.orange)
+                    }
+                    if let historySourceSummary, !historySourceSummary.isEmpty {
+                        Text(historySourceSummary)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                        Text("·")
+                    }
+                    Text(historyItem.createdAt.formatted(date: .abbreviated, time: .shortened))
+                        .lineLimit(1)
+                        .layoutPriority(1)
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
         }
     }

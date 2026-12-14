@@ -76,6 +76,7 @@ final class ReaderViewModel: ObservableObject {
     @Published var pendingTextReveal: TextRevealRequest?
     @Published var pendingPDFPageReveal: PDFPageRevealRequest?
     @Published private(set) var historyDetailItemID: UUID?
+    @Published private(set) var historyDetailOpenToken = UUID()
     @Published private(set) var historyDetailPrefersFavoritesFilter = false
     @Published private(set) var latestSavedLookup: LookupHistoryItem?
     @Published private(set) var aiServiceStatus: AIServiceStatus
@@ -679,6 +680,9 @@ final class ReaderViewModel: ObservableObject {
         pendingPDFPageReveal = nil
         explanationFailure = nil
         if didChangeSelection {
+            if speechService.activeSpeechID == "selection" {
+                speechService.stop()
+            }
             explanation = nil
             historyDetailItemID = nil
             latestSavedLookup = nil
@@ -686,6 +690,9 @@ final class ReaderViewModel: ObservableObject {
     }
 
     func rejectOversizedSelection(_ result: SelectionSizeGuardResult) {
+        if speechService.activeSpeechID == "selection" {
+            speechService.stop()
+        }
         selectedText = ""
         surroundingContext = ""
         currentSourceAnchor = nil
@@ -725,6 +732,9 @@ final class ReaderViewModel: ObservableObject {
     }
 
     func openHistoryItem(_ item: LookupHistoryItem, preferFavoritesFilter: Bool = false) {
+        if historyDetailItemID != item.id && speechService.isSpeaking {
+            speechService.stop()
+        }
         if let document = sourceDocument(for: item) {
             selectedDocument = document
             if let range = SourceAnchorValidator.validatedTextRange(
@@ -746,9 +756,13 @@ final class ReaderViewModel: ObservableObject {
         }
         historyDetailPrefersFavoritesFilter = preferFavoritesFilter && item.isFavorite
         historyDetailItemID = item.id
+        historyDetailOpenToken = UUID()
     }
 
     func showCurrentExplanation() {
+        if historyDetailItemID != nil, speechService.activeSpeechID?.hasPrefix("note-") == true {
+            speechService.stop()
+        }
         historyDetailPrefersFavoritesFilter = false
         historyDetailItemID = nil
     }
@@ -773,6 +787,9 @@ final class ReaderViewModel: ObservableObject {
     func deleteHistoryItem(_ item: LookupHistoryItem) {
         do {
             try repository.deleteHistoryItem(item)
+            if speechService.activeSpeechID?.hasPrefix("note-\(item.id.uuidString)") == true {
+                speechService.stop()
+            }
             if latestSavedLookup?.id == item.id {
                 latestSavedLookup = nil
             }
