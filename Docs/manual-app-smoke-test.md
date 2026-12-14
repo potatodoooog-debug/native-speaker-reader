@@ -143,6 +143,20 @@ Expected purpose: verify the real local library path and live provider readiness
 
 Pass criteria: Settings clearly shows the current provider path and never displays the API key outside the secure field.
 
+## R85 Reader & Explain Studio + Offline Speech Checks
+
+Expected purpose: verify the floating selection pill, `Aa` typography & paper tones, PDF page jump/zoom/outline, `Explain | History` studio workspace, live History search, and offline native pronunciation.
+
+1. Open a Text document, scroll partway down, and drag to select a sentence: confirm the floating glass pill (`Explain ⌘↩`, `Listen`, `Copy`) appears only after releasing the mouse (never flickering mid-drag), dismisses immediately on scroll, and `⌘C` still copies natively without focus loss.
+2. Open the `Aa` popover in the Reader header and switch between `Sans`/`Serif`, `14–22 pt`, `Spacing`, `Focused`/`Wide`/`Full`, and `Warm Paper` (in both Light and Dark macOS appearance); confirm the current scroll position and any active reveal highlight stay intact, and preferences persist across relaunch.
+3. Open a PDF document (preferably with a table of contents): confirm the header shows `Page X / N` (clicking opens `Go to Page` jump popover), `− / Fit / +` zoom controls, and `Outline` (when TOC exists); select text in the PDF and verify the floating pill appears cleanly near the selection (or bottom-center fallback if clipped).
+4. Trigger `Explain ⌘↩` from the floating pill: confirm the right panel switches to `Explain`, shows the calm skeleton pulse while analyzing, and renders the unified editorial note with 1-click Favorite, Listen, Copy note, and interactive `可复用表达` phrase chips (each speakable and copyable).
+5. Switch to the `History` tab in the right panel: confirm live search filters across English quotes, Chinese summaries, and key phrases alongside `All / Favorites` and `This Book` toggles, and clicking any row opens its note in `Explain` with `← Current` return.
+6. Open `Settings > Pronunciation`, toggle `US English` / `UK English` and `0.85× / 1.0× / 1.15×`, and click `Test Voice`; confirm speech plays offline and stops cleanly when switching voices, changing documents, or returning to Bookshelf (`Command + 0`).
+7. Open the Reader header `⋯` menu and Library sidebar context menu to verify `Rename...` uses inline validation and `Delete Document` still asks for confirmation.
+
+Pass criteria: Text/PDF reading studio controls, floating selection pill, `Explain | History` workflow, and offline native pronunciation all work smoothly without resetting scroll or stealing keyboard focus.
+
 ## R84 Dedicated Bookshelf Checks
 
 Expected purpose: verify Dedicated Bookshelf navigation, covers, progress tracking, search/filter/sort, drag-and-drop multi-file import, `★ N` review jump, rename, and delete.

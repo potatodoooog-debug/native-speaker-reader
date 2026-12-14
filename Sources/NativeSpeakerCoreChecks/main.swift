@@ -54,6 +54,11 @@ struct NativeSpeakerCoreChecks {
         try readingStateStorePersistsBookshelfMetadataAndPreferences()
         try repositoryRenamesDocumentAndRejectsEmptyTitle()
         try deletingDocumentRemovesCachedThumbnail()
+        try readerPreferencesPersistsAndClampsFontSize()
+        try historyQueryFiltersByScopeDocumentAndSearchText()
+        try historyClipboardFormatterProducesCleanReadableNote()
+        try floatingSelectionPlacementHandlesAboveFlipFallbackAndClamping()
+        try libraryAndHistorySchemasRemainUnchangedAfterR85Preferences()
         try semanticVersionComparesReleaseAndPrereleaseVersions()
         try appUpdateEnvironmentDetectsLocalGitAndStandaloneModes()
         try await localGitUpdaterChecksBehindCountAndDirtyState()
@@ -2158,6 +2163,288 @@ struct NativeSpeakerCoreChecks {
         try check(repository.documents.isEmpty, "Document was not deleted.")
         try check(!FileManager.default.fileExists(atPath: importedURL.path), "Imported file was not removed on delete.")
         try check(!FileManager.default.fileExists(atPath: thumbnailURL.path), "Cached thumbnail PNG was not removed on delete.")
+    }
+
+    private static func readerPreferencesPersistsAndClampsFontSize() throws {
+        let defaultsSuiteName = "NativeSpeakerCoreChecks-ReaderPrefs-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: defaultsSuiteName)!
+        defer {
+            defaults.removePersistentDomain(forName: defaultsSuiteName)
+        }
+
+        let store = ReadingStateStore(defaults: defaults)
+        let defaultsLoaded = store.loadReaderPreferences()
+        try check(defaultsLoaded == .default, "Initial reader preferences should match .default.")
+        try check(defaultsLoaded.fontFamily == .sans, "Default fontFamily should be .sans.")
+        try check(defaultsLoaded.fontSize == 16, "Default fontSize should be 16.")
+        try check(defaultsLoaded.lineSpacing == .comfortable, "Default lineSpacing should be .comfortable.")
+        try check(defaultsLoaded.contentWidth == .comfortable, "Default contentWidth should be .comfortable.")
+        try check(defaultsLoaded.paperTone == .system, "Default paperTone should be .system.")
+        try check(defaultsLoaded.speechAccent == .us, "Default speechAccent should be .us.")
+        try check(defaultsLoaded.speechRate == .normal, "Default speechRate should be .normal.")
+
+        let custom = ReaderPreferences(
+            fontFamily: .serif,
+            fontSize: 19,
+            lineSpacing: .relaxed,
+            contentWidth: .wide,
+            paperTone: .warmPaper,
+            speechAccent: .uk,
+            speechRate: .brisk
+        )
+        store.saveReaderPreferences(custom)
+
+        let reloaded = ReadingStateStore(defaults: defaults).loadReaderPreferences()
+        try check(reloaded == custom, "Custom reader preferences did not round-trip.")
+
+        try check(ReaderPreferences.clampFontSize(10.0) == 14.0, "Font size below minimum should clamp to 14.0.")
+        try check(ReaderPreferences.clampFontSize(30.0) == 22.0, "Font size above maximum should clamp to 22.0.")
+
+        var outOfRange = custom
+        outOfRange.fontSize = 10.0
+        store.saveReaderPreferences(outOfRange)
+        try check(ReadingStateStore(defaults: defaults).loadReaderPreferences().fontSize == 14.0, "Saved font size 10.0 should clamp to 14.0.")
+
+        outOfRange.fontSize = 30.0
+        store.saveReaderPreferences(outOfRange)
+        try check(ReadingStateStore(defaults: defaults).loadReaderPreferences().fontSize == 22.0, "Saved font size 30.0 should clamp to 22.0.")
+    }
+
+    private static func historyQueryFiltersByScopeDocumentAndSearchText() throws {
+        let docA = UUID()
+        let docB = UUID()
+
+        let itemA1 = LookupHistoryItem(
+            documentID: docA,
+            request: LookupRequest(
+                selectedText: "take it with a grain of salt",
+                surroundingContext: "Context A1",
+                documentKind: .text
+            ),
+            result: ExplanationResult(
+                chineseExplanation: "半信半疑地听取某事。",
+                grammarAnalysis: "固定习语结构。",
+                usageScenarios: ["新闻阅读"],
+                keyPhrases: ["grain of salt", "be skeptical"],
+                naturalExpressionNotes: "不要字面翻译。"
+            ),
+            isFavorite: true
+        )
+
+        let itemA2 = LookupHistoryItem(
+            documentID: docA,
+            request: LookupRequest(
+                selectedText: "call it a day",
+                surroundingContext: "Context A2",
+                documentKind: .text
+            ),
+            result: ExplanationResult(
+                chineseExplanation: "今天就到这里，收工。",
+                grammarAnalysis: "动词短语。",
+                usageScenarios: ["下班前"],
+                keyPhrases: ["wrap up"],
+                naturalExpressionNotes: "口语常用。"
+            ),
+            isFavorite: false
+        )
+
+        let itemB1 = LookupHistoryItem(
+            documentID: docB,
+            request: LookupRequest(
+                selectedText: "cut corners",
+                surroundingContext: "Context B1",
+                documentKind: .pdf
+            ),
+            result: ExplanationResult(
+                chineseExplanation: "为了省事而偷工减料。",
+                grammarAnalysis: "惯用短语。",
+                usageScenarios: ["职场讨论"],
+                keyPhrases: ["take shortcuts"],
+                naturalExpressionNotes: "通常带贬义。"
+            ),
+            isFavorite: true
+        )
+
+        let allItems = [itemA1, itemA2, itemB1]
+
+        try check(HistoryQuery.filter(allItems, scope: .all).count == 3, "Scope .all should return all 3 items.")
+        try check(HistoryQuery.filter(allItems, scope: .favorites).map(\.id) == [itemA1.id, itemB1.id], "Scope .favorites should return only favorites.")
+        try check(HistoryQuery.filter(allItems, scope: .all, documentID: docA).map(\.id) == [itemA1.id, itemA2.id], "Document filter should scope to docA.")
+        try check(HistoryQuery.filter(allItems, scope: .favorites, documentID: docA).map(\.id) == [itemA1.id], "Combined favorites + docA filter failed.")
+
+        try check(HistoryQuery.filter(allItems, searchQuery: "GRAIN").map(\.id) == [itemA1.id], "Case-insensitive English search failed.")
+        try check(HistoryQuery.filter(allItems, searchQuery: "偷工减料").map(\.id) == [itemB1.id], "Chinese summary search failed.")
+        try check(HistoryQuery.filter(allItems, searchQuery: "wrap up").map(\.id) == [itemA2.id], "Key phrase search failed.")
+        try check(HistoryQuery.filter(allItems, scope: .favorites, searchQuery: "   \n ").map(\.id) == [itemA1.id, itemB1.id], "Whitespace-only query should return all scoped items.")
+    }
+
+    private static func historyClipboardFormatterProducesCleanReadableNote() throws {
+        let fullResult = ExplanationResult(
+            chineseExplanation: "字面是把事情放到一边，这里指暂时搁置。",
+            grammarAnalysis: "动词短语 put aside + 宾语。",
+            usageScenarios: ["团队讨论", "情绪平复后沟通"],
+            keyPhrases: ["put aside", "set aside"],
+            naturalExpressionNotes: "常见搭配 put aside differences。"
+        )
+        let formattedFull = HistoryClipboardFormatter.format(selectedText: "  put it aside  ", result: fullResult)
+        try check(formattedFull.contains("> put it aside"), "Formatted note should include trimmed quote.")
+        try check(formattedFull.contains("中文精讲\n字面是把事情放到一边，这里指暂时搁置。"), "Formatted note should include 中文精讲 section.")
+        try check(formattedFull.contains("语法解析\n动词短语 put aside + 宾语。"), "Formatted note should include 语法解析 section.")
+        try check(formattedFull.contains("场景与语气\n- 团队讨论\n- 情绪平复后沟通"), "Formatted note should format usageScenarios as bullets.")
+        try check(formattedFull.contains("可复用表达\n- put aside\n- set aside"), "Formatted note should format keyPhrases as bullets.")
+        try check(formattedFull.contains("自然表达提示\n常见搭配 put aside differences。"), "Formatted note should include 自然表达提示 section.")
+
+        let sparseItem = LookupHistoryItem(
+            documentID: nil,
+            request: LookupRequest(selectedText: "fair enough", surroundingContext: "", documentKind: .text),
+            result: ExplanationResult(
+                chineseExplanation: "有道理，说得过去。",
+                grammarAnalysis: "",
+                usageScenarios: ["   "],
+                keyPhrases: ["fair point"],
+                naturalExpressionNotes: ""
+            )
+        )
+        let formattedSparse = HistoryClipboardFormatter.format(item: sparseItem)
+        try check(!formattedSparse.contains("语法解析"), "Empty grammarNotes section should be omitted.")
+        try check(!formattedSparse.contains("场景与语气"), "Empty usageScenarios section should be omitted.")
+        try check(!formattedSparse.contains("自然表达提示"), "Empty naturalExpressionNotes section should be omitted.")
+        try check(!formattedSparse.contains("\n\n\n"), "Omitting sections must not leave extra blank gaps.")
+        try check(formattedSparse.contains("可复用表达\n- fair point"), "Non-empty keyPhrases section should remain formatted.")
+    }
+
+    private static func floatingSelectionPlacementHandlesAboveFlipFallbackAndClamping() throws {
+        let containerSize = CGSize(width: 900, height: 700)
+        let pillSize = CGSize(width: 220, height: 38)
+
+        let normal = FloatingSelectionPlacement.calculate(
+            selectionRect: CGRect(x: 340, y: 300, width: 160, height: 24),
+            containerSize: containerSize,
+            pillSize: pillSize
+        )
+        try check(normal.placedAboveSelection, "Mid-screen selection should place pill above.")
+        try check(!normal.usedFallback, "Mid-screen selection should not use fallback.")
+        try check(abs(normal.center.x - 420) < 0.01, "Mid-screen pill center.x should align with selection midX.")
+
+        let nearTop = FloatingSelectionPlacement.calculate(
+            selectionRect: CGRect(x: 340, y: 12, width: 160, height: 22),
+            containerSize: containerSize,
+            pillSize: pillSize
+        )
+        try check(!nearTop.placedAboveSelection, "Top-edge selection should flip pill below.")
+        try check(!nearTop.usedFallback, "Top-edge selection should not use fallback.")
+
+        let tall = FloatingSelectionPlacement.calculate(
+            selectionRect: CGRect(x: 200, y: 10, width: 300, height: 680),
+            containerSize: containerSize,
+            pillSize: pillSize
+        )
+        try check(tall.usedFallback, "Full-height selection should use bottom-center fallback.")
+        try check(!tall.placedAboveSelection, "Fallback should not claim placedAboveSelection.")
+
+        let nearLeft = FloatingSelectionPlacement.calculate(
+            selectionRect: CGRect(x: 8, y: 300, width: 20, height: 20),
+            containerSize: containerSize,
+            pillSize: pillSize
+        )
+        try check(nearLeft.center.x >= 12 + 110 - 0.01, "Left-edge selection should clamp pill inside left margin.")
+
+        let nearRight = FloatingSelectionPlacement.calculate(
+            selectionRect: CGRect(x: 880, y: 300, width: 16, height: 20),
+            containerSize: containerSize,
+            pillSize: pillSize
+        )
+        try check(nearRight.center.x <= 900 - 12 - 110 + 0.01, "Right-edge selection should clamp pill inside right margin.")
+
+        let nilFallback = FloatingSelectionPlacement.calculate(
+            selectionRect: nil,
+            containerSize: containerSize,
+            pillSize: pillSize
+        )
+        try check(nilFallback.usedFallback, "nil selectionRect should use fallback.")
+
+        let offscreenFallback = FloatingSelectionPlacement.calculate(
+            selectionRect: CGRect(x: 300, y: -200, width: 140, height: 20),
+            containerSize: containerSize,
+            pillSize: pillSize
+        )
+        try check(offscreenFallback.usedFallback, "Off-screen selectionRect should use fallback.")
+    }
+
+    @MainActor
+    private static func libraryAndHistorySchemasRemainUnchangedAfterR85Preferences() throws {
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let defaultsSuiteName = "NativeSpeakerCoreChecks-SchemaR85-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: defaultsSuiteName)!
+        defer {
+            defaults.removePersistentDomain(forName: defaultsSuiteName)
+        }
+
+        let stateStore = ReadingStateStore(defaults: defaults)
+        let customPrefs = ReaderPreferences(
+            fontFamily: .serif,
+            fontSize: 20,
+            lineSpacing: .relaxed,
+            contentWidth: .wide,
+            paperTone: .warmPaper,
+            speechAccent: .uk,
+            speechRate: .slow
+        )
+        stateStore.saveReaderPreferences(customPrefs)
+
+        let fileStore = FileStore(rootDirectory: root)
+        let repository = LocalReadingRepository(fileStore: fileStore)
+        let sourceURL = root.appending(path: "schema.txt")
+        try "Keep Library.json unchanged.".write(to: sourceURL, atomically: true, encoding: .utf8)
+        let document = try repository.addImportedDocument(
+            title: "Schema Guard",
+            kind: .text,
+            text: "Keep Library.json unchanged.",
+            originalURL: sourceURL
+        )
+        let request = LookupRequest(
+            selectedText: "Keep Library.json unchanged.",
+            surroundingContext: "Keep Library.json unchanged.",
+            documentKind: .text,
+            sourceAnchor: .textRange(TextSourceRange(location: 0, length: 28), selectedText: "Keep Library.json unchanged.")
+        )
+        let result = ExplanationResult(
+            chineseExplanation: "保持数据结构不变。",
+            grammarAnalysis: "祈使句。",
+            usageScenarios: ["版本兼容"],
+            keyPhrases: ["keep unchanged"],
+            naturalExpressionNotes: "简洁直接。"
+        )
+        let item = try repository.recordLookup(document: document, request: request, result: result)
+
+        let databaseURL = root.appending(path: "Library.json")
+        let data = try Data(contentsOf: databaseURL)
+        let jsonObject = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        let docsArray = jsonObject?["documents"] as? [[String: Any]]
+        let historyArray = jsonObject?["history"] as? [[String: Any]]
+        try check(docsArray?.count == 1, "Library.json should contain 1 document.")
+        try check(historyArray?.count == 1, "Library.json should contain 1 history item.")
+
+        let docKeys = Set(docsArray?.first?.keys.map { $0 } ?? [])
+        let expectedDocKeys: Set<String> = [
+            "id",
+            "title",
+            "kindRawValue",
+            "fileName",
+            "textContent",
+            "createdAt",
+            "updatedAt",
+            "readingProgress"
+        ]
+        try check(docKeys == expectedDocKeys, "Library.json document keys changed: \(docKeys).")
+        try check(!docKeys.contains("readerPreferences") && jsonObject?["readerPreferences"] == nil, "Preferences must live in UserDefaults, not Library.json.")
+
+        let reloadedRepo = LocalReadingRepository(fileStore: fileStore)
+        try check(reloadedRepo.documents.first?.id == document.id, "Document did not round-trip.")
+        try check(reloadedRepo.history.first?.id == item.id, "History item did not round-trip.")
+        try check(ReadingStateStore(defaults: defaults).loadReaderPreferences() == customPrefs, "Preferences did not stay intact in UserDefaults.")
     }
 
     private static func check(_ condition: @autoclosure () -> Bool, _ message: String) throws {

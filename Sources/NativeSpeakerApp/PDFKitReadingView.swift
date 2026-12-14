@@ -12,22 +12,52 @@ struct PDFSelectionSnapshot: Equatable {
     var pageContextWindow: String?
 }
 
+struct PDFOutlineEntry: Identifiable, Equatable, Sendable {
+    let id: String
+    let title: String
+    let pageIndex: Int
+    let depth: Int
+}
+
+struct PDFViewportCommand: Equatable, Sendable {
+    enum Kind: Equatable, Sendable {
+        case zoomIn
+        case zoomOut
+        case fitWidth
+        case actualSize
+    }
+
+    let id: UUID
+    let kind: Kind
+
+    init(id: UUID = UUID(), kind: Kind) {
+        self.id = id
+        self.kind = kind
+    }
+}
+
 #if os(macOS)
 struct PDFKitReadingView: NSViewRepresentable {
     let url: URL
     let initialPageIndex: Int
     let revealRequest: PDFPageRevealRequest?
+    var viewportCommand: PDFViewportCommand? = nil
     let onPageChange: (Int) -> Void
     let onSelectionChange: (PDFSelectionSnapshot) -> Void
     let onOversizedSelection: (SelectionSizeGuardResult) -> Void
     var onPageCountResolved: (Int) -> Void = { _ in }
+    var onOutlineResolved: ([PDFOutlineEntry]) -> Void = { _ in }
+    var onZoomStateChange: (CGFloat, Bool) -> Void = { _, _ in }
+    var onSelectionOverlayRectChange: (CGRect?) -> Void = { _ in }
 
     func makeCoordinator() -> Coordinator {
         Coordinator(
             initialPageIndex: initialPageIndex,
             onPageChange: onPageChange,
             onSelectionChange: onSelectionChange,
-            onOversizedSelection: onOversizedSelection
+            onOversizedSelection: onOversizedSelection,
+            onZoomStateChange: onZoomStateChange,
+            onSelectionOverlayRectChange: onSelectionOverlayRectChange
         )
     }
 
@@ -38,12 +68,7 @@ struct PDFKitReadingView: NSViewRepresentable {
         pdfView.displaysPageBreaks = true
         let document = PDFDocument(url: url)
         pdfView.document = document
-        if let pageCount = document?.pageCount, pageCount > 0 {
-            let callback = onPageCountResolved
-            Task { @MainActor in
-                callback(pageCount)
-            }
-        }
+        emitDocumentMetadata(document, in: pdfView)
         context.coordinator.observe(pdfView)
         context.coordinator.goToInitialPage(in: pdfView)
         return pdfView
@@ -53,20 +78,40 @@ struct PDFKitReadingView: NSViewRepresentable {
         context.coordinator.onPageChange = onPageChange
         context.coordinator.onSelectionChange = onSelectionChange
         context.coordinator.onOversizedSelection = onOversizedSelection
+        context.coordinator.onZoomStateChange = onZoomStateChange
+        context.coordinator.onSelectionOverlayRectChange = onSelectionOverlayRectChange
+
         if pdfView.document?.documentURL != url {
+            context.coordinator.cancelPendingOverlay()
+            context.coordinator.emitOverlayRect(nil)
             let document = PDFDocument(url: url)
             pdfView.document = document
-            if let pageCount = document?.pageCount, pageCount > 0 {
-                let callback = onPageCountResolved
-                Task { @MainActor in
-                    callback(pageCount)
-                }
-            }
+            emitDocumentMetadata(document, in: pdfView)
             context.coordinator.observe(pdfView)
             context.coordinator.goToPage(initialPageIndex, in: pdfView)
         }
         if let revealRequest {
             context.coordinator.revealPage(revealRequest, in: pdfView)
+        }
+        if let viewportCommand {
+            context.coordinator.applyViewportCommand(viewportCommand, in: pdfView)
+        }
+    }
+
+    private func emitDocumentMetadata(_ document: PDFDocument?, in pdfView: PDFView) {
+        let pageCount = document?.pageCount ?? 0
+        let outline = Self.extractOutline(from: document)
+        let scale = pdfView.scaleFactor
+        let autoScales = pdfView.autoScales
+        let pageCountCallback = onPageCountResolved
+        let outlineCallback = onOutlineResolved
+        let zoomCallback = onZoomStateChange
+        Task { @MainActor in
+            if pageCount > 0 {
+                pageCountCallback(pageCount)
+            }
+            outlineCallback(outline)
+            zoomCallback(scale, autoScales)
         }
     }
 }
@@ -75,17 +120,23 @@ struct PDFKitReadingView: UIViewRepresentable {
     let url: URL
     let initialPageIndex: Int
     let revealRequest: PDFPageRevealRequest?
+    var viewportCommand: PDFViewportCommand? = nil
     let onPageChange: (Int) -> Void
     let onSelectionChange: (PDFSelectionSnapshot) -> Void
     let onOversizedSelection: (SelectionSizeGuardResult) -> Void
     var onPageCountResolved: (Int) -> Void = { _ in }
+    var onOutlineResolved: ([PDFOutlineEntry]) -> Void = { _ in }
+    var onZoomStateChange: (CGFloat, Bool) -> Void = { _, _ in }
+    var onSelectionOverlayRectChange: (CGRect?) -> Void = { _ in }
 
     func makeCoordinator() -> Coordinator {
         Coordinator(
             initialPageIndex: initialPageIndex,
             onPageChange: onPageChange,
             onSelectionChange: onSelectionChange,
-            onOversizedSelection: onOversizedSelection
+            onOversizedSelection: onOversizedSelection,
+            onZoomStateChange: onZoomStateChange,
+            onSelectionOverlayRectChange: onSelectionOverlayRectChange
         )
     }
 
@@ -96,12 +147,7 @@ struct PDFKitReadingView: UIViewRepresentable {
         pdfView.displaysPageBreaks = true
         let document = PDFDocument(url: url)
         pdfView.document = document
-        if let pageCount = document?.pageCount, pageCount > 0 {
-            let callback = onPageCountResolved
-            Task { @MainActor in
-                callback(pageCount)
-            }
-        }
+        emitDocumentMetadata(document, in: pdfView)
         context.coordinator.observe(pdfView)
         context.coordinator.goToInitialPage(in: pdfView)
         return pdfView
@@ -111,52 +157,140 @@ struct PDFKitReadingView: UIViewRepresentable {
         context.coordinator.onPageChange = onPageChange
         context.coordinator.onSelectionChange = onSelectionChange
         context.coordinator.onOversizedSelection = onOversizedSelection
+        context.coordinator.onZoomStateChange = onZoomStateChange
+        context.coordinator.onSelectionOverlayRectChange = onSelectionOverlayRectChange
+
         if pdfView.document?.documentURL != url {
             let document = PDFDocument(url: url)
             pdfView.document = document
-            if let pageCount = document?.pageCount, pageCount > 0 {
-                let callback = onPageCountResolved
-                Task { @MainActor in
-                    callback(pageCount)
-                }
-            }
+            emitDocumentMetadata(document, in: pdfView)
             context.coordinator.observe(pdfView)
             context.coordinator.goToPage(initialPageIndex, in: pdfView)
         }
         if let revealRequest {
             context.coordinator.revealPage(revealRequest, in: pdfView)
         }
+        if let viewportCommand {
+            context.coordinator.applyViewportCommand(viewportCommand, in: pdfView)
+        }
+    }
+
+    private func emitDocumentMetadata(_ document: PDFDocument?, in pdfView: PDFView) {
+        let pageCount = document?.pageCount ?? 0
+        let outline = Self.extractOutline(from: document)
+        let scale = pdfView.scaleFactor
+        let autoScales = pdfView.autoScales
+        let pageCountCallback = onPageCountResolved
+        let outlineCallback = onOutlineResolved
+        let zoomCallback = onZoomStateChange
+        Task { @MainActor in
+            if pageCount > 0 {
+                pageCountCallback(pageCount)
+            }
+            outlineCallback(outline)
+            zoomCallback(scale, autoScales)
+        }
     }
 }
 #endif
 
 extension PDFKitReadingView {
+    static func extractOutline(from document: PDFDocument?) -> [PDFOutlineEntry] {
+        guard let document, let root = document.outlineRoot else {
+            return []
+        }
+
+        var entries: [PDFOutlineEntry] = []
+        let maxDepth = 3
+        let maxEntries = 500
+
+        func walk(_ node: PDFOutline, depth: Int) {
+            guard entries.count < maxEntries, depth <= maxDepth else {
+                return
+            }
+
+            if depth >= 0 {
+                let rawTitle = node.label?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                let destinationPage = node.destination?.page ?? (node.action as? PDFActionGoTo)?.destination.page
+                if !rawTitle.isEmpty,
+                   let destinationPage {
+                    let pageIndex = document.index(for: destinationPage)
+                    if pageIndex >= 0 {
+                        entries.append(
+                            PDFOutlineEntry(
+                                id: "\(entries.count)-\(pageIndex)-\(rawTitle)",
+                                title: rawTitle,
+                                pageIndex: pageIndex,
+                                depth: depth
+                            )
+                        )
+                    }
+                }
+            }
+
+            guard depth < maxDepth, entries.count < maxEntries else {
+                return
+            }
+            for childIndex in 0..<node.numberOfChildren {
+                guard entries.count < maxEntries else { break }
+                if let child = node.child(at: childIndex) {
+                    walk(child, depth: depth + 1)
+                }
+            }
+        }
+
+        for childIndex in 0..<root.numberOfChildren {
+            guard entries.count < maxEntries else { break }
+            if let child = root.child(at: childIndex) {
+                walk(child, depth: 0)
+            }
+        }
+
+        return entries
+    }
+
     @MainActor
     final class Coordinator: NSObject {
         private var initialPageIndex: Int
         var onPageChange: (Int) -> Void
         var onSelectionChange: (PDFSelectionSnapshot) -> Void
         var onOversizedSelection: (SelectionSizeGuardResult) -> Void
+        var onZoomStateChange: (CGFloat, Bool) -> Void
+        var onSelectionOverlayRectChange: (CGRect?) -> Void
         private weak var observedView: PDFView?
         private var lastRevealedRequestID: UUID?
+        private var lastHandledViewportCommandID: UUID?
         #if os(macOS)
         private weak var observedScrollView: NSScrollView?
         private var scrollViewLookupRetryCount = 0
+        nonisolated(unsafe) private var pendingOverlayWorkItem: DispatchWorkItem?
+        private var hasPendingOverlayOnMouseUp = false
+        nonisolated(unsafe) private var mouseUpMonitor: Any?
         #endif
 
         init(
             initialPageIndex: Int,
             onPageChange: @escaping (Int) -> Void,
             onSelectionChange: @escaping (PDFSelectionSnapshot) -> Void,
-            onOversizedSelection: @escaping (SelectionSizeGuardResult) -> Void
+            onOversizedSelection: @escaping (SelectionSizeGuardResult) -> Void,
+            onZoomStateChange: @escaping (CGFloat, Bool) -> Void,
+            onSelectionOverlayRectChange: @escaping (CGRect?) -> Void
         ) {
             self.initialPageIndex = initialPageIndex
             self.onPageChange = onPageChange
             self.onSelectionChange = onSelectionChange
             self.onOversizedSelection = onOversizedSelection
+            self.onZoomStateChange = onZoomStateChange
+            self.onSelectionOverlayRectChange = onSelectionOverlayRectChange
         }
 
         deinit {
+            #if os(macOS)
+            pendingOverlayWorkItem?.cancel()
+            if let mouseUpMonitor {
+                NSEvent.removeMonitor(mouseUpMonitor)
+            }
+            #endif
             NotificationCenter.default.removeObserver(self)
         }
 
@@ -172,6 +306,7 @@ extension PDFKitReadingView {
             #endif
             NotificationCenter.default.removeObserver(self, name: .PDFViewSelectionChanged, object: observedView)
             NotificationCenter.default.removeObserver(self, name: .PDFViewPageChanged, object: observedView)
+            NotificationCenter.default.removeObserver(self, name: .PDFViewScaleChanged, object: observedView)
             #if os(macOS)
             if let observedScrollView {
                 NotificationCenter.default.removeObserver(self, name: NSView.boundsDidChangeNotification, object: observedScrollView.contentView)
@@ -192,8 +327,22 @@ extension PDFKitReadingView {
                 name: .PDFViewPageChanged,
                 object: pdfView
             )
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(scaleChanged(_:)),
+                name: .PDFViewScaleChanged,
+                object: pdfView
+            )
             #if os(macOS)
             observeScrollView(in: pdfView)
+            if mouseUpMonitor == nil {
+                mouseUpMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseUp) { [weak self] event in
+                    DispatchQueue.main.async {
+                        self?.handleLeftMouseUp()
+                    }
+                    return event
+                }
+            }
             #endif
         }
 
@@ -226,16 +375,54 @@ extension PDFKitReadingView {
         }
 
         @MainActor
+        func applyViewportCommand(_ command: PDFViewportCommand, in pdfView: PDFView) {
+            guard lastHandledViewportCommandID != command.id else {
+                return
+            }
+            lastHandledViewportCommandID = command.id
+            switch command.kind {
+            case .zoomIn:
+                pdfView.autoScales = false
+                pdfView.scaleFactor = min(max(pdfView.scaleFactor, 0.25) * 1.15, 4.0)
+            case .zoomOut:
+                pdfView.autoScales = false
+                pdfView.scaleFactor = max(pdfView.scaleFactor / 1.15, 0.5)
+            case .fitWidth:
+                pdfView.autoScales = true
+            case .actualSize:
+                pdfView.autoScales = false
+                pdfView.scaleFactor = 1.0
+            }
+            onZoomStateChange(pdfView.scaleFactor, pdfView.autoScales)
+        }
+
+        @MainActor
+        @objc private func scaleChanged(_ notification: Notification) {
+            guard let pdfView = notification.object as? PDFView else {
+                return
+            }
+            onZoomStateChange(pdfView.scaleFactor, pdfView.autoScales)
+        }
+
+        @MainActor
         @objc private func selectionChanged(_ notification: Notification) {
             guard let pdfView = notification.object as? PDFView else {
                 return
             }
             saveSelectionPage(in: pdfView)
             guard let selection = pdfView.currentSelection else {
+                #if os(macOS)
+                cancelPendingOverlay()
+                emitOverlayRect(nil)
+                #endif
                 onSelectionChange(PDFSelectionSnapshot(rawSelection: "", pageIndex: nil, pageContextWindow: nil))
                 return
             }
             guard selection.pages.count <= 2 else {
+                #if os(macOS)
+                cancelPendingOverlay()
+                emitOverlayRect(nil)
+                #endif
                 onOversizedSelection(SelectionSizeGuard().result(characterCount: SelectionSizeGuard.defaultMaximumCharacterCount + 1))
                 return
             }
@@ -268,13 +455,34 @@ extension PDFKitReadingView {
                 pageContextWindow = nil
             }
 
+            let rawSelection = selection.string ?? ""
             onSelectionChange(
                 PDFSelectionSnapshot(
-                    rawSelection: selection.string ?? "",
+                    rawSelection: rawSelection,
                     pageIndex: primaryPageIndex,
                     pageContextWindow: pageContextWindow
                 )
             )
+
+            #if os(macOS)
+            let trimmedSelection = rawSelection.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmedSelection.isEmpty,
+                  !SelectionSizeGuard().result(for: rawSelection).isTooLarge else {
+                cancelPendingOverlay()
+                emitOverlayRect(nil)
+                return
+            }
+
+            if NSEvent.pressedMouseButtons != 0 {
+                pendingOverlayWorkItem?.cancel()
+                pendingOverlayWorkItem = nil
+                hasPendingOverlayOnMouseUp = true
+                emitOverlayRect(nil)
+            } else {
+                hasPendingOverlayOnMouseUp = false
+                scheduleDebouncedOverlay(in: pdfView)
+            }
+            #endif
         }
 
         private static func buildPageContextWindow(in document: PDFDocument, selectedPageIndices: [Int]) -> String? {
@@ -312,10 +520,71 @@ extension PDFKitReadingView {
             guard let pdfView = notification.object as? PDFView else {
                 return
             }
+            #if os(macOS)
+            cancelPendingOverlay()
+            emitOverlayRect(nil)
+            #endif
             saveCurrentPage(in: pdfView)
         }
 
         #if os(macOS)
+        @MainActor
+        func cancelPendingOverlay() {
+            pendingOverlayWorkItem?.cancel()
+            pendingOverlayWorkItem = nil
+            hasPendingOverlayOnMouseUp = false
+        }
+
+        @MainActor
+        func emitOverlayRect(_ rect: CGRect?) {
+            onSelectionOverlayRectChange(rect)
+        }
+
+        @MainActor
+        private func handleLeftMouseUp() {
+            guard hasPendingOverlayOnMouseUp else {
+                return
+            }
+            hasPendingOverlayOnMouseUp = false
+            guard let pdfView = observedView else {
+                return
+            }
+            emitOverlayRect(selectionOverlayRect(in: pdfView))
+        }
+
+        @MainActor
+        private func scheduleDebouncedOverlay(in pdfView: PDFView) {
+            pendingOverlayWorkItem?.cancel()
+            let workItem = DispatchWorkItem { [weak self, weak pdfView] in
+                Task { @MainActor [weak self, weak pdfView] in
+                    guard let self, let pdfView else {
+                        return
+                    }
+                    self.emitOverlayRect(self.selectionOverlayRect(in: pdfView))
+                }
+            }
+            pendingOverlayWorkItem = workItem
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.12, execute: workItem)
+        }
+
+        @MainActor
+        private func selectionOverlayRect(in pdfView: PDFView) -> CGRect? {
+            guard let selection = pdfView.currentSelection,
+                  selection.pages.count <= 2,
+                  let rawString = selection.string,
+                  !rawString.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                  !SelectionSizeGuard().result(for: rawString).isTooLarge,
+                  let primaryPage = selection.pages.first else {
+                return nil
+            }
+            let boundsOnPage = selection.bounds(for: primaryPage)
+            guard !boundsOnPage.isNull, !boundsOnPage.isEmpty else {
+                return .null
+            }
+            let inPDFView = pdfView.convert(boundsOnPage, from: primaryPage)
+            return overlayRectInTopLeftCoordinates(from: inPDFView, in: pdfView) ?? .null
+        }
+
         @MainActor
         @objc private func scrollPositionChanged(_ notification: Notification) {
             guard let scrollView = notification.object as? NSClipView,
@@ -323,6 +592,8 @@ extension PDFKitReadingView {
                   scrollView === observedScrollView?.contentView else {
                 return
             }
+            cancelPendingOverlay()
+            emitOverlayRect(nil)
             saveCurrentPage(in: pdfView)
         }
 

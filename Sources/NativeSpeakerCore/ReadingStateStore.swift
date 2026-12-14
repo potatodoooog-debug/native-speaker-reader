@@ -205,6 +205,21 @@ public struct ReadingStateStore {
         defaults.set(order.rawValue, forKey: Self.bookshelfSortOrderKey)
     }
 
+    public func loadReaderPreferences() -> ReaderPreferences {
+        guard let data = defaults.data(forKey: Self.readerPreferencesKey),
+              let preferences = try? JSONDecoder().decode(ReaderPreferences.self, from: data) else {
+            return .default
+        }
+        return preferences.normalized
+    }
+
+    public func saveReaderPreferences(_ preferences: ReaderPreferences) {
+        guard let data = try? JSONEncoder().encode(preferences.normalized) else {
+            return
+        }
+        defaults.set(data, forKey: Self.readerPreferencesKey)
+    }
+
     private static let lastSelectedDocumentIDKey = "NativeSpeakerReader.lastSelectedDocumentID"
     private static let pdfPageIndexesKey = "NativeSpeakerReader.pdfPageIndexesByDocumentID"
     private static let textScrollFractionsKey = "NativeSpeakerReader.textScrollFractionsByDocumentID"
@@ -214,4 +229,5 @@ public struct ReadingStateStore {
     private static let pdfPageCountsKey = "NativeSpeakerReader.pdfPageCountsByDocumentID"
     private static let bookshelfDisplayStyleKey = "NativeSpeakerReader.bookshelfDisplayStyle"
     private static let bookshelfSortOrderKey = "NativeSpeakerReader.bookshelfSortOrder"
+    private static let readerPreferencesKey = "NativeSpeakerReader.readerPreferences"
 }

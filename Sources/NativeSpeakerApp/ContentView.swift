@@ -193,8 +193,11 @@ struct ContentView: View {
                 }
                 viewModel.consumeEnsureSidebarVisibleForReview()
             }
-            .onChange(of: viewModel.activeSurface) { _, _ in
+            .onChange(of: viewModel.activeSurface) { _, newSurface in
                 toolbarHint = nil
+                if newSurface != .reader {
+                    viewModel.stopSpeech()
+                }
             }
             .task {
                 await viewModel.checkForUpdatesOnLaunchIfNeeded()
@@ -243,6 +246,9 @@ struct ContentView: View {
                     },
                     onImportFile: {
                         showingFileImporter = true
+                    },
+                    onOpenSettings: {
+                        showingSettings = true
                     }
                 )
                 .frame(width: widths.reader)
@@ -286,6 +292,9 @@ struct ContentView: View {
                     },
                     onImportFile: {
                         showingFileImporter = true
+                    },
+                    onOpenSettings: {
+                        showingSettings = true
                     }
                 )
                 .frame(width: max(proxy.size.width - sidebarWidth - 1, 640))

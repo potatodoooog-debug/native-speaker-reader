@@ -6,6 +6,40 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R85 - Reader & Explain Studio Redesign + Offline Native Speech
+
+Date: 2026-12-14
+
+Tag: `r85-reader-explain-redesign`
+
+Purpose: overhaul the Reader and Explain workspace into a calm study studio (`Explain | History` segmented panel, unified editorial study-note view, interactive phrase capsules, floating liquid-glass selection pill, `Aa` typography & paper tones, PDF page/zoom/outline navigation, and offline `AVSpeechSynthesizer` English pronunciation) at `0.43.0` build `43`.
+
+Implemented:
+
+- Added `Sources/NativeSpeakerCore/ReaderPreferences.swift` (`ReaderFontFamily`, `ReaderLineSpacing`, `ReaderContentWidth`, `ReaderPaperTone`, `SpeechAccent`, `SpeechRatePreset`, `ReaderPreferences`, and `FloatingSelectionPlacement.calculate`), `Sources/NativeSpeakerCore/HistoryQuery.swift` (`HistoryFilterScope`, `HistoryQuery.filter`, and `HistoryClipboardFormatter`), and `loadReaderPreferences` / `saveReaderPreferences` in `ReadingStateStore.swift` without altering `Library.json` or `History.json`.
+- Added Swift-6-safe `Sources/NativeSpeakerApp/SpeechService.swift` (`AVSpeechSynthesizerDelegate` extracting `ObjectIdentifier(utterance)` in `nonisolated` callbacks and updating `activeUtteranceToken` before `stopSpeaking(at: .immediate)`), and extracted shared `RenameDocumentSheet.swift` from `BookshelfView.swift` for `BookshelfView`, `ReaderPane` (`⋯` menu), and `LibrarySidebar` context menu.
+- Overhauled `SelectableReadingTextView.swift` (live font/size/spacing/width/`NSColor(name: nil)` light-dark paper tones without resetting scroll or clearing reveal highlights, mouse-up / debounced selection overlay rect, and scroll dismissal) and `PDFKitReadingView.swift` (`PDFOutlineEntry` extraction, `PDFViewportCommand` zoom controls, `.PDFViewScaleChanged`, and selection overlay rect).
+- Redesigned `ReaderPane.swift` (decluttered `ReaderHeader` with `Aa` typography popover, PDF `Page X / N` jump / zoom / conditional `Outline` popovers, `⋯` action menu, and floating `FloatingSelectionPill` with `Explain ⌘↩`, `Listen`, `Copy` respecting Reduce Motion & Reduce Transparency) and `ExplanationPanel.swift` (`Explain | History` tabs, unified `ExplanationNoteView` with inline Favorite/Listen/Copy and `PhraseCapsuleFlowLayout`, skeleton loading, and `HistoryQuery` live search with permanently mounted `HistoryRow` controls).
+- Wired `ReaderViewModel.swift`, `SettingsSheet.swift` (`Section("Pronunciation")` with accent, speed, and `Test Voice`), `ContentView.swift` (`onOpenSettings` + surface-switch speech stop), bumped `Scripts/package-macos-app.sh` to `0.43.0` build `43`, and added 5 mock-isolated TDD checks in `NativeSpeakerCoreChecks`.
+
+User value:
+
+- Readers can trigger `Explain ⌘↩`, `Listen`, or `Copy` right beside their Text or PDF selection without mouse travel, tune reading typography and warm paper tones without losing their place, jump across PDF pages and outlines, search saved explanations instantly, and hear offline US/UK English pronunciation for passages and key phrases.
+
+Verification:
+
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `swift run NativeSpeakerExplainQualityChecks`
+- `swift run NativeSpeakerSmokeTests`
+- `Scripts/verify-round.sh --no-ai-validation`
+- `NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh`
+- `codesign --verify --deep --strict "dist/MurMur Reader.app"`
+
+Reusable lesson:
+
+- Extract `ObjectIdentifier(utterance)` inside `nonisolated` `AVSpeechSynthesizerDelegate` methods and update the active utterance token before calling `stopSpeaking(at: .immediate)` so Swift 6 concurrency stays strict and cancelled-utterance callbacks cannot clear newly started speech.
+
 ## R84 - Dedicated Bookshelf
 
 Date: 2026-12-10

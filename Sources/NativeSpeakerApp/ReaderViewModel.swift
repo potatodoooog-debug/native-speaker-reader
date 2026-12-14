@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import NativeSpeakerCore
 import UniformTypeIdentifiers
@@ -17,10 +18,16 @@ final class ReaderViewModel: ObservableObject {
             guard oldValue?.id != selectedDocument?.id else {
                 return
             }
+            speechService.stop()
             clearSelection()
             readingStateStore.saveLastSelectedDocumentID(selectedDocument?.id)
             if let doc = selectedDocument {
                 readingStateStore.saveLastOpenedDate(Date(), for: doc.id)
+                currentPDFPageIndex = doc.kind == .pdf
+                    ? (readingStateStore.loadPDFPageIndex(for: doc.id) ?? 0)
+                    : 0
+            } else {
+                currentPDFPageIndex = 0
             }
             if shouldRefreshAIStatusForDocumentChanges {
                 refreshAIServiceStatus()
@@ -38,6 +45,17 @@ final class ReaderViewModel: ObservableObject {
             readingStateStore.saveBookshelfSortOrder(bookshelfSortOrder)
         }
     }
+    @Published var readerPreferences: ReaderPreferences {
+        didSet {
+            let normalized = readerPreferences.normalized
+            if readerPreferences != normalized {
+                readerPreferences = normalized
+                return
+            }
+            readingStateStore.saveReaderPreferences(normalized)
+        }
+    }
+    @Published private(set) var currentPDFPageIndex: Int = 0
     @Published private(set) var importProgressText: String?
     @Published private(set) var shouldEnsureSidebarVisibleForReview = false
     @Published var selectedText = ""
@@ -80,6 +98,7 @@ final class ReaderViewModel: ObservableObject {
 
     let repository: LocalReadingRepository
     let coverThumbnailService: CoverThumbnailService
+    let speechService = SpeechService()
     private let previewAIClient = PreviewAIClient()
     let keychain: KeychainStore
     private let apiKeyStore: ProviderAPIKeyStore
@@ -94,6 +113,7 @@ final class ReaderViewModel: ObservableObject {
     private var shouldRefreshAIStatusForDocumentChanges = false
     private var currentSourceAnchor: SourceAnchor?
     private var hasRunLaunchUpdateCheck = false
+    private var speechServiceCancellable: AnyCancellable?
 
     init(
         repository: LocalReadingRepository,
@@ -137,6 +157,10 @@ final class ReaderViewModel: ObservableObject {
         self.coverThumbnailService = CoverThumbnailService(fileStore: fileStore)
         self.bookshelfDisplayStyle = readingStateStore.loadBookshelfDisplayStyle()
         self.bookshelfSortOrder = readingStateStore.loadBookshelfSortOrder()
+        self.readerPreferences = readingStateStore.loadReaderPreferences()
+        self.currentPDFPageIndex = initialDocument.flatMap { doc in
+            doc.kind == .pdf ? readingStateStore.loadPDFPageIndex(for: doc.id) : nil
+        } ?? 0
         self.activeSurface = initialDocument == nil ? .bookshelf : .reader
         self.aiServiceStatus = AIServiceStatus.make(
             isDemoMode: isDemoMode,
@@ -149,6 +173,9 @@ final class ReaderViewModel: ObservableObject {
             readingStateStore.saveLastOpenedDate(Date(), for: initialDocument.id)
         }
         self.shouldRefreshAIStatusForDocumentChanges = true
+        self.speechServiceCancellable = speechService.objectWillChange.sink { [weak self] _ in
+            self?.objectWillChange.send()
+        }
 
         Task {
             await refreshSavedAPIKeyStatus(resetConnectionCheck: false, migrateLegacy: true)
@@ -297,6 +324,7 @@ final class ReaderViewModel: ObservableObject {
     }
 
     func openBookshelf() {
+        speechService.stop()
         activeSurface = .bookshelf
     }
 
@@ -408,7 +436,35 @@ final class ReaderViewModel: ObservableObject {
     }
 
     func updatePDFPageIndex(_ pageIndex: Int, for document: ReadingDocument) {
-        readingStateStore.savePDFPageIndex(pageIndex, for: document.id)
+        let clamped = max(0, pageIndex)
+        readingStateStore.savePDFPageIndex(clamped, for: document.id)
+        if selectedDocument?.id == document.id, currentPDFPageIndex != clamped {
+            currentPDFPageIndex = clamped
+        }
+    }
+
+    func jumpToPDFPage(_ pageIndex: Int) {
+        guard let doc = selectedDocument, doc.kind == .pdf else {
+            return
+        }
+        let maxIndex = pdfPageCount(for: doc.id).map { max(0, $0 - 1) } ?? Int.max
+        let clamped = min(max(0, pageIndex), maxIndex)
+        currentPDFPageIndex = clamped
+        readingStateStore.savePDFPageIndex(clamped, for: doc.id)
+        pendingPDFPageReveal = PDFPageRevealRequest(documentID: doc.id, pageIndex: clamped)
+    }
+
+    func toggleSpeak(text: String, id: String) {
+        speechService.toggleSpeak(
+            text: text,
+            id: id,
+            accent: readerPreferences.speechAccent,
+            rate: readerPreferences.speechRate
+        )
+    }
+
+    func stopSpeech() {
+        speechService.stop()
     }
 
     func textScrollFraction(for document: ReadingDocument) -> Double {
@@ -462,11 +518,11 @@ final class ReaderViewModel: ObservableObject {
     }
 
     var currentAppVersion: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.42.0"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.43.0"
     }
 
     var currentAppBuildNumber: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "42"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "43"
     }
 
     var currentAppVersionDisplay: String {
@@ -741,6 +797,7 @@ final class ReaderViewModel: ObservableObject {
                 readingStateStore.saveExpandedSidebarDocumentIDs(expandedSidebarDocumentIDs)
             }
             if deletedWasSelected {
+                speechService.stop()
                 selectedDocument = repository.documents.first
                 readingStateStore.saveLastSelectedDocumentID(selectedDocument?.id)
                 clearSelection()
@@ -1004,6 +1061,7 @@ final class ReaderViewModel: ObservableObject {
     }
 
     private func clearSelection() {
+        speechService.stop()
         selectedText = ""
         surroundingContext = ""
         currentSourceAnchor = nil

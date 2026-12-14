@@ -132,6 +132,36 @@ struct SettingsSheet: View {
                     APIKeySettingsBlock(viewModel: viewModel)
                 }
 
+                Section("Pronunciation") {
+                    Picker("Accent", selection: $viewModel.readerPreferences.speechAccent) {
+                        ForEach(SpeechAccent.allCases) { accent in
+                            Text(accent.title).tag(accent)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+
+                    Picker("Speed", selection: $viewModel.readerPreferences.speechRate) {
+                        ForEach(SpeechRatePreset.allCases) { rate in
+                            Text(rate.title).tag(rate)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+
+                    let isPlayingSample = viewModel.speechService.isSpeaking
+                        && viewModel.speechService.activeSpeechID == "settings-sample"
+                    Button {
+                        viewModel.toggleSpeak(
+                            text: "That phrasing carries a subtle note of irony.",
+                            id: "settings-sample"
+                        )
+                    } label: {
+                        Label(
+                            isPlayingSample ? "Stop Sample" : "Test Voice",
+                            systemImage: isPlayingSample ? "stop.fill" : "speaker.wave.2"
+                        )
+                    }
+                }
+
                 Section("Updates") {
                     LabeledContent("Version", value: viewModel.currentAppVersionDisplay)
                     LabeledContent("Mode", value: viewModel.updateInstallationMode.displayTitle)
@@ -175,6 +205,9 @@ struct SettingsSheet: View {
             showingConnectionDetails = selectedPreset.requiresManualConnectionDetails
         }
         .onDisappear {
+            if viewModel.speechService.activeSpeechID == "settings-sample" {
+                viewModel.stopSpeech()
+            }
             viewModel.cancelSettingsEdits()
         }
         .onChange(of: viewModel.selectedProviderPresetID) { _, _ in

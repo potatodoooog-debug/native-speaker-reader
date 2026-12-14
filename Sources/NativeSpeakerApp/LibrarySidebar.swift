@@ -3,6 +3,7 @@ import SwiftUI
 
 struct LibrarySidebar: View {
     @ObservedObject var viewModel: ReaderViewModel
+    @State private var pendingDocumentRename: ReadingDocument?
     @State private var pendingDocumentDeletion: ReadingDocument?
 
     var body: some View {
@@ -58,6 +59,12 @@ struct LibrarySidebar: View {
                                 }
                                 Divider()
                             }
+                            Button {
+                                pendingDocumentRename = document
+                            } label: {
+                                Label("Rename...", systemImage: "pencil")
+                            }
+                            Divider()
                             Button(role: .destructive) {
                                 pendingDocumentDeletion = document
                             } label: {
@@ -163,6 +170,11 @@ struct LibrarySidebar: View {
             }
         }
         .listStyle(.sidebar)
+        .sheet(item: $pendingDocumentRename) { doc in
+            RenameDocumentSheet(document: doc) { newTitle in
+                viewModel.renameDocument(doc, title: newTitle)
+            }
+        }
         .confirmationDialog(
             "Delete this document?",
             isPresented: Binding(
