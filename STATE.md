@@ -5,7 +5,7 @@ Last updated: 2026-12-14
 ## Current Snapshot
 
 - Latest round: R86 Expressive Neural Speech + Follow-up Q&A (`SpeechAPIKeyStore` per-engine Keychain isolation, 5 voice engine presets `System Offline`/`Gemini`/`xAI Grok`/`OpenAI`/`Custom`, 3 tone styles `Natural`/`Storyteller`/`Coach`, `SpeechAudioCache` 50 MB / 200-clip disk LRU cache, `OfflineSpeechTextNormalizer` anti-spelling fallback + installed voice quality inspection, fixed-size loading spinners on Listen buttons, and whisper-quiet `FollowUpSectionView` study annotations with focus-revealed Chinese quick-ask chips, 0.18s macOS blur guard, and `HistoryQuery` / `HistoryClipboardFormatter` integration).
-- Latest tag target: `r86-expressive-speech-followup` (previous: `r85-reader-explain-redesign-review`).
+- Latest tag target: `r86-expressive-speech-followup-review` (base: `r86-expressive-speech-followup`; previous: `r85-reader-explain-redesign-review`).
 - Previous round: R84 Dedicated Bookshelf (`r84-dedicated-bookshelf`).
 - App display name: `MurMur Reader`.
 - Internal package/product, bundle id, Keychain service (`"NativeSpeakerReader"`), UserDefaults keys, and Application Support directory still use `NativeSpeakerReader`.

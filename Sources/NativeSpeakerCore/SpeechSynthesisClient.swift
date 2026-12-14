@@ -211,7 +211,7 @@ public struct OnlineSpeechSynthesisClient: SpeechSynthesisClient {
         }
 
         let prompt = """
-        Speak the following English text in a \(request.accent.title) accent with a \(request.style.promptGuidance) tone at a \(request.rate.promptGuidance) pace.\(emotionSegment) Pronounce conversational interjections (such as 'ohhhh' or 'ummm') expressively and naturally rather than spelling individual letters. Speak ONLY the quoted text below, with no extra commentary:
+        Speak the following English text in a \(request.accent.title) accent with a \(request.style.promptGuidance) tone at a natural everyday pace.\(emotionSegment) Pronounce conversational interjections (such as 'ohhhh' or 'ummm') expressively and naturally rather than spelling individual letters. Speak ONLY the quoted text below, with no extra commentary:
 
         "\(text)"
         """
@@ -235,8 +235,8 @@ public struct OnlineSpeechSynthesisClient: SpeechSynthesisClient {
         urlRequest.httpBody = try JSONEncoder().encode(payload)
 
         let data = try await executeRequest(urlRequest, engine: .gemini)
-        let response = try JSONDecoder().decode(GeminiTTSResponse.self, from: data)
-        guard let inlineData = response.candidates?.first?.content?.parts?.compactMap(\.inlineData).first,
+        guard let response = try? JSONDecoder().decode(GeminiTTSResponse.self, from: data),
+              let inlineData = response.candidates?.first?.content?.parts?.compactMap(\.inlineData).first,
               let rawAudio = Data(base64Encoded: inlineData.data, options: [.ignoreUnknownCharacters]),
               !rawAudio.isEmpty else {
             throw SpeechSynthesisError.invalidAudioResponse
@@ -401,7 +401,8 @@ public struct OnlineSpeechSynthesisClient: SpeechSynthesisClient {
     private static func redactSecrets(in message: String) -> String {
         let patterns = [
             #"sk-[A-Za-z0-9_\-\*]{4,}"#,
-            #"AIza[A-Za-z0-9_\-]{6,}"#
+            #"AIza[A-Za-z0-9_\-]{6,}"#,
+            #"xai-[A-Za-z0-9_\-\*]{4,}"#
         ]
         var result = message
         for pattern in patterns {

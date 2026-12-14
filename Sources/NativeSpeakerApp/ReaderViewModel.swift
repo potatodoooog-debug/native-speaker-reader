@@ -236,6 +236,7 @@ final class ReaderViewModel: ObservableObject {
         settingsErrorMessage = nil
         speechKeyErrorMessage = nil
         do {
+            _ = try providerConfigurationDraft.normalized.endpointURL()
             if !speechAPIKeyDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                readerPreferences.speechEngine.isOnline {
                 guard saveSpeechAPIKeyDraft() else {
@@ -814,17 +815,18 @@ final class ReaderViewModel: ObservableObject {
             pendingPDFPageReveal = nil
         }
         if didChangeSelection {
-            if speechService.activeSpeechID == "selection" {
+            if speechService.activeSpeechID == "selection" || speechService.loadingSpeechID == "selection" {
                 speechService.stop()
             }
             explanation = nil
             historyDetailItemID = nil
             latestSavedLookup = nil
+            clearFollowUpError()
         }
     }
 
     func rejectOversizedSelection(_ result: SelectionSizeGuardResult) {
-        if speechService.activeSpeechID == "selection" {
+        if speechService.activeSpeechID == "selection" || speechService.loadingSpeechID == "selection" {
             speechService.stop()
         }
         selectedText = ""
@@ -866,7 +868,7 @@ final class ReaderViewModel: ObservableObject {
     }
 
     func openHistoryItem(_ item: LookupHistoryItem, preferFavoritesFilter: Bool = false) {
-        if historyDetailItemID != item.id && speechService.isSpeaking {
+        if historyDetailItemID != item.id && (speechService.isSpeaking || speechService.loadingSpeechID != nil) {
             speechService.stop()
         }
         if let document = sourceDocument(for: item) {
@@ -895,7 +897,8 @@ final class ReaderViewModel: ObservableObject {
     }
 
     func showCurrentExplanation() {
-        if historyDetailItemID != nil, speechService.activeSpeechID?.hasPrefix("note-") == true {
+        if historyDetailItemID != nil,
+           (speechService.activeSpeechID?.hasPrefix("note-") == true || speechService.loadingSpeechID?.hasPrefix("note-") == true) {
             speechService.stop()
         }
         historyDetailPrefersFavoritesFilter = false
@@ -923,7 +926,7 @@ final class ReaderViewModel: ObservableObject {
         let itemDocument = item.documentID.flatMap { docID in
             repository.documents.first { $0.id == docID }
         }
-        let usesPreview = isDemoMode || (DemoHarness.isDemoDocument(itemDocument) && !hasSavedActiveAPIKey)
+        let usesPreview = !hasSavedActiveAPIKey && (isDemoMode || DemoHarness.isDemoDocument(itemDocument))
 
         askingFollowUpItemID = targetItemID
         clearFollowUpError()
@@ -956,6 +959,10 @@ final class ReaderViewModel: ObservableObject {
                 try repository.appendFollowUp(turn, toHistoryItemID: targetItemID)
                 objectWillChange.send()
             } catch {
+                let activeNoteID = historyDetailItemID ?? latestSavedLookup?.id
+                guard activeNoteID == targetItemID else {
+                    return
+                }
                 let failureKind = ExplanationFailureKind(error: error)
                 followUpErrorNeedsSettings = (failureKind == .missingAPIKey)
                 let diagnostic = AIProviderDiagnostics.diagnose(error, configuration: targetConfiguration)
@@ -999,7 +1006,8 @@ final class ReaderViewModel: ObservableObject {
     func deleteHistoryItem(_ item: LookupHistoryItem) {
         do {
             try repository.deleteHistoryItem(item)
-            if speechService.activeSpeechID?.hasPrefix("note-\(item.id.uuidString)") == true {
+            if speechService.activeSpeechID?.hasPrefix("note-\(item.id.uuidString)") == true
+                || speechService.loadingSpeechID?.hasPrefix("note-\(item.id.uuidString)") == true {
                 speechService.stop()
             }
             if latestSavedLookup?.id == item.id {

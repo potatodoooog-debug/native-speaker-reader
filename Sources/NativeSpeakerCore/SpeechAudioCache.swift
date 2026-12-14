@@ -46,7 +46,7 @@ public struct SpeechAudioCache: Sendable {
         return digest.map { String(format: "%02x", $0) }.joined()
     }
 
-    public func cachedClip(forKey key: String) -> SynthesizedAudioClip? {
+    public func cachedClip(forKey key: String, appliesClientPlaybackRate: Bool = true) -> SynthesizedAudioClip? {
         guard let directory = try? fileStore.speechCacheDirectory() else {
             return nil
         }
@@ -59,7 +59,11 @@ public struct SpeechAudioCache: Sendable {
                 continue
             }
             try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: fileURL.path)
-            return SynthesizedAudioClip(data: data, fileExtension: ext, appliesClientPlaybackRate: true)
+            return SynthesizedAudioClip(
+                data: data,
+                fileExtension: ext,
+                appliesClientPlaybackRate: appliesClientPlaybackRate
+            )
         }
         return nil
     }

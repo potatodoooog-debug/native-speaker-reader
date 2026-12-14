@@ -173,12 +173,26 @@ struct SettingsSheet: View {
                         if viewModel.readerPreferences.speechEngine == .custom {
                             DisclosureGroup("Custom speech endpoint") {
                                 VStack(alignment: .leading, spacing: 10) {
-                                    TextField("Base URL (e.g. https://api.example.com/v1)", text: $viewModel.readerPreferences.speechCustomConfiguration.baseURL)
-                                        .textFieldStyle(.roundedBorder)
-                                    TextField("Model (e.g. gpt-4o-mini-tts)", text: $viewModel.readerPreferences.speechCustomConfiguration.model)
-                                        .textFieldStyle(.roundedBorder)
-                                    TextField("Voice (e.g. coral)", text: $viewModel.readerPreferences.speechCustomConfiguration.voice)
-                                        .textFieldStyle(.roundedBorder)
+                                    TextField(
+                                        "Base URL",
+                                        text: $viewModel.readerPreferences.speechCustomConfiguration.baseURL,
+                                        prompt: Text("https://api.example.com/v1")
+                                    )
+                                    .textFieldStyle(.roundedBorder)
+
+                                    TextField(
+                                        "Model",
+                                        text: $viewModel.readerPreferences.speechCustomConfiguration.model,
+                                        prompt: Text("gpt-4o-mini-tts")
+                                    )
+                                    .textFieldStyle(.roundedBorder)
+
+                                    TextField(
+                                        "Voice",
+                                        text: $viewModel.readerPreferences.speechCustomConfiguration.voice,
+                                        prompt: Text("coral")
+                                    )
+                                    .textFieldStyle(.roundedBorder)
                                 }
                                 .padding(.top, 6)
                             }
@@ -701,10 +715,17 @@ private struct SpeechAPIKeyBlock: View {
 
             HStack(spacing: 8) {
                 SecureField(
-                    viewModel.hasSavedDedicatedSpeechAPIKey ? "Paste a new speech key to replace" : "Paste \(engine.title) speech API key",
-                    text: $viewModel.speechAPIKeyDraft
+                    "",
+                    text: $viewModel.speechAPIKeyDraft,
+                    prompt: Text(viewModel.hasSavedDedicatedSpeechAPIKey ? "Paste a new speech key to replace" : "Paste \(engine.title) speech API key")
                 )
+                .labelsHidden()
                 .textFieldStyle(.roundedBorder)
+                .onSubmit {
+                    if !viewModel.speechAPIKeyDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        _ = viewModel.saveSpeechAPIKeyDraft()
+                    }
+                }
 
                 Button("Save Key") {
                     _ = viewModel.saveSpeechAPIKeyDraft()

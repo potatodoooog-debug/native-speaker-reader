@@ -284,6 +284,11 @@ public struct ReaderPreferences: Codable, Equatable, Sendable {
     public var normalized: ReaderPreferences {
         var copy = self
         copy.fontSize = Self.clampFontSize(copy.fontSize)
+        return copy
+    }
+
+    public var persistedNormalized: ReaderPreferences {
+        var copy = normalized
         copy.speechCustomConfiguration = copy.speechCustomConfiguration.normalized
         return copy
     }

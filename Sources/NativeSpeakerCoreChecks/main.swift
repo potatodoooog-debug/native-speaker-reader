@@ -2556,6 +2556,7 @@ struct NativeSpeakerCoreChecks {
         try check(cache.cachedClip(forKey: key1)?.data == clip1.data, "Recently accessed clip1 should stay cached.")
         try check(cache.cachedClip(forKey: key3)?.data == clip3.data, "clip3 should stay cached.")
         try check(cache.cachedClip(forKey: key4)?.data == clip4.data, "Newly stored clip4 should stay cached.")
+        try check(cache.cachedClip(forKey: key4, appliesClientPlaybackRate: false)?.appliesClientPlaybackRate == false, "cachedClip should preserve explicit appliesClientPlaybackRate flag.")
 
         try cache.clearAll()
         try check(cache.totalByteSize() == 0, "clearAll() must reset totalByteSize() to 0.")
@@ -2748,7 +2749,7 @@ struct NativeSpeakerCoreChecks {
 
         StubURLProtocol.handler = { request in
             let response = HTTPURLResponse(url: request.url!, statusCode: 400, httpVersion: nil, headerFields: nil)!
-            return (response, Data("{\"error\":{\"message\":\"Rejected AIzaSySecret123456 and sk-secret-abcdef token\"}}".utf8))
+            return (response, Data("{\"error\":{\"message\":\"Rejected AIzaSySecret123456, xai-secret-999999, and sk-secret-abcdef token\"}}".utf8))
         }
         do {
             _ = try await client.synthesize(SpeechSynthesisRequest(text: "Test", engine: .gemini), apiKey: "AIza-test")
@@ -2757,8 +2758,21 @@ struct NativeSpeakerCoreChecks {
             guard case .requestFailed(400, let message) = error else {
                 throw CheckFailure("Expected requestFailed(400, _), got \(error).")
             }
-            try check(!message.contains("AIzaSySecret") && !message.contains("sk-secret-abcdef"), "Secret keys leaked in speech error: \(message)")
+            try check(!message.contains("AIzaSySecret") && !message.contains("xai-secret-999999") && !message.contains("sk-secret-abcdef"), "Secret keys leaked in speech error: \(message)")
         }
+
+        // 5. Malformed Gemini 200 OK JSON maps cleanly to invalidAudioResponse
+        StubURLProtocol.handler = { request in
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!
+            return (response, Data("not valid json".utf8))
+        }
+        var caughtInvalidAudio = false
+        do {
+            _ = try await client.synthesize(SpeechSynthesisRequest(text: "Test", engine: .gemini), apiKey: "AIza-test")
+        } catch SpeechSynthesisError.invalidAudioResponse {
+            caughtInvalidAudio = true
+        }
+        try check(caughtInvalidAudio, "Malformed Gemini JSON response should throw invalidAudioResponse.")
     }
 
     @MainActor

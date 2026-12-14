@@ -214,7 +214,7 @@ public struct ReadingStateStore {
     }
 
     public func saveReaderPreferences(_ preferences: ReaderPreferences) {
-        guard let data = try? JSONEncoder().encode(preferences.normalized) else {
+        guard let data = try? JSONEncoder().encode(preferences.persistedNormalized) else {
             return
         }
         defaults.set(data, forKey: Self.readerPreferencesKey)

@@ -25,6 +25,7 @@ struct ExplanationPanel: View {
     @State private var searchQuery = ""
     @State private var historyPage = 1
     @State private var pendingHistoryDeletion: LookupHistoryItem?
+    @State private var lastObservedFollowUpNoteID: UUID?
 
     private let noteMaxWidth: CGFloat = 760
     private let historyPageSize = 10
@@ -202,7 +203,10 @@ struct ExplanationPanel: View {
                             onDismissFollowUpError: {
                                 viewModel.clearFollowUpError()
                             },
-                            onOpenSettings: onOpenSettings
+                            onOpenSettings: onOpenSettings,
+                            onRevealFollowUpBottom: {
+                                scrollToFollowUpBottom(scrollProxy)
+                            }
                         )
                     } else if let result = viewModel.explanation {
                         let liveSavedItem = liveLatestSavedLookup
@@ -246,7 +250,10 @@ struct ExplanationPanel: View {
                             onDismissFollowUpError: {
                                 viewModel.clearFollowUpError()
                             },
-                            onOpenSettings: onOpenSettings
+                            onOpenSettings: onOpenSettings,
+                            onRevealFollowUpBottom: {
+                                scrollToFollowUpBottom(scrollProxy)
+                            }
                         )
                     } else if hasSelection {
                         selectionReadyView
@@ -259,8 +266,16 @@ struct ExplanationPanel: View {
                 .frame(maxWidth: noteMaxWidth, alignment: .leading)
                 .frame(maxWidth: .infinity, alignment: .center)
             }
+            .onAppear {
+                lastObservedFollowUpNoteID = activeNoteHistoryItem?.id
+            }
+            .onChange(of: activeNoteHistoryItem?.id) { _, newID in
+                lastObservedFollowUpNoteID = newID
+            }
             .onChange(of: activeNoteFollowUpCount) { oldCount, newCount in
-                if newCount > oldCount {
+                if let currentID = activeNoteHistoryItem?.id,
+                   currentID == lastObservedFollowUpNoteID,
+                   newCount > oldCount {
                     scrollToFollowUpBottom(scrollProxy)
                 }
             }
@@ -886,6 +901,7 @@ private struct ExplanationNoteView: View {
     let onDeleteFollowUp: (ExplanationFollowUp, LookupHistoryItem) -> Void
     let onDismissFollowUpError: () -> Void
     let onOpenSettings: () -> Void
+    let onRevealFollowUpBottom: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var copiedNote = false
@@ -1014,7 +1030,8 @@ private struct ExplanationNoteView: View {
                         onDeleteFollowUp(turn, historyItem)
                     },
                     onDismissError: onDismissFollowUpError,
-                    onOpenSettings: onOpenSettings
+                    onOpenSettings: onOpenSettings,
+                    onRevealBottom: onRevealFollowUpBottom
                 )
             }
         }
@@ -1276,6 +1293,7 @@ private struct FollowUpSectionView: View {
     let onDeleteFollowUp: (ExplanationFollowUp) -> Void
     let onDismissError: () -> Void
     let onOpenSettings: () -> Void
+    let onRevealBottom: () -> Void
 
     private static let quickPrompts = [
         "给两个生活例句",
@@ -1394,7 +1412,7 @@ private struct FollowUpSectionView: View {
                             .buttonStyle(TactileNoteButtonStyle())
                         }
                     }
-                    .transition(.opacity.combined(with: .offset(y: 4)))
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 4)))
                 }
 
                 if hasReachedLimit {
@@ -1451,6 +1469,12 @@ private struct FollowUpSectionView: View {
             if focused {
                 withAnimation(reduceMotion ? .easeOut(duration: 0.12) : .easeOut(duration: 0.18)) {
                     showQuickChips = true
+                }
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(50))
+                    if isInputFocused {
+                        onRevealBottom()
+                    }
                 }
             } else {
                 blurCollapseTask = Task { @MainActor in

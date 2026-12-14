@@ -80,8 +80,8 @@ final class SpeechService: NSObject, ObservableObject, AVSpeechSynthesizerDelega
             emotionHint: emotionHint
         )
 
-        if var cached = cache.cachedClip(forKey: cacheKey) {
-            cached.appliesClientPlaybackRate = (request.engine != .openAI && request.engine != .custom)
+        let expectsClientPlaybackRate = (request.engine != .openAI && request.engine != .custom)
+        if let cached = cache.cachedClip(forKey: cacheKey, appliesClientPlaybackRate: expectsClientPlaybackRate) {
             stop()
             playAudioClip(
                 cached,
