@@ -172,12 +172,20 @@ struct ContentView: View {
             }
             .animation(.easeInOut(duration: 0.16), value: toolbarHint)
             .onReceive(NotificationCenter.default.publisher(for: .explainSelectionShortcut)) { _ in
-                guard viewModel.activeSurface == .reader else {
+                guard viewModel.activeSurface == .reader,
+                      !showingSettings,
+                      !showingTextImport,
+                      !showingUpdateSheet else {
                     return
                 }
                 viewModel.explainSelection()
             }
             .onReceive(NotificationCenter.default.publisher(for: .toggleBookshelfShortcut)) { _ in
+                guard !showingSettings,
+                      !showingTextImport,
+                      !showingUpdateSheet else {
+                    return
+                }
                 withAnimation(.easeInOut(duration: 0.16)) {
                     viewModel.toggleBookshelf()
                 }

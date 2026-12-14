@@ -673,12 +673,15 @@ final class ReaderViewModel: ObservableObject {
         }
 
         let didChangeSelection = selectedText != text || surroundingContext != context
+        let hasNonEmptySelection = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         selectedText = text
         surroundingContext = context
-        currentSourceAnchor = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : sourceAnchor
-        pendingTextReveal = nil
-        pendingPDFPageReveal = nil
+        currentSourceAnchor = hasNonEmptySelection ? sourceAnchor : nil
         explanationFailure = nil
+        if didChangeSelection || hasNonEmptySelection {
+            pendingTextReveal = nil
+            pendingPDFPageReveal = nil
+        }
         if didChangeSelection {
             if speechService.activeSpeechID == "selection" {
                 speechService.stop()

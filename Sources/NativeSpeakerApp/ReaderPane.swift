@@ -900,6 +900,10 @@ private struct PDFOutlinePopover: View {
     let currentPageIndex: Int
     let onSelectEntry: (PDFOutlineEntry) -> Void
 
+    private var activeEntryID: String? {
+        entries.last(where: { $0.pageIndex <= currentPageIndex })?.id
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
@@ -916,41 +920,49 @@ private struct PDFOutlinePopover: View {
 
             Divider()
 
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 2) {
-                    ForEach(entries) { entry in
-                        let isNearCurrent = entry.pageIndex == currentPageIndex
-                        Button {
-                            onSelectEntry(entry)
-                        } label: {
-                            HStack(spacing: 8) {
-                                Text(entry.title)
-                                    .font(entry.depth == 0 ? .callout.weight(.medium) : .callout)
-                                    .foregroundStyle(isNearCurrent ? .teal : .primary)
-                                    .lineLimit(2)
-                                    .multilineTextAlignment(.leading)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 2) {
+                        ForEach(entries) { entry in
+                            let isActiveSection = entry.id == activeEntryID
+                            Button {
+                                onSelectEntry(entry)
+                            } label: {
+                                HStack(spacing: 8) {
+                                    Text(entry.title)
+                                        .font(entry.depth == 0 ? .callout.weight(.medium) : .callout)
+                                        .foregroundStyle(isActiveSection ? .teal : .primary)
+                                        .lineLimit(2)
+                                        .multilineTextAlignment(.leading)
 
-                                Spacer(minLength: 8)
+                                    Spacer(minLength: 8)
 
-                                Text("p. \(entry.pageIndex + 1)")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .monospacedDigit()
+                                    Text("p. \(entry.pageIndex + 1)")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                        .monospacedDigit()
+                                }
+                                .padding(.leading, CGFloat(entry.depth * 14))
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 6)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(
+                                    isActiveSection ? Color.teal.opacity(0.08) : Color.clear,
+                                    in: RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                )
+                                .contentShape(Rectangle())
                             }
-                            .padding(.leading, CGFloat(entry.depth * 14))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(
-                                isNearCurrent ? Color.teal.opacity(0.08) : Color.clear,
-                                in: RoundedRectangle(cornerRadius: 6, style: .continuous)
-                            )
-                            .contentShape(Rectangle())
+                            .buttonStyle(.plain)
+                            .id(entry.id)
                         }
-                        .buttonStyle(.plain)
+                    }
+                    .padding(8)
+                }
+                .onAppear {
+                    if let activeEntryID {
+                        proxy.scrollTo(activeEntryID, anchor: .center)
                     }
                 }
-                .padding(8)
             }
         }
         .frame(width: 320, height: 380)

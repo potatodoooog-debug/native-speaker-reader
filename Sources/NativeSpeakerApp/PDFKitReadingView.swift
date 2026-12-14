@@ -85,8 +85,10 @@ struct PDFKitReadingView: NSViewRepresentable {
             context.coordinator.cancelPendingOverlay()
             context.coordinator.clearOverlayRectAsync()
             let document = PDFDocument(url: url)
+            context.coordinator.isUpdatingDocument = true
             pdfView.autoScales = true
             pdfView.document = document
+            context.coordinator.isUpdatingDocument = false
             emitDocumentMetadata(document, in: pdfView)
             context.coordinator.observe(pdfView)
             context.coordinator.goToPage(initialPageIndex, in: pdfView, deferPageCallback: true)
@@ -163,8 +165,10 @@ struct PDFKitReadingView: UIViewRepresentable {
 
         if pdfView.document?.documentURL != url {
             let document = PDFDocument(url: url)
+            context.coordinator.isUpdatingDocument = true
             pdfView.autoScales = true
             pdfView.document = document
+            context.coordinator.isUpdatingDocument = false
             emitDocumentMetadata(document, in: pdfView)
             context.coordinator.observe(pdfView)
             context.coordinator.goToPage(initialPageIndex, in: pdfView, deferPageCallback: true)
@@ -284,6 +288,7 @@ extension PDFKitReadingView {
         var onZoomStateChange: (CGFloat, Bool) -> Void
         var onSelectionOverlayRectChange: (CGRect?) -> Void
         private weak var observedView: PDFView?
+        var isUpdatingDocument = false
         private var lastRevealedRequestID: UUID?
         private var lastHandledViewportCommandID: UUID?
         #if os(macOS)
@@ -323,7 +328,9 @@ extension PDFKitReadingView {
 
         func observe(_ pdfView: PDFView) {
             #if os(macOS)
-            if observedView === pdfView, observedScrollView != nil {
+            if observedView === pdfView,
+               let observedScrollView,
+               observedScrollView === pdfView.descendantScrollView {
                 return
             }
             #else
@@ -431,7 +438,7 @@ extension PDFKitReadingView {
                 pdfView.scaleFactor = min(max(pdfView.scaleFactor, 0.25) * 1.15, 4.0)
             case .zoomOut:
                 pdfView.autoScales = false
-                pdfView.scaleFactor = max(pdfView.scaleFactor / 1.15, 0.5)
+                pdfView.scaleFactor = max(pdfView.scaleFactor / 1.15, 0.25)
             case .fitWidth:
                 pdfView.autoScales = true
             case .actualSize:
@@ -463,7 +470,8 @@ extension PDFKitReadingView {
 
         @MainActor
         @objc private func selectionChanged(_ notification: Notification) {
-            guard let pdfView = notification.object as? PDFView else {
+            guard !isUpdatingDocument,
+                  let pdfView = notification.object as? PDFView else {
                 return
             }
             saveSelectionPage(in: pdfView)
