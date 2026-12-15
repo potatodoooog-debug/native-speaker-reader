@@ -386,7 +386,10 @@ struct ExplanationPanel: View {
                     .disabled(!hasSelection || viewModel.isExplaining)
                 }
 
-                if viewModel.aiServiceStatus.mode == .missingKey {
+                if failure.kind == .missingAPIKey
+                    || failure.kind == .requestFailed
+                    || failure.kind == .parseFailed
+                    || failure.kind == .system {
                     Button {
                         onOpenSettings()
                     } label: {

@@ -31,7 +31,7 @@ struct AIServiceStatus {
     static let liveReady = AIServiceStatus(
         mode: .live,
         title: "API Key Saved",
-        detail: "Explain will try the selected AI provider. Use Check Connection to validate the setup.",
+        detail: "Explain will try the selected AI provider. Use Test & Activate in Settings to validate the setup.",
         systemImage: "checkmark.seal",
         allowsLiveRequests: true
     )
@@ -122,7 +122,7 @@ struct ExplanationFailure: Identifiable, Equatable {
 enum AIConnectionCheckStatus: Equatable {
     case idle
     case checking
-    case passed(Date)
+    case passed(Date, latencyMilliseconds: Int? = nil)
     case failed(ExplanationFailure)
 
     var title: String {
@@ -132,7 +132,7 @@ enum AIConnectionCheckStatus: Equatable {
         case .checking:
             "Checking..."
         case .passed:
-            "Connection OK"
+            "Connected"
         case .failed(let failure):
             failure.title
         }
@@ -141,11 +141,15 @@ enum AIConnectionCheckStatus: Equatable {
     var detail: String {
         switch self {
         case .idle:
-            "Run a check to verify the current AI path."
+            "Run Test & Activate to verify the current AI path."
         case .checking:
-            "Sending a small validation request."
-        case .passed(let date):
-            "Last checked \(date.formatted(date: .omitted, time: .shortened))."
+            "Sending a lightweight handshake..."
+        case .passed(let date, let latencyMilliseconds):
+            if let latencyMilliseconds {
+                "Connected · \(latencyMilliseconds) ms · \(date.formatted(date: .omitted, time: .shortened))"
+            } else {
+                "Last checked \(date.formatted(date: .omitted, time: .shortened))."
+            }
         case .failed(let failure):
             failure.message
         }

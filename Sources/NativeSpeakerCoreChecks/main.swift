@@ -32,6 +32,13 @@ struct NativeSpeakerCoreChecks {
         try providerDisplayIdentityUsesPresetName()
         try providerPresetMemoryKeepsSeparateConfigurations()
         try providerDiagnosticsGiveActionableSuggestions()
+        try providerRegistryCoversAllPresetsRegionsAndHealsLegacyDeepSeek()
+        try await anthropicMessagesAdapterFormatsHeadersAndParsesExplainFollowUpAndPing()
+        try await lightweightConnectionPingSucceedsForResponsesChatAndReasoningModels()
+        try await modelDiscoveryClientFetchesFiltersAndNormalizesModels()
+        try chineseDiagnosticsClassify402Region401Model400AndExposeRedactedRawDetail()
+        try speechAPIKeyStoreSharesBothOpenAIAndGeminiProviderKeysSafely()
+        try aiValidationAndLegacyConfigurationRemainBackwardsCompatible()
         try apiKeyDraftPolicyKeepsSavedKeyForEmptyDraft()
         try providerSettingsStorePersistsSharedFile()
         try providerSettingsStorePersistsPresetMemory()
@@ -551,11 +558,16 @@ struct NativeSpeakerCoreChecks {
     private static func providerPresetsProvideSafeConnectionDefaults() throws {
         try check(AIProviderPreset.all.map(\.id) == [
             "openai",
-            "openai-compatible-custom",
             "deepseek",
+            "gemini",
+            "anthropic",
             "kimi-moonshot",
+            "qwen-dashscope",
+            "glm-zhipu",
             "minimax",
-            "glm-zhipu"
+            "openrouter",
+            "siliconflow",
+            "openai-compatible-custom"
         ], "Provider presets changed order or identity unexpectedly.")
 
         try check(AIProviderPreset.openAI.configuration == .defaultOpenAI, "OpenAI preset should use the default OpenAI configuration.")
@@ -564,9 +576,16 @@ struct NativeSpeakerCoreChecks {
         try check(AIProviderPreset.custom.configuration.model.isEmpty, "Custom preset should not invent a model.")
         try check(AIProviderPreset.deepSeek.configuration.endpointKind == .chatCompletions, "DeepSeek should default to Chat Completions.")
         try check(AIProviderPreset.deepSeek.configuration.baseURL == "https://api.deepseek.com", "DeepSeek Base URL changed unexpectedly.")
-        try check(AIProviderPreset.kimi.configuration.baseURL == "https://api.moonshot.ai/v1", "Kimi Base URL changed unexpectedly.")
-        try check(AIProviderPreset.minimax.configuration.baseURL == "https://api.minimax.io/v1", "MiniMax Base URL changed unexpectedly.")
-        try check(AIProviderPreset.glmZhipu.configuration.baseURL == "https://open.bigmodel.cn/api/paas/v4/", "GLM Base URL changed unexpectedly.")
+        try check(AIProviderPreset.deepSeek.configuration.model == "deepseek-flash", "DeepSeek default model should be deepseek-flash.")
+        try check(AIProviderPreset.gemini.configuration.baseURL == "https://generativelanguage.googleapis.com/v1beta/openai", "Gemini Base URL changed unexpectedly.")
+        try check(AIProviderPreset.anthropic.configuration.endpointKind == .anthropicMessages, "Anthropic should use Anthropic Messages.")
+        try check(AIProviderPreset.anthropic.configuration.baseURL == "https://api.anthropic.com/v1", "Anthropic Base URL changed unexpectedly.")
+        try check(AIProviderPreset.kimi.configuration.baseURL == "https://api.moonshot.cn/v1", "Kimi Base URL should default to China endpoint.")
+        try check(AIProviderPreset.qwen.configuration.baseURL == "https://dashscope.aliyuncs.com/compatible-mode/v1", "Qwen Base URL should default to China endpoint.")
+        try check(AIProviderPreset.glmZhipu.configuration.baseURL == "https://open.bigmodel.cn/api/paas/v4", "GLM Base URL changed unexpectedly.")
+        try check(AIProviderPreset.minimax.configuration.baseURL == "https://api.minimaxi.com/v1", "MiniMax Base URL should default to China endpoint.")
+        try check(AIProviderPreset.openRouter.configuration.baseURL == "https://openrouter.ai/api/v1", "OpenRouter Base URL changed unexpectedly.")
+        try check(AIProviderPreset.siliconFlow.configuration.baseURL == "https://api.siliconflow.cn/v1", "SiliconFlow Base URL should default to China endpoint.")
 
         let matchedDeepSeek = AIProviderPreset.matchingPreset(for: AIProviderConfiguration(
             providerKind: .openAICompatible,
@@ -627,21 +646,25 @@ struct NativeSpeakerCoreChecks {
             AIClientError.missingAPIKey,
             configuration: kimiConfiguration
         )
-        try check(missingKey.title == "Missing API Key", "Missing key diagnostic title changed.")
+        try check(missingKey.title == "缺少 API Key", "Missing key diagnostic title changed: \(missingKey.title)")
         try check(
-            missingKey.suggestions.contains(where: { $0.contains("Kimi / Moonshot") }),
+            missingKey.summary.contains("Kimi / Moonshot") && missingKey.suggestions.contains(where: { $0.contains("Kimi / Moonshot") }),
             "Missing key diagnostic should name the selected provider."
         )
         try check(
-            missingKey.suggestions.contains(where: { $0.contains("Check Connection") }),
-            "Missing key diagnostic should guide the user to Check Connection."
+            missingKey.suggestions.contains(where: { $0.contains("Test & Activate") }),
+            "Missing key diagnostic should guide the user to Test & Activate."
         )
 
         let rejectedKey = AIProviderDiagnostics.diagnose(
             AIClientError.requestFailed(401, "Incorrect API key or unauthorized account."),
             configuration: kimiConfiguration
         )
-        try check(rejectedKey.title == "API Key or Account Rejected", "401 should point to key or account access.")
+        try check(rejectedKey.title == "API Key 无效或无访问权限 (401)", "401 should point to key or account access.")
+        try check(
+            rejectedKey.suggestions.contains(where: { $0.contains("China") && $0.contains("Global") }),
+            "Dual-region 401 diagnostic should suggest switching China/Global region."
+        )
         try check(
             rejectedKey.suggestions.contains(where: { $0.contains(kimiConfiguration.model) }),
             "Rejected key diagnostic should mention model access."
@@ -651,29 +674,35 @@ struct NativeSpeakerCoreChecks {
             AIClientError.requestFailed(404, "Model does not exist."),
             configuration: kimiConfiguration
         )
-        try check(missingModel.title == "Model or Endpoint Not Found", "404 should point to model or endpoint.")
+        try check(missingModel.title == "找不到该模型或接口路径 (404)", "404 should point to model or endpoint.")
         try check(
-            missingModel.suggestions.contains(where: { $0.contains(kimiConfiguration.model) }),
+            missingModel.summary.contains(kimiConfiguration.model),
             "Missing model diagnostic should include the configured model."
         )
 
+        let responsesMismatchConfig = AIProviderConfiguration(
+            providerKind: .openAICompatible,
+            endpointKind: .responses,
+            baseURL: "https://api.moonshot.cn/v1",
+            model: "kimi-k3.1-pro-highspeed"
+        )
         let apiTypeMismatch = AIProviderDiagnostics.diagnose(
             AIClientError.requestFailed(400, "Unsupported responses request shape."),
-            configuration: kimiConfiguration
+            configuration: responsesMismatchConfig
         )
-        try check(apiTypeMismatch.title == "API Type May Not Match", "400 unsupported request should point to API type.")
+        try check(apiTypeMismatch.title == "请求参数或协议不匹配 (400)", "400 unsupported request should point to protocol mismatch.")
         try check(
             apiTypeMismatch.suggestions.contains(where: { $0.contains("Chat Completions") }),
-            "API type diagnostic should suggest Chat Completions for compatible providers."
+            "API type diagnostic should suggest Chat Completions when endpointKind == .responses."
         )
 
         let busyProvider = AIProviderDiagnostics.diagnose(
             AIClientError.requestFailed(429, "Rate limit exceeded."),
             configuration: kimiConfiguration
         )
-        try check(busyProvider.title == "Provider Temporarily Unavailable", "429 should point to provider availability.")
+        try check(busyProvider.title == "服务商限流或暂时繁忙 (429)", "429 should point to provider availability.")
         try check(
-            busyProvider.suggestions.contains(where: { $0.contains("shorter text selection") }),
+            busyProvider.suggestions.contains(where: { $0.contains("框选更短的句子") }),
             "Busy provider diagnostic should suggest reducing request size."
         )
 
@@ -681,7 +710,7 @@ struct NativeSpeakerCoreChecks {
             URLError(.cannotFindHost),
             configuration: kimiConfiguration
         )
-        try check(networkProblem.title == "Network or Base URL Problem", "DNS failure should point to network or Base URL.")
+        try check(networkProblem.title == "网络或接口地址无法连接", "DNS failure should point to network or Base URL.")
         try check(
             networkProblem.suggestions.contains(where: { $0.contains("Base URL") }),
             "Network diagnostic should mention Base URL."
@@ -692,11 +721,11 @@ struct NativeSpeakerCoreChecks {
             AIClientError.invalidConfiguration("Add a Base URL for the selected AI provider."),
             configuration: customConfiguration
         )
-        try check(incompleteSetup.title == "Provider Setup Incomplete", "Invalid configuration should point to setup.")
+        try check(incompleteSetup.title == "连接参数未填完整", "Invalid configuration should point to setup.")
         try check(
             incompleteSetup.suggestions.contains(where: { $0.contains("Base URL") })
-                && incompleteSetup.suggestions.contains(where: { $0.contains("model name") }),
-            "Incomplete custom setup should mention both Base URL and model name."
+                && incompleteSetup.suggestions.contains(where: { $0.contains("Model") }),
+            "Incomplete custom setup should mention both Base URL and Model."
         )
     }
 
@@ -2580,17 +2609,17 @@ struct NativeSpeakerCoreChecks {
 
         try providerStore.saveKey("sk-openai-shared-text", forPresetID: AIProviderPreset.openAI.id)
         let sharedEffective = try speechStore.effectiveKey(for: .openAI, providerKeyStore: providerStore)
-        try check(sharedEffective?.key == "sk-openai-shared-text" && sharedEffective?.usesSharedOpenAIKey == true, "OpenAI speech should fall back to saved OpenAI text key.")
+        try check(sharedEffective?.key == "sk-openai-shared-text" && sharedEffective?.usesSharedProviderKey == true, "OpenAI speech should fall back to saved OpenAI text key.")
 
         try speechStore.saveDedicatedKey("sk-openai-dedicated-speech", for: .openAI)
         let dedicatedEffective = try speechStore.effectiveKey(for: .openAI, providerKeyStore: providerStore)
-        try check(dedicatedEffective?.key == "sk-openai-dedicated-speech" && dedicatedEffective?.usesSharedOpenAIKey == false, "Dedicated OpenAI speech key should override shared text key.")
+        try check(dedicatedEffective?.key == "sk-openai-dedicated-speech" && dedicatedEffective?.usesSharedProviderKey == false, "Dedicated OpenAI speech key should override shared text key.")
 
         try speechStore.deleteDedicatedKey(for: .openAI)
         let hasDedicatedAfterDelete = try speechStore.hasDedicatedKey(for: .openAI)
         try check(!hasDedicatedAfterDelete, "Dedicated OpenAI speech key should be deleted.")
         let fallbackAfterDelete = try speechStore.effectiveKey(for: .openAI, providerKeyStore: providerStore)
-        try check(fallbackAfterDelete?.key == "sk-openai-shared-text" && fallbackAfterDelete?.usesSharedOpenAIKey == true, "Deleting dedicated speech key must fall back to OpenAI text key.")
+        try check(fallbackAfterDelete?.key == "sk-openai-shared-text" && fallbackAfterDelete?.usesSharedProviderKey == true, "Deleting dedicated speech key must fall back to OpenAI text key.")
         let openAITextKeyAfterDelete = try providerStore.readKey(forPresetID: AIProviderPreset.openAI.id)
         try check(openAITextKeyAfterDelete == "sk-openai-shared-text", "deleteDedicatedKey must never delete api-key.openai.")
 
@@ -2928,6 +2957,452 @@ struct NativeSpeakerCoreChecks {
         try check(mixed.speechAccent == .uk, "resetTypographyDefaults must preserve speechAccent.")
         try check(mixed.speechRate == .brisk, "resetTypographyDefaults must preserve speechRate.")
         try check(mixed.speechCustomConfiguration == customConfig.normalized, "resetTypographyDefaults must preserve speechCustomConfiguration.")
+    }
+
+    // MARK: - R87 TDD Checks
+
+    private static func providerRegistryCoversAllPresetsRegionsAndHealsLegacyDeepSeek() throws {
+        let expectedIDs = [
+            "openai",
+            "deepseek",
+            "gemini",
+            "anthropic",
+            "kimi-moonshot",
+            "qwen-dashscope",
+            "glm-zhipu",
+            "minimax",
+            "openrouter",
+            "siliconflow",
+            "openai-compatible-custom"
+        ]
+        try check(AIProviderPreset.all.map(\.id) == expectedIDs, "AIProviderPreset.all must expose all 11 presets in exact order.")
+        try check(AIProviderPreset.deepSeek.configuration.model == "deepseek-flash", "DeepSeek default model must be deepseek-flash.")
+        try check(AIProviderPreset.deepSeek.recommendedModels.map(\.id) == ["deepseek-flash", "deepseek-v4-pro", "deepseek-chat"], "DeepSeek recommended models mismatch.")
+
+        // Dual-region URL matching (China + Global)
+        let dualRegionExpectations: [(preset: AIProviderPreset, urls: [String])] = [
+            (.kimi, ["https://api.moonshot.cn/v1", "https://api.moonshot.ai/v1"]),
+            (.minimax, ["https://api.minimaxi.com/v1", "https://api.minimax.io/v1"]),
+            (.glmZhipu, ["https://open.bigmodel.cn/api/paas/v4", "https://api.z.ai/api/paas/v4"]),
+            (.qwen, ["https://dashscope.aliyuncs.com/compatible-mode/v1", "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"]),
+            (.siliconFlow, ["https://api.siliconflow.cn/v1", "https://api.siliconflow.com/v1"]),
+            (.deepSeek, ["https://api.deepseek.com", "https://api.deepseek.com/v1"]),
+            (.anthropic, ["https://api.anthropic.com/v1", "https://api.anthropic.com"])
+        ]
+        for entry in dualRegionExpectations {
+            for url in entry.urls {
+                let config = AIProviderConfiguration(
+                    providerKind: entry.preset.configuration.providerKind,
+                    endpointKind: entry.preset.configuration.endpointKind,
+                    baseURL: url,
+                    model: entry.preset.configuration.model
+                )
+                try check(
+                    AIProviderPreset.matchingPreset(for: config).id == entry.preset.id,
+                    "matchingPreset should resolve \(url) to \(entry.preset.id)."
+                )
+            }
+        }
+
+        try check(AIProviderPreset.kimi.activeRegion(for: "https://api.moonshot.cn/v1")?.id == "cn", "Kimi CN region should match cn.")
+        try check(AIProviderPreset.kimi.activeRegion(for: "https://api.moonshot.ai/v1")?.id == "global", "Kimi Global region should match global.")
+        try check(AIProviderPreset.kimi.consoleURL(for: "https://api.moonshot.cn/v1")?.host == "platform.moonshot.cn", "Kimi CN console URL mismatch.")
+        try check(AIProviderPreset.kimi.consoleURL(for: "https://api.moonshot.ai/v1")?.host == "platform.moonshot.ai", "Kimi Global console URL mismatch.")
+
+        // isModified & Reset Default semantics
+        var editedDeepSeek = AIProviderPreset.deepSeek.configuration
+        try check(!AIProviderPreset.deepSeek.isModified(from: editedDeepSeek), "Unmodified DeepSeek preset should report isModified == false.")
+        editedDeepSeek.model = "deepseek-chat"
+        try check(AIProviderPreset.deepSeek.isModified(from: editedDeepSeek), "Edited DeepSeek model should enable Reset Default.")
+        try check(!AIProviderPreset.custom.isModified(from: AIProviderPreset.custom.configuration), "Custom preset should always report isModified == false.")
+
+        // Legacy DeepSeek healing in AIProviderSettingsStore + AIProviderPresetMemory.reset(for:)
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let fileURL = root.appending(path: "AIProviderConfiguration.json")
+        let defaultsSuiteName = "NativeSpeakerCoreChecks-R87-Heal-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: defaultsSuiteName)!
+        defer { defaults.removePersistentDomain(forName: defaultsSuiteName) }
+
+        let legacyDeepSeekJSON = """
+        {
+          "configuration": {
+            "providerKind": "openAICompatible",
+            "endpointKind": "chatCompletions",
+            "baseURL": "https://api.deepseek.com",
+            "model": "deepseek-v4-flash"
+          },
+          "presetMemory": {
+            "configurationsByPresetID": {
+              "deepseek": {
+                "providerKind": "openAICompatible",
+                "endpointKind": "chatCompletions",
+                "baseURL": "https://api.deepseek.com",
+                "model": "deepseek-v4-flash"
+              },
+              "kimi-moonshot": {
+                "providerKind": "openAICompatible",
+                "endpointKind": "chatCompletions",
+                "baseURL": "https://api.moonshot.ai/v1",
+                "model": "kimi-k2.6"
+              }
+            }
+          },
+          "selectedPresetID": "deepseek"
+        }
+        """.data(using: .utf8)!
+        try legacyDeepSeekJSON.write(to: fileURL, options: [.atomic])
+
+        let store = AIProviderSettingsStore(defaults: defaults, fileURL: fileURL)
+        let loaded = store.load()
+        try check(loaded.model == "deepseek-flash", "Legacy deepseek-v4-flash should auto-heal to deepseek-flash, got \(loaded.model).")
+        var memory = store.loadPresetMemory()
+        try check(memory.configuration(for: .deepSeek).model == "deepseek-flash", "Preset memory deepseek-v4-flash should auto-heal to deepseek-flash.")
+        try check(memory.configuration(for: .kimi).model == "kimi-k2.6", "Non-DeepSeek preset memory should stay untouched.")
+
+        // User-chosen custom DeepSeek models must NOT be overwritten
+        let userCustomDeepSeek = AIProviderConfiguration(
+            providerKind: .openAICompatible,
+            endpointKind: .chatCompletions,
+            baseURL: "https://api.deepseek.com",
+            model: "deepseek-v4-pro"
+        )
+        try check(AIProviderPreset.healLegacyConfiguration(userCustomDeepSeek).model == "deepseek-v4-pro", "User-chosen deepseek-v4-pro must be preserved.")
+
+        memory.reset(for: AIProviderPreset.kimi.id)
+        try check(memory.configuration(for: .kimi) == AIProviderPreset.kimi.configuration.normalized, "reset(for:) should restore factory default configuration.")
+    }
+
+    private static func anthropicMessagesAdapterFormatsHeadersAndParsesExplainFollowUpAndPing() async throws {
+        func readBody(_ request: URLRequest) -> Data {
+            if let body = request.httpBody { return body }
+            guard let stream = request.httpBodyStream else { return Data() }
+            stream.open()
+            defer { stream.close() }
+            var data = Data()
+            let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: 4096)
+            defer { buffer.deallocate() }
+            while stream.hasBytesAvailable {
+                let read = stream.read(buffer, maxLength: 4096)
+                if read > 0 { data.append(buffer, count: read) } else { break }
+            }
+            return data
+        }
+
+        let bareAnthropic = AIProviderConfiguration(
+            providerKind: .openAICompatible,
+            endpointKind: .anthropicMessages,
+            baseURL: "https://api.anthropic.com",
+            model: "claude-haiku-5-5"
+        )
+        let resolvedBareAnthropicURL = try bareAnthropic.endpointURL().absoluteString
+        try check(
+            resolvedBareAnthropicURL == "https://api.anthropic.com/v1/messages",
+            "Bare Anthropic URL should resolve to /v1/messages, got \(resolvedBareAnthropicURL)."
+        )
+
+        let sessionConfig = URLSessionConfiguration.ephemeral
+        sessionConfig.protocolClasses = [StubURLProtocol.self]
+        let session = URLSession(configuration: sessionConfig)
+        let client = OpenAIResponsesClient(configuration: AIProviderPreset.anthropic.configuration, session: session)
+
+        // 1. explain
+        let explainJSONPayload = #"{"chineseExplanation":"语气礼貌委婉。","grammarAnalysis":"情态动词缓和语气。","usageScenarios":["职场沟通"],"keyPhrases":["would you mind"],"naturalExpressionNotes":"避免生硬命令。"}"#
+        StubURLProtocol.handler = { request in
+            try check(request.url?.absoluteString == "https://api.anthropic.com/v1/messages", "Unexpected Anthropic URL: \(request.url?.absoluteString ?? "nil")")
+            try check(request.value(forHTTPHeaderField: "x-api-key") == "sk-ant-test-1234", "Anthropic must send x-api-key header.")
+            try check(request.value(forHTTPHeaderField: "anthropic-version") == "2023-06-01", "Anthropic must send anthropic-version: 2023-06-01.")
+            try check(request.value(forHTTPHeaderField: "Authorization") == nil, "Anthropic must NOT send Authorization header.")
+
+            let body = try JSONSerialization.jsonObject(with: readBody(request)) as? [String: Any]
+            try check(body?["model"] as? String == "claude-haiku-5-5", "Anthropic model mismatch.")
+            try check(body?["max_tokens"] as? Int == 1536, "Anthropic explain max_tokens should be 1536.")
+
+            let responseObj: [String: Any] = [
+                "content": [["type": "text", "text": explainJSONPayload]]
+            ]
+            let data = try JSONSerialization.data(withJSONObject: responseObj)
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!
+            return (response, data)
+        }
+        let explainResult = try await client.explain(
+            LookupRequest(selectedText: "Would you mind...", surroundingContext: "Would you mind opening the window?", documentKind: .text),
+            apiKey: "sk-ant-test-1234"
+        )
+        try check(explainResult.keyPhrases == ["would you mind"], "Anthropic explain did not decode content blocks.")
+
+        // 2. askFollowUp
+        StubURLProtocol.handler = { request in
+            let body = try JSONSerialization.jsonObject(with: readBody(request)) as? [String: Any]
+            try check(body?["max_tokens"] as? Int == 1536, "Anthropic askFollowUp max_tokens should be 1536.")
+            let responseObj: [String: Any] = [
+                "content": [["type": "text", "text": "更口语的说法可以说 Could you open the window?"]]
+            ]
+            let data = try JSONSerialization.data(withJSONObject: responseObj)
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!
+            return (response, data)
+        }
+        let followUpAnswer = try await client.askFollowUp(
+            FollowUpRequest(
+                selectedText: "Would you mind...",
+                surroundingContext: "Would you mind opening the window?",
+                explanationSummary: "委婉请求。",
+                grammarNotes: "固定搭配。",
+                naturalExpressionNotes: "礼貌。",
+                previousTurns: [],
+                question: "换更口语的说法",
+                documentKind: .text
+            ),
+            apiKey: "sk-ant-test-1234"
+        )
+        try check(followUpAnswer.contains("Could you open the window"), "Anthropic askFollowUp did not decode plain text.")
+
+        // 3. testConnection
+        StubURLProtocol.handler = { request in
+            let body = try JSONSerialization.jsonObject(with: readBody(request)) as? [String: Any]
+            try check(body?["max_tokens"] as? Int == 128, "Anthropic testConnection max_tokens should be 128.")
+            let responseObj: [String: Any] = [
+                "content": [["type": "text", "text": "OK"]]
+            ]
+            let data = try JSONSerialization.data(withJSONObject: responseObj)
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!
+            return (response, data)
+        }
+        let ping = try await client.testConnection(apiKey: "sk-ant-test-1234")
+        try check(ping.latencyMilliseconds >= 1, "Anthropic ping latency must be positive.")
+        try check(ping.model == "claude-haiku-5-5", "Anthropic ping model mismatch.")
+    }
+
+    private static func lightweightConnectionPingSucceedsForResponsesChatAndReasoningModels() async throws {
+        func readBody(_ request: URLRequest) -> Data {
+            if let body = request.httpBody { return body }
+            guard let stream = request.httpBodyStream else { return Data() }
+            stream.open()
+            defer { stream.close() }
+            var data = Data()
+            let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: 4096)
+            defer { buffer.deallocate() }
+            while stream.hasBytesAvailable {
+                let read = stream.read(buffer, maxLength: 4096)
+                if read > 0 { data.append(buffer, count: read) } else { break }
+            }
+            return data
+        }
+
+        let sessionConfig = URLSessionConfiguration.ephemeral
+        sessionConfig.protocolClasses = [StubURLProtocol.self]
+        let session = URLSession(configuration: sessionConfig)
+
+        // 1. Responses lightweight ping
+        let responsesClient = OpenAIResponsesClient(configuration: .defaultOpenAI, session: session)
+        StubURLProtocol.handler = { request in
+            let body = try JSONSerialization.jsonObject(with: readBody(request)) as? [String: Any]
+            let input = body?["input"] as? String ?? ""
+            try check(input == "Reply with OK.", "Ping must send lightweight 'Reply with OK.' prompt, got \(input)")
+            try check(!input.contains("senior English reading coach"), "Ping must NOT send the 40-line coaching template.")
+            try check(abs(request.timeoutInterval - 15) < 0.1, "Ping timeoutInterval should be 15s.")
+
+            let data = Data(#"{"output_text":"OK"}"#.utf8)
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!
+            return (response, data)
+        }
+        let responsesPing = try await responsesClient.testConnection(apiKey: "sk-openai-1234")
+        try check(responsesPing.latencyMilliseconds >= 1 && responsesPing.model == "gpt-4.1-mini", "Responses ping failed.")
+
+        // 2. Chat Completions reasoning model (content == "" with non-empty reasoning_content)
+        let reasoningClient = OpenAIResponsesClient(configuration: AIProviderPreset.deepSeek.configuration, session: session)
+        StubURLProtocol.handler = { request in
+            let body = try JSONSerialization.jsonObject(with: readBody(request)) as? [String: Any]
+            let messages = body?["messages"] as? [[String: Any]]
+            let userContent = messages?.first?["content"] as? String ?? ""
+            try check(userContent == "Reply with OK.", "Chat ping must send 'Reply with OK.'.")
+
+            let data = Data(#"{"choices":[{"message":{"role":"assistant","content":"","reasoning_content":"User wants OK."}}]}"#.utf8)
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!
+            return (response, data)
+        }
+        let reasoningPing = try await reasoningClient.testConnection(apiKey: "sk-ds-1234")
+        try check(reasoningPing.latencyMilliseconds >= 1 && reasoningPing.model == "deepseek-flash", "Reasoning model ping with empty content and non-empty reasoning_content should succeed.")
+
+        // 3. Redaction of sk-, AIza, xai-, and Bearer tokens on HTTP failure
+        StubURLProtocol.handler = { request in
+            let payload = #"{"error":{"message":"Bad sk-leak9999 AIzaLeakSecret99 xai-leak-888888 and Bearer eyJhbGciOiJIUzI1NiJ9token"}}"#
+            let response = HTTPURLResponse(url: request.url!, statusCode: 401, httpVersion: nil, headerFields: nil)!
+            return (response, Data(payload.utf8))
+        }
+        do {
+            _ = try await reasoningClient.testConnection(apiKey: "sk-ds-1234")
+            throw CheckFailure("401 ping must throw requestFailed.")
+        } catch let error as AIClientError {
+            guard case .requestFailed(401, let message) = error else {
+                throw CheckFailure("Expected requestFailed(401, _), got \(error).")
+            }
+            try check(!message.contains("sk-leak9999"), "Ping error leaked sk- key: \(message)")
+            try check(!message.contains("AIzaLeakSecret99"), "Ping error leaked AIza key: \(message)")
+            try check(!message.contains("xai-leak-888888"), "Ping error leaked xai- key: \(message)")
+            try check(!message.contains("eyJhbGciOiJIUzI1NiJ9token"), "Ping error leaked Bearer token: \(message)")
+        }
+    }
+
+    private static func modelDiscoveryClientFetchesFiltersAndNormalizesModels() async throws {
+        let sessionConfig = URLSessionConfiguration.ephemeral
+        sessionConfig.protocolClasses = [StubURLProtocol.self]
+        let session = URLSession(configuration: sessionConfig)
+        let client = AIModelDiscoveryClient(session: session)
+
+        // 1. OpenAI-compatible filtering
+        let openAIConfig = AIProviderPreset.openAI.configuration
+        let openAIModelsURL = try AIModelDiscoveryClient.modelsEndpointURL(for: openAIConfig).absoluteString
+        try check(
+            openAIModelsURL == "https://api.openai.com/v1/models",
+            "OpenAI models endpoint URL mismatch."
+        )
+        StubURLProtocol.handler = { request in
+            try check(request.httpMethod == "GET", "Models discovery must use GET.")
+            try check(request.value(forHTTPHeaderField: "Authorization") == "Bearer sk-openai-test", "Missing Bearer auth for /models.")
+            let payload = """
+            {
+              "data": [
+                {"id": "whisper-1"},
+                {"id": "text-embedding-3-small"},
+                {"id": "dall-e-3"},
+                {"id": "gpt-6-luna"},
+                {"id": "gpt-4.1-mini"},
+                {"id": "gpt-6-luna"}
+              ]
+            }
+            """.data(using: .utf8)!
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (response, payload)
+        }
+        let openAIModels = try await client.fetchModels(configuration: openAIConfig, apiKey: "sk-openai-test")
+        try check(!openAIModels.contains("whisper-1") && !openAIModels.contains("text-embedding-3-small") && !openAIModels.contains("dall-e-3"), "Non-chat models must be filtered out.")
+        try check(openAIModels == ["gpt-4.1-mini", "gpt-6-luna"], "OpenAI discovered models should deduplicate and prioritize recommended models, got \(openAIModels).")
+
+        // 2. Gemini stripping "models/" prefix
+        let geminiConfig = AIProviderPreset.gemini.configuration
+        StubURLProtocol.handler = { request in
+            try check(request.url?.absoluteString == "https://generativelanguage.googleapis.com/v1beta/openai/models", "Unexpected Gemini models URL: \(request.url?.absoluteString ?? "nil")")
+            let payload = """
+            {
+              "data": [
+                {"id": "models/gemini-2.5-pro"},
+                {"id": "models/gemini-2.5-flash"},
+                {"id": "models/text-embedding-004"}
+              ]
+            }
+            """.data(using: .utf8)!
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (response, payload)
+        }
+        let geminiModels = try await client.fetchModels(configuration: geminiConfig, apiKey: "AIza-gemini-test")
+        try check(geminiModels.contains("gemini-2.5-flash") && geminiModels.contains("gemini-2.5-pro"), "Gemini should strip models/ prefix, got \(geminiModels).")
+        try check(!geminiModels.contains(where: { $0.hasPrefix("models/") }), "Gemini IDs must not keep models/ prefix.")
+        try check(!geminiModels.contains(where: { $0.contains("embedding") }), "Gemini embeddings must be filtered out.")
+
+        // 3. Anthropic x-api-key header + /v1/models
+        let bareAnthropic = AIProviderConfiguration(
+            providerKind: .openAICompatible,
+            endpointKind: .anthropicMessages,
+            baseURL: "https://api.anthropic.com",
+            model: "claude-haiku-5-5"
+        )
+        StubURLProtocol.handler = { request in
+            try check(request.url?.absoluteString == "https://api.anthropic.com/v1/models", "Bare Anthropic models URL should be /v1/models.")
+            try check(request.value(forHTTPHeaderField: "x-api-key") == "sk-ant-models", "Anthropic /models must send x-api-key.")
+            try check(request.value(forHTTPHeaderField: "anthropic-version") == "2023-06-01", "Anthropic /models must send anthropic-version.")
+            try check(request.value(forHTTPHeaderField: "Authorization") == nil, "Anthropic /models must NOT send Authorization.")
+            let payload = #"{"data":[{"id":"claude-sonnet-5-5"},{"id":"claude-haiku-5-5"}]}"#.data(using: .utf8)!
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (response, payload)
+        }
+        let anthropicModels = try await client.fetchModels(configuration: bareAnthropic, apiKey: "sk-ant-models")
+        try check(anthropicModels == ["claude-haiku-5-5", "claude-sonnet-5-5"], "Anthropic models mismatch: \(anthropicModels).")
+    }
+
+    private static func chineseDiagnosticsClassify402Region401Model400AndExposeRedactedRawDetail() throws {
+        let deepSeekConfig = AIProviderPreset.deepSeek.configuration
+        let balanceDiag = AIProviderDiagnostics.diagnose(
+            AIClientError.requestFailed(402, "Insufficient Balance for API usage"),
+            configuration: deepSeekConfig
+        )
+        try check(balanceDiag.title == "账户余额或 API 额度不足 (402)", "402 title mismatch: \(balanceDiag.title)")
+        try check(balanceDiag.rawDetail?.contains("Insufficient Balance") == true, "402 rawDetail must include server reason.")
+
+        let kimiDiag = AIProviderDiagnostics.diagnose(
+            AIClientError.requestFailed(401, "Invalid Authentication"),
+            configuration: AIProviderPreset.kimi.configuration
+        )
+        try check(kimiDiag.title == "API Key 无效或无访问权限 (401)", "401 title mismatch.")
+        try check(
+            kimiDiag.suggestions.first?.contains("China") == true && kimiDiag.suggestions.first?.contains("Global") == true,
+            "Dual-region 401 first suggestion must mention switching China/Global region."
+        )
+
+        let model400Diag = AIProviderDiagnostics.diagnose(
+            AIClientError.requestFailed(400, "Model Not Exist for key sk-leak-123456"),
+            configuration: deepSeekConfig
+        )
+        try check(model400Diag.title == "找不到该模型或接口路径 (400)", "400 Model Not Exist must classify as model-not-found: \(model400Diag.title)")
+        try check(!model400Diag.suggestions.joined(separator: " ").contains("Responses"), "Model Not Exist on Chat Completions preset must NOT suggest Responses.")
+        try check(model400Diag.rawDetail?.contains("sk-leak-123456") != true, "rawDetail must redact embedded sk- keys.")
+        try check(model400Diag.rawDetail?.contains("[redacted API key]") == true, "rawDetail should show redaction marker.")
+    }
+
+    private static func speechAPIKeyStoreSharesBothOpenAIAndGeminiProviderKeysSafely() throws {
+        let keychain = InMemoryKeychainStore()
+        let speechStore = SpeechAPIKeyStore(secretStore: keychain)
+        let providerStore = ProviderAPIKeyStore(secretStore: keychain)
+
+        try providerStore.saveKey("AIza-shared-gemini-key", forPresetID: AIProviderPreset.gemini.id)
+        let sharedGemini = try speechStore.effectiveKey(for: .gemini, providerKeyStore: providerStore)
+        try check(sharedGemini?.key == "AIza-shared-gemini-key" && sharedGemini?.usesSharedProviderKey == true, "Gemini speech should reuse api-key.gemini when no dedicated speech key is saved.")
+
+        try speechStore.saveDedicatedKey("AIza-dedicated-speech-key", for: .gemini)
+        let dedicatedGemini = try speechStore.effectiveKey(for: .gemini, providerKeyStore: providerStore)
+        try check(dedicatedGemini?.key == "AIza-dedicated-speech-key" && dedicatedGemini?.usesSharedProviderKey == false, "Dedicated Gemini speech key must override shared api-key.gemini.")
+
+        try speechStore.deleteDedicatedKey(for: .gemini)
+        let fallbackGemini = try speechStore.effectiveKey(for: .gemini, providerKeyStore: providerStore)
+        try check(fallbackGemini?.key == "AIza-shared-gemini-key" && fallbackGemini?.usesSharedProviderKey == true, "Deleting dedicated Gemini speech key must fall back to api-key.gemini.")
+        let geminiProviderKeyAfterDelete = try providerStore.readKey(forPresetID: AIProviderPreset.gemini.id)
+        try check(geminiProviderKeyAfterDelete == "AIza-shared-gemini-key", "Deleting dedicated Gemini speech key must NEVER delete api-key.gemini.")
+
+        try providerStore.saveKey("sk-shared-openai-key", forPresetID: AIProviderPreset.openAI.id)
+        let sharedOpenAI = try speechStore.effectiveKey(for: .openAI, providerKeyStore: providerStore)
+        try check(sharedOpenAI?.key == "sk-shared-openai-key" && sharedOpenAI?.usesSharedProviderKey == true, "OpenAI speech should reuse api-key.openai.")
+    }
+
+    private static func aiValidationAndLegacyConfigurationRemainBackwardsCompatible() throws {
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let fileURL = root.appending(path: "AIProviderConfiguration.json")
+        let defaultsSuiteName = "NativeSpeakerCoreChecks-R87-Legacy-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: defaultsSuiteName)!
+        defer { defaults.removePersistentDomain(forName: defaultsSuiteName) }
+
+        // Legacy R31-style configuration JSON (bare AIProviderConfiguration without presetMemory/selectedPresetID)
+        let legacyR31 = AIProviderConfiguration(
+            providerKind: .openAICompatible,
+            endpointKind: .chatCompletions,
+            baseURL: "https://api.moonshot.ai/v1",
+            model: "kimi-k2.6"
+        )
+        try JSONEncoder().encode(legacyR31).write(to: fileURL, options: [.atomic])
+        let store = AIProviderSettingsStore(defaults: defaults, fileURL: fileURL)
+        try check(store.load() == legacyR31, "Legacy R31 configuration JSON must load without data loss.")
+        try check(store.loadSelectedPresetID(matching: legacyR31) == AIProviderPreset.kimi.id, "Global Kimi URL must resolve to kimi-moonshot preset ID.")
+
+        // Per-preset Keychain isolation across all 11 presets
+        let keychain = InMemoryKeychainStore()
+        let keyStore = ProviderAPIKeyStore(secretStore: keychain)
+        for (index, preset) in AIProviderPreset.all.enumerated() {
+            try keyStore.saveKey("key-\(index)-\(preset.id)", forPresetID: preset.id)
+        }
+        for (index, preset) in AIProviderPreset.all.enumerated() {
+            let readBack = try keyStore.readKey(forPresetID: preset.id)
+            try check(readBack == "key-\(index)-\(preset.id)", "Per-preset Keychain slot collided for \(preset.id).")
+        }
     }
 
     private static func check(_ condition: @autoclosure () -> Bool, _ message: String) throws {

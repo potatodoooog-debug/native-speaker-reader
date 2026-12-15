@@ -9,7 +9,7 @@ Display name: `MurMur Reader`. Internal package, storage, and Keychain identifie
 MurMur Reader is currently a macOS-first private beta.
 
 - Current verified product target: macOS 14+ on Apple Silicon.
-- Current local app version: `0.44.0` build `44`.
+- Current local app version: `0.45.0` build `45`.
 - Current distribution state: local ad-hoc signed `.app` for owner/developer testing.
 - Friend beta scope: one trusted macOS tester first, using the guide in `Docs/friend-beta-test-guide.md`.
 - Technical tester path: GitHub clone + CLI/agent quickstart in `Docs/technical-tester-quickstart.md`.
@@ -216,36 +216,14 @@ The default provider is official OpenAI:
 - Base URL: `https://api.openai.com/v1`
 - Model: `gpt-4.1-mini`
 
-Settings now starts with provider presets instead of a technical form. Choose `OpenAI`, `Custom`, `DeepSeek`, `Kimi / Moonshot`, `MiniMax`, or `GLM / Zhipu` to fill the recommended non-secret connection details. Presets set Provider, Connection protocol, API type, Base URL, and an example model name; they never include or store an API key.
+Settings now opens a 3-tab studio (`Models | Voice | General`) instead of a single technical form:
 
-For an OpenAI-compatible provider or local proxy, choose `Custom`, open `Connection Details`, enter the provider's Base URL, choose either `Responses` or `Chat Completions`, enter the exact model name, then paste the provider API key. The app appends `/responses` or `/chat/completions` to Base URL when needed.
-
-This can work with tools such as cc switch only if they expose an HTTP OpenAI-compatible endpoint for other apps. A Codex-only route or account switcher is not enough by itself.
-
-`API type` means the HTTP request shape expected by the provider:
-
-- `Responses`: OpenAI's newer `/responses` interface. It is the preferred path for official OpenAI and future multimodal or tool-using workflows.
-- `Chat Completions`: the widely supported `/chat/completions` interface that sends a list of conversation messages. Many OpenAI-compatible proxies and third-party model providers support this first.
-
-For OpenAI-compatible proxies, start with `Chat Completions` unless the provider explicitly documents `Responses` support. The model field must match the provider's exact supported model name; a typo or unsupported model returns a provider error instead of silently falling back.
-
-Settings shows a safe current provider summary and, after `Check Connection` succeeds, a validated summary with Provider, Connection protocol, API type, Model, and endpoint host. It does not show or log the API key.
-
-When `Check Connection` or a live explanation fails, the app now classifies the failure into a user-facing diagnostic such as missing key, rejected key/account, model or endpoint not found, API type mismatch, provider temporarily unavailable, network/Base URL problem, or unexpected provider response. Each diagnostic includes short repair suggestions in Settings and Explain so users can fix the selected provider without reading raw HTTP errors.
-
-Provider identity is shown separately from the underlying connection protocol. For example, the Explain header can show `Live · Kimi / Moonshot · kimi-k2.6` while Settings still shows `Connection protocol: OpenAI-compatible`.
-
-Each provider preset remembers its own non-secret edits. If you enter a Custom gateway, switch to Kimi, then return to Custom, the Custom Base URL / API type / Model are restored. If you edit the model or endpoint while a provider preset is selected, that provider's edited setup is remembered separately.
-
-The API key field is replacement-only once a key is saved. Leaving it empty keeps the saved Keychain item, pasting a new key replaces it, and `Remove` is the only action that deletes the saved key.
-
-Provider presets currently use this safe shape:
-
-- Each preset pre-fills Base URL, recommended API type, and an example model name while still allowing manual edits.
-- Secrets stay in Keychain; provider presets never include API keys.
-- `Custom` starts with empty Base URL and Model fields so local proxies and gateways do not inherit misleading defaults.
-- The selected preset and preset memory are stored with the non-secret provider configuration in Application Support.
-- Provider-specific headers should be added only when a provider requires them.
+- **Models tab** features a master-detail workspace with 11 provider presets (`OpenAI`, `DeepSeek`, `Gemini`, `Anthropic`, `Kimi / Moonshot`, `Qwen / Bailian`, `GLM / Zhipu`, `MiniMax`, `OpenRouter`, `SiliconFlow`, and `Custom`). Dual-region providers (`Kimi`, `Qwen`, `GLM`, `MiniMax`, `SiliconFlow`) default to `China` and offer a 1-click `China | Global` capsule switch plus `Get Key ↗` console links.
+- **3-in-1 Model Selection**: type any model name (with zero mid-typing mutation), click a curated recommended model pill directly below the field, or click `Fetch` to query `GET /models` and pick from a searchable popover list.
+- **Protocol & Advanced Details**: supports `Chat Completions` (`/chat/completions`), `OpenAI Responses` (`/responses`), and native `Anthropic Messages` (`/v1/messages` with `x-api-key` and `anthropic-version: 2023-06-01`). Non-custom presets provide a 1-click `Reset Default` action whenever `Base URL`, `Protocol`, or `Model` diverges from factory defaults.
+- **Safe Inspector Isolation & Fast Handshake**: clicking providers in the left sidebar previews/edits their draft configuration without disrupting your active Reader provider until you click `Test & Activate`, `Use Provider`, or `Activate Anyway`. `Test & Activate` runs a lightweight 15s handshake (`Reply with OK.`) displaying round-trip latency (`Connected · 380 ms`).
+- **Plain-Chinese Diagnostics**: failures classify `402` balance/quota, region-aware `401/403` key errors, `404/400` missing models, protocol mismatches, and network/TLS issues in plain Chinese alongside a copyable, secret-redacted `Server detail` box.
+- **Voice & General tabs**: `Voice` houses offline/neural TTS engine selection (automatically reusing saved OpenAI or Gemini keys from `Models` when no dedicated speech key is set), tone style, accent, speed, `Test Voice`, and `Audio Cache`; `General` houses Updates (`0.45.0` build `45`) and the local-first Privacy summary.
 
 ## Layout Presets
 

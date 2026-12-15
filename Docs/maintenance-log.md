@@ -6,6 +6,41 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R87 - Settings & External Model Studio Redesign
+
+Date: 2026-12-15
+
+Tag: `r87-settings-provider-studio`
+
+Purpose: replace the single-column Settings form and fragile connection check with a 3-tab (`Models | Voice | General`) native macOS Provider Studio supporting an 11-provider declarative registry, `China / Global` region switching, native Anthropic Messages (`/v1/messages`), fast 15s connection handshake with latency readout, live `/models` discovery, keystroke-safe draft editing, safe inspector isolation, and plain-Chinese diagnostics with secret-redacted `Server detail` at `0.45.0` build `45`.
+
+Implemented:
+
+- Expanded `AIProviderPreset.swift` into an 11-entry declarative registry (`OpenAI`, `DeepSeek`, `Gemini`, `Anthropic`, `Kimi / Moonshot`, `Qwen / Bailian`, `GLM / Zhipu`, `MiniMax`, `OpenRouter`, `SiliconFlow`, `Custom`) grouped by `AIProviderCategory`, with `China / Global` `AIProviderRegionEndpoint` switching (defaulting to `China` while matching both regional URLs), `AIRecommendedModel` pills, `consoleURL(for:)`, `isModified(from:)`, `AIProviderPresetMemory.reset(for:)`, and DeepSeek default update to `"deepseek-flash"` plus `healLegacyConfiguration(_:)` auto-healing untouched `"deepseek-v4-flash"` in `AIProviderSettingsStore.swift`.
+- Upgraded `AIClient.swift` with `AIEndpointKind.anthropicMessages` (`/v1/messages` with `x-api-key` + `anthropic-version: 2023-06-01`), `AIConnectionPingResult` (`latencyMilliseconds`, `model`), 15s lightweight `testConnection(apiKey:)` (`"Reply with OK."` + `reasoning_content` tolerance), and shared `AISecretRedactor` masking `Bearer`, `sk-`, `AIza`, and `xai-` tokens.
+- Added `AIModelDiscoveryClient.swift` (`GET /models` for OpenAI-compatible Bearer and Anthropic `x-api-key`, Gemini `"models/"` prefix normalization, and non-chat model filtering), upgraded `AIProviderDiagnostic.swift` with plain-Chinese classification (`402`, region-aware `401/403`, `404/400` model-not-found, `400/422` protocol mismatch, `429/5xx`, `URLError`) plus sanitized `rawDetail`, and extended `SpeechAPIKeyStore.swift` so `.gemini` speech also reuses `api-key.gemini` (`usesSharedProviderKey`).
+- Redesigned `SettingsSheet.swift` (`680×540` min, `720×640` ideal) into `Models | Voice | General` tabs with `Done` dismissal, master-detail provider list, `China | Global` capsule, `Get Key ↗`, draft-only plaintext reveal toggle, `Fetch` searchable model popover, recommended model chips, collapsible `Advanced` + `Reset Default`, sticky `Test & Activate` / `Save` / `Use Provider` bar, and updated `AIServiceStatus.swift`, `DiagnosticSuggestionList.swift`, `ExplanationPanel.swift`, `ReaderViewModel.swift`, and `Scripts/package-macos-app.sh` (`0.45.0` build `45`).
+- Added 7 deterministic TDD checks in `Sources/NativeSpeakerCoreChecks/main.swift` using temp dirs, `InMemoryKeychainStore`, isolated `UserDefaults`, and `StubURLProtocol`, and passed Light/Dark headless visual aesthetic inspection across all 4 Settings states.
+
+User value:
+
+- Users can set up DeepSeek, Gemini, Anthropic, Kimi, Qwen, GLM, MiniMax, OpenRouter, SiliconFlow, or Custom gateways from one calm master-detail workspace with 1-click `China / Global` region switching, live `/models` discovery, and instant recommended model pills.
+- Connection failures now explain the exact cause in plain Chinese (`402` balance, `401` China/Global key mismatch, `404/400` unknown model, protocol mismatch) without breaking the user's currently active working provider.
+
+Verification:
+
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `swift run NativeSpeakerExplainQualityChecks`
+- `swift run NativeSpeakerSmokeTests`
+- `Scripts/verify-round.sh --no-ai-validation`
+- `NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh`
+- `codesign --verify --deep --strict "dist/MurMur Reader.app"`
+
+Reusable lesson:
+
+- Never normalize bound SwiftUI `TextField` strings inside `onChange` during typing; trimming and applying default fallbacks only on commit (`Save`, `Test & Activate`, `Fetch`, or preset switch) eliminates space-eating and empty-field snapback bugs.
+
 ## R86 - Expressive Neural Speech + Follow-up Q&A
 
 Date: 2026-12-14

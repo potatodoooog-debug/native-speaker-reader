@@ -47,16 +47,24 @@ public struct SpeechAPIKeyStore: Sendable {
     public func effectiveKey(
         for engine: SpeechEngineKind,
         providerKeyStore: ProviderAPIKeyStore
-    ) throws -> (key: String, usesSharedOpenAIKey: Bool)? {
+    ) throws -> (key: String, usesSharedProviderKey: Bool)? {
         guard engine.isOnline else {
             return nil
         }
         if let dedicated = try readDedicatedKey(for: engine) {
             return (dedicated, false)
         }
-        if engine == .openAI,
-           let sharedOpenAI = try providerKeyStore.readKey(forPresetID: AIProviderPreset.openAI.id) {
-            return (sharedOpenAI, true)
+        switch engine {
+        case .openAI:
+            if let sharedOpenAI = try providerKeyStore.readKey(forPresetID: AIProviderPreset.openAI.id) {
+                return (sharedOpenAI, true)
+            }
+        case .gemini:
+            if let sharedGemini = try providerKeyStore.readKey(forPresetID: AIProviderPreset.gemini.id) {
+                return (sharedGemini, true)
+            }
+        case .systemOffline, .xaiGrok, .custom:
+            break
         }
         return nil
     }

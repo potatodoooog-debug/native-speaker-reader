@@ -40,26 +40,31 @@ public enum AIProviderKind: String, CaseIterable, Codable, Identifiable, Sendabl
 }
 
 public enum AIEndpointKind: String, CaseIterable, Codable, Identifiable, Sendable {
-    case responses
     case chatCompletions
+    case responses
+    case anthropicMessages
 
     public var id: String { rawValue }
 
     public var title: String {
         switch self {
-        case .responses:
-            "Responses"
         case .chatCompletions:
             "Chat Completions"
+        case .responses:
+            "OpenAI Responses"
+        case .anthropicMessages:
+            "Anthropic Messages"
         }
     }
 
     fileprivate var pathComponent: String {
         switch self {
-        case .responses:
-            "responses"
         case .chatCompletions:
             "chat/completions"
+        case .responses:
+            "responses"
+        case .anthropicMessages:
+            "messages"
         }
     }
 }
@@ -131,8 +136,27 @@ public struct AIProviderConfiguration: Codable, Equatable, Sendable {
         }
 
         let base = normalized.baseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-        let endpointPath = normalized.endpointKind.pathComponent
-        let endpointString = base.hasSuffix(endpointPath) ? base : "\(base)/\(endpointPath)"
+        guard let baseURL = URL(string: base),
+              let baseScheme = baseURL.scheme?.lowercased(),
+              ["http", "https"].contains(baseScheme),
+              baseURL.host != nil else {
+            throw AIClientError.invalidConfiguration("Base URL must be a valid http or https URL.")
+        }
+
+        let endpointString: String
+        switch normalized.endpointKind {
+        case .anthropicMessages:
+            if base.lowercased().hasSuffix("/messages") {
+                endpointString = base
+            } else if baseURL.path.isEmpty || baseURL.path == "/" {
+                endpointString = "\(base)/v1/messages"
+            } else {
+                endpointString = "\(base)/messages"
+            }
+        case .responses, .chatCompletions:
+            let endpointPath = normalized.endpointKind.pathComponent
+            endpointString = base.hasSuffix(endpointPath) ? base : "\(base)/\(endpointPath)"
+        }
 
         guard let url = URL(string: endpointString),
               let scheme = url.scheme?.lowercased(),
@@ -145,9 +169,45 @@ public struct AIProviderConfiguration: Codable, Equatable, Sendable {
     }
 }
 
+public struct AIConnectionPingResult: Equatable, Sendable {
+    public var latencyMilliseconds: Int
+    public var model: String
+
+    public init(latencyMilliseconds: Int, model: String) {
+        self.latencyMilliseconds = latencyMilliseconds
+        self.model = model
+    }
+}
+
+public enum AISecretRedactor {
+    private static let rules: [(pattern: String, template: String)] = [
+        (#"(?i)Bearer\s+[A-Za-z0-9\._\-\*]{6,}"#, "Bearer [redacted]"),
+        (#"sk-[A-Za-z0-9_\-\*]{4,}"#, "[redacted API key]"),
+        (#"AIza[A-Za-z0-9_\-]{6,}"#, "[redacted API key]"),
+        (#"xai-[A-Za-z0-9_\-\*]{4,}"#, "[redacted API key]")
+    ]
+
+    public static func redact(_ message: String) -> String {
+        var sanitized = message
+        for rule in rules {
+            guard let regex = try? NSRegularExpression(pattern: rule.pattern) else {
+                continue
+            }
+            let range = NSRange(sanitized.startIndex..<sanitized.endIndex, in: sanitized)
+            sanitized = regex.stringByReplacingMatches(
+                in: sanitized,
+                range: range,
+                withTemplate: rule.template
+            )
+        }
+        return sanitized
+    }
+}
+
 public protocol AIClient: Sendable {
     func explain(_ request: LookupRequest, apiKey: String) async throws -> ExplanationResult
     func askFollowUp(_ request: FollowUpRequest, apiKey: String) async throws -> String
+    func testConnection(apiKey: String) async throws -> AIConnectionPingResult
 }
 
 public struct OpenAIResponsesClient: AIClient {
@@ -193,47 +253,34 @@ public struct OpenAIResponsesClient: AIClient {
         guard !selectedText.isEmpty else {
             throw AIClientError.emptySelection
         }
-        guard !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+        let trimmedKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedKey.isEmpty else {
             throw AIClientError.missingAPIKey
         }
 
         let configuration = configuration.normalized
         let endpointURL = try endpointOverride ?? configuration.endpointURL()
-        var urlRequest = URLRequest(url: endpointURL)
-        urlRequest.httpMethod = "POST"
-        urlRequest.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
-        urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
         let prompt = ExplanationPromptTemplate.makePrompt(for: request)
-        switch configuration.endpointKind {
-        case .responses:
-            urlRequest.httpBody = try JSONEncoder().encode(OpenAIResponsesRequest(
-                model: configuration.model,
-                input: prompt
-            ))
-        case .chatCompletions:
-            urlRequest.httpBody = try JSONEncoder().encode(OpenAIChatCompletionsRequest(
-                model: configuration.model,
-                messages: [
-                    OpenAIChatMessage(role: "user", content: prompt)
-                ]
-            ))
-        }
+        var urlRequest = makeURLRequest(
+            endpointURL: endpointURL,
+            apiKey: trimmedKey,
+            endpointKind: configuration.endpointKind
+        )
+        urlRequest.httpBody = try encodeRequestBody(
+            prompt: prompt,
+            configuration: configuration,
+            anthropicMaxTokens: 1536
+        )
 
-        let (data, response) = try await session.data(for: urlRequest)
-        guard let httpResponse = response as? HTTPURLResponse else {
-            throw AIClientError.invalidResponse
-        }
-
-        guard (200..<300).contains(httpResponse.statusCode) else {
-            let message = Self.safeErrorMessage(from: data)
-            throw AIClientError.requestFailed(httpResponse.statusCode, message)
-        }
-
+        let data = try await executeRequest(urlRequest)
         switch configuration.endpointKind {
         case .responses:
             return try ExplanationResultParser.parseResponsesData(data)
         case .chatCompletions:
             return try parseChatCompletionsData(data)
+        case .anthropicMessages:
+            let text = try parseAnthropicPlainText(data)
+            return try ExplanationResultParser.parseGeneratedText(text)
         }
     }
 
@@ -242,32 +289,132 @@ public struct OpenAIResponsesClient: AIClient {
         guard !question.isEmpty else {
             throw AIClientError.emptySelection
         }
-        guard !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+        let trimmedKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedKey.isEmpty else {
             throw AIClientError.missingAPIKey
         }
 
         let configuration = configuration.normalized
         let endpointURL = try endpointOverride ?? configuration.endpointURL()
-        var urlRequest = URLRequest(url: endpointURL)
-        urlRequest.httpMethod = "POST"
-        urlRequest.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
-        urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
         let prompt = ExplanationPromptTemplate.makeFollowUpPrompt(for: request)
+        var urlRequest = makeURLRequest(
+            endpointURL: endpointURL,
+            apiKey: trimmedKey,
+            endpointKind: configuration.endpointKind
+        )
+        urlRequest.httpBody = try encodeRequestBody(
+            prompt: prompt,
+            configuration: configuration,
+            anthropicMaxTokens: 1536
+        )
+
+        let data = try await executeRequest(urlRequest)
         switch configuration.endpointKind {
         case .responses:
-            urlRequest.httpBody = try JSONEncoder().encode(OpenAIResponsesRequest(
+            return try ExplanationResultParser.parsePlainTextFromResponsesData(data)
+        case .chatCompletions:
+            return try parseChatCompletionsPlainText(data)
+        case .anthropicMessages:
+            return try parseAnthropicPlainText(data)
+        }
+    }
+
+    public func testConnection(apiKey: String) async throws -> AIConnectionPingResult {
+        let trimmedKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedKey.isEmpty else {
+            throw AIClientError.missingAPIKey
+        }
+
+        let configuration = configuration.normalized
+        let endpointURL = try endpointOverride ?? configuration.endpointURL()
+        var urlRequest = makeURLRequest(
+            endpointURL: endpointURL,
+            apiKey: trimmedKey,
+            endpointKind: configuration.endpointKind,
+            timeoutInterval: 15
+        )
+        urlRequest.httpBody = try encodeRequestBody(
+            prompt: "Reply with OK.",
+            configuration: configuration,
+            anthropicMaxTokens: 128
+        )
+
+        let startedAt = CFAbsoluteTimeGetCurrent()
+        let data = try await executeRequest(urlRequest)
+        let elapsedMilliseconds = max(1, Int(((CFAbsoluteTimeGetCurrent() - startedAt) * 1000).rounded()))
+
+        switch configuration.endpointKind {
+        case .responses:
+            _ = try ExplanationResultParser.parsePlainTextFromResponsesData(data)
+        case .chatCompletions:
+            let response = try JSONDecoder().decode(OpenAIChatCompletionsResponse.self, from: data)
+            let message = response.choices.first?.message
+            let hasContent = !(message?.content?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
+            let hasReasoning = !(message?.reasoningContent?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
+            guard hasContent || hasReasoning else {
+                throw AIClientError.invalidResponse
+            }
+        case .anthropicMessages:
+            _ = try parseAnthropicPlainText(data)
+        }
+
+        return AIConnectionPingResult(
+            latencyMilliseconds: elapsedMilliseconds,
+            model: configuration.model
+        )
+    }
+
+    private func makeURLRequest(
+        endpointURL: URL,
+        apiKey: String,
+        endpointKind: AIEndpointKind,
+        timeoutInterval: TimeInterval? = nil
+    ) -> URLRequest {
+        var urlRequest = URLRequest(url: endpointURL)
+        urlRequest.httpMethod = "POST"
+        if let timeoutInterval {
+            urlRequest.timeoutInterval = timeoutInterval
+        }
+        urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if endpointKind == .anthropicMessages {
+            urlRequest.setValue(apiKey, forHTTPHeaderField: "x-api-key")
+            urlRequest.setValue("2023-06-01", forHTTPHeaderField: "anthropic-version")
+        } else {
+            urlRequest.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        }
+        return urlRequest
+    }
+
+    private func encodeRequestBody(
+        prompt: String,
+        configuration: AIProviderConfiguration,
+        anthropicMaxTokens: Int
+    ) throws -> Data {
+        switch configuration.endpointKind {
+        case .responses:
+            return try JSONEncoder().encode(OpenAIResponsesRequest(
                 model: configuration.model,
                 input: prompt
             ))
         case .chatCompletions:
-            urlRequest.httpBody = try JSONEncoder().encode(OpenAIChatCompletionsRequest(
+            return try JSONEncoder().encode(OpenAIChatCompletionsRequest(
                 model: configuration.model,
                 messages: [
                     OpenAIChatMessage(role: "user", content: prompt)
                 ]
             ))
+        case .anthropicMessages:
+            return try JSONEncoder().encode(AnthropicMessagesRequest(
+                model: configuration.model,
+                max_tokens: anthropicMaxTokens,
+                messages: [
+                    OpenAIChatMessage(role: "user", content: prompt)
+                ]
+            ))
         }
+    }
 
+    private func executeRequest(_ urlRequest: URLRequest) async throws -> Data {
         let (data, response) = try await session.data(for: urlRequest)
         guard let httpResponse = response as? HTTPURLResponse else {
             throw AIClientError.invalidResponse
@@ -278,41 +425,27 @@ public struct OpenAIResponsesClient: AIClient {
             throw AIClientError.requestFailed(httpResponse.statusCode, message)
         }
 
-        switch configuration.endpointKind {
-        case .responses:
-            return try ExplanationResultParser.parsePlainTextFromResponsesData(data)
-        case .chatCompletions:
-            return try parseChatCompletionsPlainText(data)
-        }
+        return data
     }
 
     private static func safeErrorMessage(from data: Data) -> String {
         let fallback = String(data: data, encoding: .utf8) ?? "No response body"
         let message: String
 
-        if let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-           let error = object["error"] as? [String: Any],
-           let apiMessage = error["message"] as? String {
-            message = apiMessage
+        if let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            if let error = object["error"] as? [String: Any],
+               let apiMessage = error["message"] as? String {
+                message = apiMessage
+            } else if let topMessage = object["message"] as? String {
+                message = topMessage
+            } else {
+                message = fallback
+            }
         } else {
             message = fallback
         }
 
-        return redactSecrets(in: message).prefix(500).description
-    }
-
-    private static func redactSecrets(in message: String) -> String {
-        let pattern = #"sk-[A-Za-z0-9_\-\*]{4,}"#
-        guard let regex = try? NSRegularExpression(pattern: pattern) else {
-            return message
-        }
-
-        let range = NSRange(message.startIndex..<message.endIndex, in: message)
-        return regex.stringByReplacingMatches(
-            in: message,
-            range: range,
-            withTemplate: "[redacted API key]"
-        )
+        return AISecretRedactor.redact(message).prefix(500).description
     }
 
     private func parseChatCompletionsData(_ data: Data) throws -> ExplanationResult {
@@ -329,6 +462,24 @@ public struct OpenAIResponsesClient: AIClient {
         return content
     }
 
+    private func parseAnthropicPlainText(_ data: Data) throws -> String {
+        let response: AnthropicMessagesResponse
+        do {
+            response = try JSONDecoder().decode(AnthropicMessagesResponse.self, from: data)
+        } catch {
+            throw AIClientError.invalidResponse
+        }
+
+        let joined = response.content
+            .compactMap(\.text)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: "\n")
+        guard !joined.isEmpty else {
+            throw AIClientError.invalidResponse
+        }
+        return joined
+    }
 }
 
 public struct PreviewAIClient: AIClient {
@@ -363,6 +514,10 @@ public struct PreviewAIClient: AIClient {
         • 例句 2：Give me a minute—I’m still processing all of this.（给我一分钟，我还在消化这些内容。）
         """
     }
+
+    public func testConnection(apiKey: String) async throws -> AIConnectionPingResult {
+        AIConnectionPingResult(latencyMilliseconds: 1, model: "preview")
+    }
 }
 
 private struct OpenAIResponsesRequest: Encodable {
@@ -375,9 +530,37 @@ private struct OpenAIChatCompletionsRequest: Encodable {
     let messages: [OpenAIChatMessage]
 }
 
+private struct AnthropicMessagesRequest: Encodable {
+    let model: String
+    let max_tokens: Int
+    let messages: [OpenAIChatMessage]
+}
+
+private struct AnthropicMessagesResponse: Decodable {
+    struct ContentBlock: Decodable {
+        let type: String?
+        let text: String?
+    }
+
+    let content: [ContentBlock]
+}
+
 private struct OpenAIChatMessage: Codable {
     let role: String
     let content: String?
+    let reasoningContent: String?
+
+    init(role: String, content: String?, reasoningContent: String? = nil) {
+        self.role = role
+        self.content = content
+        self.reasoningContent = reasoningContent
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case role
+        case content
+        case reasoningContent = "reasoning_content"
+    }
 }
 
 private struct OpenAIChatCompletionsResponse: Decodable {

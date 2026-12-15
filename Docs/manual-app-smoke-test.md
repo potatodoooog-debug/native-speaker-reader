@@ -116,32 +116,22 @@ If the app is reopened with the demo article selected and no key is saved, the E
 
 If you import your own text, screenshot, or PDF while no key is saved, the Explain panel should not offer Preview for that imported document. It should show a gentle live-provider setup prompt with an `Open Settings` action.
 
-## Normal App Path
+## Normal App Path (R87 Settings & External Model Studio)
 
-Expected purpose: verify the real local library path and live provider readiness.
+Expected purpose: verify the 3-tab (`Models | Voice | General`) Settings studio, safe inspector isolation, `China | Global` region switching, 3-in-1 model picker, fast `Test & Activate`, and plain-Chinese diagnostics.
 
-1. Launch normal mode.
-2. Open Settings from the toolbar gear button or with `Command + ,`.
-3. Confirm AI Status is either `Connect Live Explanations` or `API Key Saved`.
-4. Confirm Settings shows a `Current setup` summary with Provider, Protocol, API type, Model, and endpoint host.
-5. Confirm Provider Preset shows OpenAI, Custom, DeepSeek, Kimi / Moonshot, MiniMax, and GLM / Zhipu as selectable choices.
-6. Choose a preset and confirm the Current setup updates without asking for an API key.
-7. Open Connection Details and confirm Provider is shown as a readable service name, while Connection protocol, API type, Base URL, and Model remain editable.
-8. Confirm Base URL and Model placeholders are not confused with real saved values. Preset examples should appear only as helper hints.
-9. Choose `Custom`, enter a test Base URL and Model, then switch to Kimi / Moonshot.
-10. Switch back to `Custom` and confirm the Custom Base URL / API type / Model are restored.
-11. Edit Kimi / Moonshot's Model, switch to DeepSeek, then switch back and confirm the Kimi edit is restored.
-12. If a key is already saved, confirm the section says `Key saved in Keychain`, the field says `Paste a new key to replace`, and a `Remove` button is visible.
-13. Save while the key field is empty and confirm the saved key is kept.
-14. If provider credentials are available, configure them and save. The API key must stay in Keychain only.
-15. If an API key is saved, click `Check Connection`.
-16. Confirm Connection changes to either `Connection OK` or a clear error state.
-17. If the check fails, confirm Settings shows a short `Try this` list that points to the likely fix, such as API key/account, model name, Base URL, API type, provider availability, or network.
-18. If the check succeeds, confirm the summary changes to `Validated setup` and shows the checked Provider / Protocol / API type / Model.
-19. Confirm the Explain header shows a compact AI path such as `Live · Kimi / Moonshot · kimi-k2.6` or `Preview · Demo`.
-20. With no saved key and a real imported document selected, confirm the Explain panel shows `Connect Live Explanations` and an `Open Settings` action instead of implying Preview will explain the imported content.
+1. Launch normal mode and open Settings from the toolbar gear button or `Command + ,`.
+2. Confirm the top bar shows `Models | Voice | General` and a trailing `Done` button, with `Models` displaying 11 providers grouped under `PROVIDERS`, `ROUTERS`, and `CUSTOM`.
+3. Select `DeepSeek` in the left sidebar without entering a key yet: confirm `deepseek-flash` is the default model, recommended pills (`deepseek-flash`, `deepseek-v4-pro`, `deepseek-chat`) sit directly below the Model field, and clicking `DeepSeek` does NOT overwrite `Active: ...` in the sticky bottom bar.
+4. Select `Kimi / Moonshot` (or `Qwen` / `GLM` / `MiniMax` / `SiliconFlow`): confirm the `China | Global` capsule appears in the top-right header beside `Get Key ↗`, toggling between `China` and `Global` updates `Advanced` Base URL cleanly, and editing `Model` or `Base URL` allows spaces without jumping or snapping back mid-typing.
+5. Expand `Advanced`, edit `Base URL` or `Protocol`, and confirm the `Modified` badge and `Reset Default` button restore the factory preset defaults cleanly.
+6. Paste a key (test the eye toggle on the unsaved draft; verify it resets when switching providers or saving), click `Fetch` to load available models into the searchable `N available ▾` popover, and click `Test & Activate`:
+   - On success: confirm `Connected · <ms> ms` appears and the active indicator dot (`●`) moves to that provider.
+   - On failure (e.g. `401` or `402`): confirm a plain-Chinese diagnostic card with `排查建议` and redacted `Server detail` (`Copy`) appears while preserving your previously working active provider.
+7. Switch to the `Voice` tab: select `Gemini` (or `OpenAI`) when a matching provider key is already saved in `Models` and confirm it shows `Using your saved Gemini API key` (or `OpenAI API key`).
+8. Switch to the `General` tab: confirm `Version` displays `0.45.0 (build 45)` alongside `Updates` and `Privacy`.
 
-Pass criteria: Settings clearly shows the current provider path and never displays the API key outside the secure field.
+Pass criteria: Settings cleanly isolates draft browsing from the active Reader provider, handles spaces and empty edits naturally, redacts secrets in `Server detail`, and switches smoothly across `Models | Voice | General`.
 
 ## R85 Reader & Explain Studio + Offline Speech Checks
 

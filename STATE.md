@@ -1,18 +1,18 @@
 # MurMur Reader State
 
-Last updated: 2026-12-14
+Last updated: 2026-12-15
 
 ## Current Snapshot
 
-- Latest round: R86 Expressive Neural Speech + Follow-up Q&A (`SpeechAPIKeyStore` per-engine Keychain isolation, 5 voice engine presets `System Offline`/`Gemini`/`xAI Grok`/`OpenAI`/`Custom`, 3 tone styles `Natural`/`Storyteller`/`Coach`, `SpeechAudioCache` 50 MB / 200-clip disk LRU cache, `OfflineSpeechTextNormalizer` anti-spelling fallback + installed voice quality inspection, fixed-size loading spinners on Listen buttons, and whisper-quiet `FollowUpSectionView` study annotations with focus-revealed Chinese quick-ask chips, 0.18s macOS blur guard, and `HistoryQuery` / `HistoryClipboardFormatter` integration).
-- Latest tag target: `r86-expressive-speech-followup-review` (base: `r86-expressive-speech-followup`; previous: `r85-reader-explain-redesign-review`).
-- Previous round: R84 Dedicated Bookshelf (`r84-dedicated-bookshelf`).
+- Latest round: R87 Settings & External Model Studio Redesign (`AIProviderPreset` 11-provider declarative registry with `China / Global` region endpoints + `Get Key` console links + DeepSeek `"deepseek-flash"` default & legacy `"deepseek-v4-flash"` auto-healing, native `AIEndpointKind.anthropicMessages` `/v1/messages` adapter, fast 15s `AIClient.testConnection(apiKey:)` ping with `reasoning_content` tolerance & latency ms, `AIModelDiscoveryClient` `GET /models` picker, `AISecretRedactor` + plain-Chinese `AIProviderDiagnostics` with redacted `Server detail`, `SpeechAPIKeyStore` shared Gemini + OpenAI key reuse, and redesigned 3-tab `Models | Voice | General` `SettingsSheet` with master-detail provider isolation and `Test & Activate`).
+- Latest tag target: `r87-settings-provider-studio` (previous: `r86-expressive-speech-followup-review`, `r86-expressive-speech-followup`).
+- Previous round: R86 Expressive Neural Speech + Follow-up Q&A (`r86-expressive-speech-followup`).
 - App display name: `MurMur Reader`.
 - Internal package/product, bundle id, Keychain service (`"NativeSpeakerReader"`), UserDefaults keys, and Application Support directory still use `NativeSpeakerReader`.
 - Current double-click app path: `dist/MurMur Reader.app`.
 - Current Desktop launcher: `~/Desktop/MurMur Reader`.
 - Current release posture: private friend beta planning (macOS 14+ Apple Silicon first), not public release.
-- Current local app version: `0.44.0` build `44`.
+- Current local app version: `0.45.0` build `45`.
 - Technical tester entry path: GitHub clone + CLI/agent quickstart in `Docs/technical-tester-quickstart.md` (zip fallback: `MurMur Reader-0.40.0-friend-beta.1-macos-arm64.zip` in `dist/`).
 
 ## Standard Commands
@@ -36,7 +36,7 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 ## Key Guardrails & Architecture Notes
 
 - Per-preset API keys: `ProviderAPIKeyStore` isolates Keychain keys by `api-key.<presetID>` (`NativeSpeakerKeychainAccount.apiKeyAccount(forPresetID:)`) with one-time migration from legacy `openai-api-key`.
-- Settings isolation: `ReaderViewModel` separates persisted active provider state (`activeProviderConfiguration`, `activeProviderPresetID`, `hasSavedActiveAPIKey`) from Settings draft state (`providerConfigurationDraft`, `selectedProviderPresetID`, `apiKeyDraft`, `hasSavedAPIKey`), with rollback on Cancel/Esc and no side effects on `Remove`.
+- Settings & Provider Studio (R87): `SettingsSheet` uses a 3-tab (`Models | Voice | General`) layout with master-detail provider isolation (`selectSettingsProviderPreset` edits drafts without switching `activeProviderPresetID` until `Test & Activate`, `Use Provider`, or `Activate Anyway`), keystroke-safe draft bindings (`.normalized` on commit only), `China | Global` region capsules on dual-region presets (`Kimi`, `Qwen`, `GLM`, `MiniMax`, `SiliconFlow`), 3-in-1 model selection (`Fetch` `/models` discovery popover + curated chips + free input), `Reset Default`, native `Anthropic Messages` (`/v1/messages` `x-api-key`), fast 15s `testConnection` ping with `reasoning_content` support, and plain-Chinese `AIProviderDiagnostics` with redacted `Server detail`. `SpeechAPIKeyStore` shares both `api-key.openAI` and `api-key.gemini` when dedicated speech keys are absent.
 - Text scroll & selection: `SelectableReadingTextView` tracks `documentID`, rebinds Coordinator callbacks in `updateNSView`, coalesces scroll writes, restores per-document scroll fractions without clobbering `TextRevealRequest`, and guards oversized selections (`SelectionSizeGuard`).
 - Document deletion: both Reader header and Library sidebar require confirmation before deleting a document (`History` and `Favorites` remain intact).
 - Async Explain safety: `explainSelectionAsync()` guards against concurrent triggers and captures target document/selection/provider before `await`.
@@ -54,5 +54,5 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 
 ## Next Candidate Tasks
 
-1. Double-click desktop `MurMur Reader` to visually verify R86 (fixed-size Listen loading spinners, offline `"Ohhhh, I didn't realize you meant that!"` pronunciation, optional Gemini/Grok/OpenAI neural voice playback & instant offline fallback, and `ExplanationNoteView` `追问笔记` composer/chips/annotations) and refresh `Docs/dashboard.html` screenshots after visual review if desired.
-2. Send GitHub/CLI quickstart & updater workflow to technical friend tester and collect feedback (`Docs/technical-tester-quickstart.md`).
+1. Double-click desktop `MurMur Reader` to verify R87 3-tab Settings Studio (`Models` master-detail switching, DeepSeek `deepseek-flash` default, Kimi/GLM/MiniMax `China | Global` switching, `Fetch` model picker, `Test & Activate` latency badge & Chinese diagnostics, `Voice` shared Gemini key badge, `General` `0.45.0 (build 45)`).
+2. Refresh `Docs/dashboard.html` screenshots on the next visual milestone if desired, and send GitHub/CLI quickstart & updater workflow to technical friend tester (`Docs/technical-tester-quickstart.md`).

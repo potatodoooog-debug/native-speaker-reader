@@ -26,17 +26,19 @@ public struct AIProviderSettingsStore {
 
     public func load() -> AIProviderConfiguration {
         if let snapshot = loadSnapshotFromFile() {
-            return snapshot.configuration.normalized
+            return AIProviderPreset.healLegacyConfiguration(snapshot.configuration)
         }
 
         if let configuration = loadFromDefaults() {
-            save(configuration)
-            return configuration
+            let healed = AIProviderPreset.healLegacyConfiguration(configuration)
+            save(healed)
+            return healed
         }
 
         if let configuration = loadFromLegacyDefaults() {
-            save(configuration)
-            return configuration
+            let healed = AIProviderPreset.healLegacyConfiguration(configuration)
+            save(healed)
+            return healed
         }
 
         return .defaultOpenAI
@@ -49,12 +51,12 @@ public struct AIProviderSettingsStore {
 
     public func loadPresetMemory() -> AIProviderPresetMemory {
         if let snapshot = loadSnapshotFromFile() {
-            return snapshot.presetMemory.normalized
+            return snapshot.presetMemory.healed
         }
 
         if let data = defaults.data(forKey: Self.presetMemoryDefaultsKey),
            let memory = try? JSONDecoder().decode(AIProviderPresetMemory.self, from: data) {
-            return memory.normalized
+            return memory.healed
         }
 
         return AIProviderPresetMemory()
@@ -178,8 +180,8 @@ public struct AIProviderSettingsStore {
 
         var normalized: Snapshot {
             Snapshot(
-                configuration: configuration.normalized,
-                presetMemory: presetMemory.normalized,
+                configuration: AIProviderPreset.healLegacyConfiguration(configuration),
+                presetMemory: presetMemory.healed,
                 selectedPresetID: Self.validPresetID(selectedPresetID)
             )
         }
@@ -194,6 +196,14 @@ private extension AIProviderPresetMemory {
     var normalized: AIProviderPresetMemory {
         AIProviderPresetMemory(
             configurationsByPresetID: configurationsByPresetID.mapValues { $0.normalized }
+        )
+    }
+
+    var healed: AIProviderPresetMemory {
+        AIProviderPresetMemory(
+            configurationsByPresetID: configurationsByPresetID.mapValues {
+                AIProviderPreset.healLegacyConfiguration($0)
+            }
         )
     }
 }
