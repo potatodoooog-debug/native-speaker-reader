@@ -97,6 +97,7 @@ struct NativeSpeakerCoreChecks {
         try deletingHistoryItemPersists()
         try deletingImportedDocumentRemovesStoredFile()
         try corruptDatabaseIsMovedAside()
+        try await thinkingBlocksAndPresetIDDiagnosticsAndLoadBalancer502Guard()
         print("NativeSpeakerCoreChecks passed.")
     }
 
@@ -3347,6 +3348,83 @@ struct NativeSpeakerCoreChecks {
         try check(!model400Diag.suggestions.joined(separator: " ").contains("Responses"), "Model Not Exist on Chat Completions preset must NOT suggest Responses.")
         try check(model400Diag.rawDetail?.contains("sk-leak-123456") != true, "rawDetail must redact embedded sk- keys.")
         try check(model400Diag.rawDetail?.contains("[redacted API key]") == true, "rawDetail should show redaction marker.")
+    }
+
+    private static func thinkingBlocksAndPresetIDDiagnosticsAndLoadBalancer502Guard() async throws {
+        // 1. Thinking block containing '{...}' must not break ExplanationResultParser JSON extraction
+        let thoughtWrappedJSON = """
+        <think>
+        Wait, the schema expects {"draft": 1} — let's write clear Chinese explanation instead.
+        </think>
+        {
+          "chineseExplanation": "这里表示不用放在心上。",
+          "grammarAnalysis": "口语简短回应。",
+          "usageScenarios": ["日常道歉回应"],
+          "keyPhrases": ["No worries"],
+          "naturalExpressionNotes": "语气轻松自然。"
+        }
+        """
+        let parsed = try ExplanationResultParser.parseGeneratedText(thoughtWrappedJSON)
+        try check(
+            parsed.chineseExplanation == "这里表示不用放在心上。" && parsed.keyPhrases == ["No worries"],
+            "Leading <think> block with braces broke structured JSON parsing: \(parsed)"
+        )
+
+        // 2. Follow-up plain text strips <think>...</think>
+        let sessionConfig = URLSessionConfiguration.ephemeral
+        sessionConfig.protocolClasses = [StubURLProtocol.self]
+        let session = URLSession(configuration: sessionConfig)
+        let client = OpenAIResponsesClient(configuration: AIProviderPreset.deepSeek.configuration, session: session)
+        StubURLProtocol.handler = { request in
+            let payload = #"{"choices":[{"message":{"role":"assistant","content":"<think>Thinking step...</think>\n更自然的口语是 No big deal."}}]}"#
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (response, Data(payload.utf8))
+        }
+        let followUp = try await client.askFollowUp(
+            FollowUpRequest(
+                selectedText: "No worries.",
+                surroundingContext: "A: Sorry! B: No worries.",
+                explanationSummary: "没关系。",
+                grammarNotes: "固定搭配。",
+                naturalExpressionNotes: "口语。",
+                question: "换更口语的说法",
+                documentKind: .text
+            ),
+            apiKey: "sk-ds-test"
+        )
+        try check(!followUp.contains("<think>") && followUp == "更自然的口语是 No big deal.", "Follow-up leaked <think> block: \(followUp)")
+
+        // 3. x-api-key header redaction
+        let redactedHeader = AISecretRedactor.redact("Rejected x-api-key: ant_secret_987654321 in proxy")
+        try check(!redactedHeader.contains("ant_secret_987654321"), "AISecretRedactor leaked x-api-key secret: \(redactedHeader)")
+
+        // 4. Edited Base URL on Kimi preset still preserves Kimi identity & China/Global hint when presetID is supplied
+        let editedKimi = AIProviderConfiguration(
+            providerKind: .openAICompatible,
+            endpointKind: .chatCompletions,
+            baseURL: "https://custom-proxy.example/kimi/v1",
+            model: "kimi-k3.1-pro-highspeed"
+        )
+        let kimiWithPresetID = AIProviderDiagnostics.diagnose(
+            AIClientError.requestFailed(401, "Unauthorized"),
+            configuration: editedKimi,
+            presetID: AIProviderPreset.kimi.id
+        )
+        try check(kimiWithPresetID.summary.contains("Kimi / Moonshot"), "presetID should preserve Kimi provider name even with edited Base URL.")
+        try check(
+            kimiWithPresetID.suggestions.first?.contains("China") == true,
+            "presetID should preserve Kimi dual-region hint even with edited Base URL."
+        )
+
+        // 5. 502 Bad Gateway mentioning "load balancer" must NOT misclassify as 402 insufficient balance
+        let loadBalancer502 = AIProviderDiagnostics.diagnose(
+            AIClientError.requestFailed(502, "Bad Gateway: upstream load balancer connection reset"),
+            configuration: AIProviderPreset.deepSeek.configuration
+        )
+        try check(
+            loadBalancer502.title == "服务商限流或暂时繁忙 (502)",
+            "502 load balancer error was misclassified as: \(loadBalancer502.title)"
+        )
     }
 
     private static func speechAPIKeyStoreSharesBothOpenAIAndGeminiProviderKeysSafely() throws {

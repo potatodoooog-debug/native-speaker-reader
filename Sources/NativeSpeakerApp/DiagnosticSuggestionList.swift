@@ -7,12 +7,12 @@ struct DiagnosticSuggestionList: View {
     @State private var didCopyRawDetail = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 6) {
             Text("排查建议")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
 
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: 4) {
                 ForEach(diagnostic.suggestions, id: \.self) { suggestion in
                     HStack(alignment: .top, spacing: 6) {
                         Image(systemName: "checkmark.circle")
@@ -69,7 +69,7 @@ struct DiagnosticSuggestionList: View {
                         .lineLimit(isRawDetailExpanded ? nil : 3)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(8)
+                .padding(7)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .overlay {

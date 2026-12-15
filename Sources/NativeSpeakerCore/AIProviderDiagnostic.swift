@@ -22,10 +22,12 @@ public struct AIProviderDiagnostic: Equatable, Sendable {
 public enum AIProviderDiagnostics {
     public static func diagnose(
         _ error: any Error,
-        configuration: AIProviderConfiguration
+        configuration: AIProviderConfiguration,
+        presetID: String? = nil
     ) -> AIProviderDiagnostic {
         let configuration = configuration.normalized
-        let preset = AIProviderPreset.matchingPreset(for: configuration)
+        let preset = presetID.flatMap(AIProviderPreset.preset(id:))
+            ?? AIProviderPreset.matchingPreset(for: configuration)
         let providerName = preset.title
 
         if let urlError = error as? URLError {
@@ -104,15 +106,18 @@ public enum AIProviderDiagnostics {
         let rawDetail = sanitizedRawDetail(message)
         let providerName = preset.title
 
-        // Case A: Balance / Quota (402 or balance/quota keywords)
-        if statusCode == 402 || containsAny(normalizedMessage, [
+        // Case A: Balance / Quota (402 or specific balance/quota keywords on non-5xx responses)
+        if statusCode == 402 || (statusCode < 500 && containsAny(normalizedMessage, [
             "insufficient balance",
+            "account balance",
+            "credit balance",
+            "no balance",
+            "out of balance",
             "insufficient_quota",
-            "balance",
+            "exceeded your current quota",
             "arrears",
-            "billing",
-            "credit balance is too low"
-        ]) {
+            "billing hard limit"
+        ])) {
             return AIProviderDiagnostic(
                 title: "账户余额或 API 额度不足 (\(statusCode))",
                 summary: "\(providerName) 返回额度不足（注意：网页端会员与 API 账户余额通常分开计费）。",

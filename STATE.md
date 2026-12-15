@@ -5,7 +5,7 @@ Last updated: 2026-12-15
 ## Current Snapshot
 
 - Latest round: R87 Settings & External Model Studio Redesign (`AIProviderPreset` 11-provider declarative registry with `China / Global` region endpoints + `Get Key` console links + DeepSeek `"deepseek-flash"` default & legacy `"deepseek-v4-flash"` auto-healing, native `AIEndpointKind.anthropicMessages` `/v1/messages` adapter, fast 15s `AIClient.testConnection(apiKey:)` ping with `reasoning_content` tolerance & latency ms, `AIModelDiscoveryClient` `GET /models` picker, `AISecretRedactor` + plain-Chinese `AIProviderDiagnostics` with redacted `Server detail`, `SpeechAPIKeyStore` shared Gemini + OpenAI key reuse, and redesigned 3-tab `Models | Voice | General` `SettingsSheet` with master-detail provider isolation and `Test & Activate`).
-- Latest tag target: `r87-settings-provider-studio` (previous: `r86-expressive-speech-followup-review`, `r86-expressive-speech-followup`).
+- Latest tag target: `r87-settings-provider-studio-review` (base: `r87-settings-provider-studio`; previous: `r86-expressive-speech-followup-review`).
 - Previous round: R86 Expressive Neural Speech + Follow-up Q&A (`r86-expressive-speech-followup`).
 - App display name: `MurMur Reader`.
 - Internal package/product, bundle id, Keychain service (`"NativeSpeakerReader"`), UserDefaults keys, and Application Support directory still use `NativeSpeakerReader`.

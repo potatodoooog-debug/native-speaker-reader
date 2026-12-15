@@ -14,7 +14,8 @@ public enum ExplanationResultParser {
             throw AIClientError.invalidResponse
         }
 
-        let text = envelope.outputText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = stripLeadingThinkingBlocks(envelope.outputText)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else {
             throw AIClientError.invalidResponse
         }
@@ -22,7 +23,8 @@ public enum ExplanationResultParser {
     }
 
     public static func parseGeneratedText(_ text: String) throws -> ExplanationResult {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = stripLeadingThinkingBlocks(text)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
             throw AIClientError.invalidResponse
         }
@@ -76,6 +78,17 @@ public enum ExplanationResultParser {
             lines.removeLast()
         }
         return lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    public static func stripLeadingThinkingBlocks(_ text: String) -> String {
+        let pattern = #"(?is)<think>.*?</think>"#
+        guard let regex = try? NSRegularExpression(pattern: pattern) else {
+            return text
+        }
+        let range = NSRange(text.startIndex..<text.endIndex, in: text)
+        let stripped = regex.stringByReplacingMatches(in: text, range: range, withTemplate: "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return stripped.isEmpty ? text : stripped
     }
 
     private static func firstJSONObject(in text: String) -> String? {

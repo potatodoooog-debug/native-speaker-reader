@@ -133,6 +133,11 @@ final class ReaderViewModel: ObservableObject {
     private let updateService: AppUpdateService
     let isDemoMode: Bool
     private var providerPresetMemory: AIProviderPresetMemory
+    private var persistedPresetMemory: AIProviderPresetMemory
+    private var activeConnectionTestTask: Task<Void, Never>?
+    private var connectionTestGeneration = UUID()
+    private var activeModelFetchTask: Task<Void, Never>?
+    private var modelFetchGeneration = UUID()
     private var shouldRefreshAIStatusForDocumentChanges = false
     private var currentSourceAnchor: SourceAnchor?
     private var hasRunLaunchUpdateCheck = false
@@ -184,6 +189,7 @@ final class ReaderViewModel: ObservableObject {
         self.providerConfigurationDraft = providerConfiguration
         self.selectedProviderPresetID = initialPreset.id
         self.providerPresetMemory = presetMemory
+        self.persistedPresetMemory = presetMemory
         self.hasSavedAPIKey = false
         self.expandedSidebarDocumentIDs = readingStateStore.loadExpandedSidebarDocumentIDs()
         self.isRemovedSourcesExpanded = readingStateStore.loadRemovedSourcesExpanded()
@@ -228,11 +234,13 @@ final class ReaderViewModel: ObservableObject {
     }
 
     func beginSettingsSession() {
+        cancelInFlightSettingsTasks()
         providerConfigurationDraft = activeProviderConfiguration
         selectedProviderPresetID = activeProviderPresetID
         var loadedMemory = providerSettingsStore.loadPresetMemory()
         loadedMemory.remember(activeProviderConfiguration, for: activeProviderPresetID)
         providerPresetMemory = loadedMemory
+        persistedPresetMemory = loadedMemory
         apiKeyDraft = ""
         settingsErrorMessage = nil
         modelDiscoveryMessage = nil
@@ -256,7 +264,7 @@ final class ReaderViewModel: ObservableObject {
         if selectedProviderPresetID == activeProviderPresetID {
             return draft != activeProviderConfiguration.normalized
         }
-        return draft != providerPresetMemory.configuration(for: preset).normalized
+        return draft != persistedPresetMemory.configuration(for: preset).normalized
     }
 
     @discardableResult
@@ -268,8 +276,9 @@ final class ReaderViewModel: ObservableObject {
     func saveSelectedProviderOnly() -> Bool {
         settingsErrorMessage = nil
         speechKeyErrorMessage = nil
+        let targetPresetID = selectedProviderPresetID
+        let committed = providerConfigurationDraft.normalized
         do {
-            let committed = providerConfigurationDraft.normalized
             _ = try committed.endpointURL()
             if !speechAPIKeyDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                readerPreferences.speechEngine.isOnline {
@@ -278,7 +287,7 @@ final class ReaderViewModel: ObservableObject {
                 }
             }
             let isReplacingKey = APIKeyDraftPolicy.replacementKey(from: apiKeyDraft) != nil
-            let savedKey = try persistInspectorDraft(activate: selectedProviderPresetID == activeProviderPresetID)
+            let savedKey = try persistInspectorDraft(activate: targetPresetID == activeProviderPresetID)
             refreshSpeechKeyStatus()
             let providerTitle = draftProviderDisplayIdentity.providerName
             if isReplacingKey {
@@ -289,6 +298,11 @@ final class ReaderViewModel: ObservableObject {
                 showStatus("Saved \(providerTitle) settings.", systemImage: "checkmark.circle")
             }
             return true
+        } catch let aiError as AIClientError {
+            aiConnectionCheckStatus = .failed(
+                ExplanationFailure(error: aiError, configuration: committed, presetID: targetPresetID)
+            )
+            return false
         } catch {
             settingsErrorMessage = error.localizedDescription
             return false
@@ -300,6 +314,7 @@ final class ReaderViewModel: ObservableObject {
     }
 
     func selectSettingsProviderPreset(_ preset: AIProviderPreset) {
+        cancelInFlightSettingsTasks()
         rememberCurrentProviderDraft()
         selectedProviderPresetID = preset.id
         providerConfigurationDraft = providerPresetMemory.configuration(for: preset)
@@ -312,6 +327,7 @@ final class ReaderViewModel: ObservableObject {
     }
 
     func selectProviderRegion(_ region: AIProviderRegionEndpoint) {
+        cancelInFlightSettingsTasks()
         providerConfigurationDraft.baseURL = region.baseURL
         settingsErrorMessage = nil
         modelDiscoveryMessage = nil
@@ -324,6 +340,7 @@ final class ReaderViewModel: ObservableObject {
               !preset.requiresManualConnectionDetails else {
             return
         }
+        cancelInFlightSettingsTasks()
         providerPresetMemory.reset(for: preset.id)
         providerConfigurationDraft = preset.configuration.normalized
         settingsErrorMessage = nil
@@ -335,10 +352,13 @@ final class ReaderViewModel: ObservableObject {
         // Do NOT mutate providerConfigurationDraft mid-typing (preserves spaces and empty fields).
         settingsErrorMessage = nil
         modelDiscoveryMessage = nil
-        aiConnectionCheckStatus = .idle
+        if !isCheckingAIConnection {
+            aiConnectionCheckStatus = .idle
+        }
     }
 
     func cancelSettingsEdits() {
+        cancelInFlightSettingsTasks()
         let draftDiverged = providerConfigurationDraft.normalized != activeProviderConfiguration.normalized
             || selectedProviderPresetID != activeProviderPresetID
         providerConfigurationDraft = activeProviderConfiguration
@@ -346,6 +366,7 @@ final class ReaderViewModel: ObservableObject {
         var loadedMemory = providerSettingsStore.loadPresetMemory()
         loadedMemory.remember(activeProviderConfiguration, for: activeProviderPresetID)
         providerPresetMemory = loadedMemory
+        persistedPresetMemory = loadedMemory
         apiKeyDraft = ""
         settingsErrorMessage = nil
         modelDiscoveryMessage = nil
@@ -363,8 +384,11 @@ final class ReaderViewModel: ObservableObject {
         do {
             if selectedProviderPresetID != preset.id {
                 selectSettingsProviderPreset(preset)
+            } else {
+                cancelInFlightSettingsTasks()
             }
             let savedKey = try persistInspectorDraft(activate: true)
+            aiConnectionCheckStatus = .idle
             refreshSpeechKeyStatus()
             let modelName = activeProviderConfiguration.model
             if savedKey.isEmpty {
@@ -372,15 +396,19 @@ final class ReaderViewModel: ObservableObject {
             } else {
                 showStatus("Switched active provider to \(preset.title) · \(modelName).", systemImage: "checkmark.circle.fill")
             }
+        } catch let aiError as AIClientError {
+            aiConnectionCheckStatus = .failed(
+                ExplanationFailure(error: aiError, configuration: providerConfigurationDraft, presetID: preset.id)
+            )
         } catch {
             settingsErrorMessage = error.localizedDescription
         }
     }
 
     func fetchAvailableModels() {
-        guard !isFetchingModels else {
-            return
-        }
+        activeModelFetchTask?.cancel()
+        let generation = UUID()
+        modelFetchGeneration = generation
         let targetPresetID = selectedProviderPresetID
         let draftConfig = providerConfigurationDraft.normalized
         let draftKey = APIKeyDraftPolicy.replacementKey(from: apiKeyDraft)
@@ -388,8 +416,12 @@ final class ReaderViewModel: ObservableObject {
         isFetchingModels = true
         modelDiscoveryMessage = nil
 
-        Task {
-            defer { isFetchingModels = false }
+        activeModelFetchTask = Task {
+            defer {
+                if self.modelFetchGeneration == generation {
+                    self.isFetchingModels = false
+                }
+            }
             do {
                 let resolvedKey: String
                 if let draftKey {
@@ -397,35 +429,90 @@ final class ReaderViewModel: ObservableObject {
                 } else {
                     resolvedKey = (try apiKeyStore.readKey(forPresetID: targetPresetID)) ?? ""
                 }
+                guard !Task.isCancelled, self.modelFetchGeneration == generation else {
+                    return
+                }
                 guard !resolvedKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                    modelDiscoveryMessage = "请先粘贴或保存该平台的 API Key 再拉取模型。"
+                    if self.selectedProviderPresetID == targetPresetID {
+                        self.modelDiscoveryMessage = "请先粘贴或保存该平台的 API Key 再拉取模型。"
+                    }
                     return
                 }
                 let models = try await modelDiscoveryClient.fetchModels(
                     configuration: draftConfig,
                     apiKey: resolvedKey
                 )
+                guard !Task.isCancelled,
+                      self.modelFetchGeneration == generation,
+                      self.selectedProviderPresetID == targetPresetID else {
+                    return
+                }
                 discoveredModelsByPresetID[targetPresetID] = models
                 if models.isEmpty {
                     modelDiscoveryMessage = "接口已响应，但未返回可用对话模型，请直接输入模型名。"
                 } else {
                     modelDiscoveryMessage = "已获取 \(models.count) 个可用模型。"
                 }
+            } catch is CancellationError {
+                return
+            } catch let urlError as URLError where urlError.code == .cancelled {
+                return
             } catch let error as AIClientError {
+                guard !Task.isCancelled,
+                      self.modelFetchGeneration == generation,
+                      self.selectedProviderPresetID == targetPresetID else {
+                    return
+                }
                 if case .requestFailed(404, _) = error {
                     modelDiscoveryMessage = "当前接口未提供 /models 列表，请直接输入或点选下方推荐模型。"
                 } else {
-                    modelDiscoveryMessage = AIProviderDiagnostics.diagnose(error, configuration: draftConfig).summary
+                    modelDiscoveryMessage = AIProviderDiagnostics.diagnose(
+                        error,
+                        configuration: draftConfig,
+                        presetID: targetPresetID
+                    ).summary
                 }
             } catch {
-                modelDiscoveryMessage = AIProviderDiagnostics.diagnose(error, configuration: draftConfig).summary
+                guard !Task.isCancelled,
+                      self.modelFetchGeneration == generation,
+                      self.selectedProviderPresetID == targetPresetID else {
+                    return
+                }
+                modelDiscoveryMessage = AIProviderDiagnostics.diagnose(
+                    error,
+                    configuration: draftConfig,
+                    presetID: targetPresetID
+                ).summary
             }
         }
     }
 
     func testAndActivateSelectedProvider() {
-        Task {
-            await testAndActivateSelectedProviderAsync()
+        activeConnectionTestTask?.cancel()
+        let generation = UUID()
+        connectionTestGeneration = generation
+        activeConnectionTestTask = Task {
+            await testAndActivateSelectedProviderAsync(generation: generation)
+        }
+    }
+
+    private var isCheckingAIConnection: Bool {
+        if case .checking = aiConnectionCheckStatus {
+            return true
+        }
+        return false
+    }
+
+    private func cancelInFlightSettingsTasks() {
+        activeConnectionTestTask?.cancel()
+        activeConnectionTestTask = nil
+        connectionTestGeneration = UUID()
+        activeModelFetchTask?.cancel()
+        activeModelFetchTask = nil
+        modelFetchGeneration = UUID()
+        isFetchingModels = false
+        if isCheckingAIConnection {
+            aiConnectionCheckStatus = .idle
         }
     }
 
@@ -1097,8 +1184,12 @@ final class ReaderViewModel: ObservableObject {
                     return
                 }
                 let failureKind = ExplanationFailureKind(error: error)
-                followUpErrorNeedsSettings = (failureKind == .missingAPIKey)
-                let diagnostic = AIProviderDiagnostics.diagnose(error, configuration: targetConfiguration)
+                followUpErrorNeedsSettings = (failureKind == .missingAPIKey || failureKind == .requestFailed || failureKind == .system)
+                let diagnostic = AIProviderDiagnostics.diagnose(
+                    error,
+                    configuration: targetConfiguration,
+                    presetID: targetPresetID
+                )
                 followUpErrorMessage = diagnostic.summary
             }
         }
@@ -1385,35 +1476,58 @@ final class ReaderViewModel: ObservableObject {
             let isStillViewingTarget = (selectedDocument?.id == targetDocument?.id)
                 && (selectedText.trimmingCharacters(in: .whitespacesAndNewlines) == targetSelection)
             if isStillViewingTarget {
-                explanationFailure = ExplanationFailure(error: error, configuration: targetConfiguration)
+                explanationFailure = ExplanationFailure(
+                    error: error,
+                    configuration: targetConfiguration,
+                    presetID: targetPresetID
+                )
             }
         }
     }
 
-    private func testAndActivateSelectedProviderAsync() async {
+    private func testAndActivateSelectedProviderAsync(generation: UUID) async {
         settingsErrorMessage = nil
         aiConnectionCheckStatus = .checking
 
         let targetPresetID = selectedProviderPresetID
         let draftConfig = providerConfigurationDraft.normalized
+        let replacementKey = APIKeyDraftPolicy.replacementKey(from: apiKeyDraft)
 
         do {
             _ = try draftConfig.endpointURL()
-            let isReplacingKey = APIKeyDraftPolicy.replacementKey(from: apiKeyDraft) != nil
-            let apiKey = try persistInspectorDraft(activate: false)
-            guard !apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            let candidateKey: String
+            if let replacementKey {
+                candidateKey = replacementKey
+            } else {
+                candidateKey = (try apiKeyStore.readKey(forPresetID: targetPresetID)) ?? ""
+            }
+            guard !candidateKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 throw AIClientError.missingAPIKey
             }
 
-            let ping = try await aiClientFactory(draftConfig).testConnection(apiKey: apiKey)
+            let ping = try await aiClientFactory(draftConfig).testConnection(apiKey: candidateKey)
 
-            // Activate only after handshake succeeds so a failing test never breaks an active provider.
+            guard !Task.isCancelled, connectionTestGeneration == generation else {
+                return
+            }
+
+            // Commit replacement key and activate ONLY after handshake succeeds so a failing test
+            // neither pollutes Keychain with a rejected key nor breaks an already-active provider.
+            if let replacementKey {
+                try apiKeyStore.saveKey(replacementKey, forPresetID: targetPresetID)
+                if selectedProviderPresetID == targetPresetID {
+                    apiKeyDraft = ""
+                }
+            }
+
             providerPresetMemory.remember(draftConfig, for: targetPresetID)
+            persistedPresetMemory = providerPresetMemory
             activeProviderConfiguration = draftConfig
             activeProviderPresetID = targetPresetID
             hasSavedActiveAPIKey = true
             savedPresetIDsWithKeys.insert(targetPresetID)
             if selectedProviderPresetID == targetPresetID {
+                providerConfigurationDraft = draftConfig
                 hasSavedAPIKey = true
             }
             providerSettingsStore.save(
@@ -1424,20 +1538,33 @@ final class ReaderViewModel: ObservableObject {
             aiServiceStatus = AIServiceStatus.make(
                 isDemoMode: isDemoMode,
                 isPreviewDocument: DemoHarness.isDemoDocument(selectedDocument),
-                apiKey: apiKey
+                apiKey: candidateKey
             )
             refreshSpeechKeyStatus()
 
-            aiConnectionCheckStatus = .passed(Date(), latencyMilliseconds: ping.latencyMilliseconds)
+            if selectedProviderPresetID == targetPresetID {
+                aiConnectionCheckStatus = .passed(Date(), latencyMilliseconds: ping.latencyMilliseconds)
+            }
             let providerTitle = AIProviderPreset.preset(id: targetPresetID)?.title ?? draftConfig.displayIdentity.providerName
             showStatus(
-                isReplacingKey
+                replacementKey != nil
                     ? "Saved key and connected to \(providerTitle) · \(ping.latencyMilliseconds) ms"
                     : "Connected to \(providerTitle) · \(ping.latencyMilliseconds) ms",
                 systemImage: "checkmark.seal"
             )
+        } catch is CancellationError {
+            return
+        } catch let urlError as URLError where urlError.code == .cancelled {
+            return
         } catch {
-            aiConnectionCheckStatus = .failed(ExplanationFailure(error: error, configuration: draftConfig))
+            guard !Task.isCancelled,
+                  connectionTestGeneration == generation,
+                  selectedProviderPresetID == targetPresetID else {
+                return
+            }
+            aiConnectionCheckStatus = .failed(
+                ExplanationFailure(error: error, configuration: draftConfig, presetID: targetPresetID)
+            )
         }
     }
 
@@ -1612,6 +1739,7 @@ final class ReaderViewModel: ObservableObject {
             presetMemory: providerPresetMemory,
             selectedPresetID: activeProviderPresetID
         )
+        persistedPresetMemory = providerPresetMemory
         return savedAPIKey
     }
 

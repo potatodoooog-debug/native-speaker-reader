@@ -182,6 +182,7 @@ public struct AIConnectionPingResult: Equatable, Sendable {
 public enum AISecretRedactor {
     private static let rules: [(pattern: String, template: String)] = [
         (#"(?i)Bearer\s+[A-Za-z0-9\._\-\*]{6,}"#, "Bearer [redacted]"),
+        (#"(?i)x-api-key\s*[:=]\s*[A-Za-z0-9\._\-\*]{6,}"#, "x-api-key: [redacted]"),
         (#"sk-[A-Za-z0-9_\-\*]{4,}"#, "[redacted API key]"),
         (#"AIza[A-Za-z0-9_\-]{6,}"#, "[redacted API key]"),
         (#"xai-[A-Za-z0-9_\-\*]{4,}"#, "[redacted API key]")
@@ -455,11 +456,15 @@ public struct OpenAIResponsesClient: AIClient {
 
     private func parseChatCompletionsPlainText(_ data: Data) throws -> String {
         let response = try JSONDecoder().decode(OpenAIChatCompletionsResponse.self, from: data)
-        guard let content = response.choices.first?.message.content?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !content.isEmpty else {
+        guard let rawContent = response.choices.first?.message.content else {
             throw AIClientError.invalidResponse
         }
-        return content
+        let cleaned = ExplanationResultParser.stripLeadingThinkingBlocks(rawContent)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleaned.isEmpty else {
+            throw AIClientError.invalidResponse
+        }
+        return cleaned
     }
 
     private func parseAnthropicPlainText(_ data: Data) throws -> String {
@@ -475,10 +480,12 @@ public struct OpenAIResponsesClient: AIClient {
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
             .joined(separator: "\n")
-        guard !joined.isEmpty else {
+        let cleaned = ExplanationResultParser.stripLeadingThinkingBlocks(joined)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleaned.isEmpty else {
             throw AIClientError.invalidResponse
         }
-        return joined
+        return cleaned
     }
 }
 

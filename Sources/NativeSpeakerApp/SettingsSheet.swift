@@ -173,7 +173,7 @@ struct SettingsSheet: View {
             .padding(.horizontal, 8)
             .padding(.vertical, 12)
         }
-        .frame(width: 196)
+        .frame(width: 188)
         .frame(maxHeight: .infinity)
         .background(Color.primary.opacity(0.025))
     }
@@ -182,15 +182,16 @@ struct SettingsSheet: View {
         VStack(spacing: 0) {
             ScrollViewReader { scrollProxy in
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 10) {
                         providerHeaderStrip
                         apiKeyCard
                         modelCard
-                        advancedCard
                         statusAndDiagnosticArea
                             .id("settings-status-banner")
+                        advancedCard
                     }
-                    .padding(16)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 13)
                 }
                 .onAppear {
                     if case .failed = viewModel.aiConnectionCheckStatus {
@@ -230,6 +231,8 @@ struct SettingsSheet: View {
             HStack(alignment: .center, spacing: 8) {
                 Text(selectedPreset.title)
                     .font(.title3.weight(.semibold))
+                    .lineLimit(1)
+                    .layoutPriority(1)
 
                 providerStatusBadge
 
@@ -252,15 +255,16 @@ struct SettingsSheet: View {
                                 .font(.caption2.weight(.semibold))
                         }
                         .font(.caption.weight(.medium))
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(.teal)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
-                        .background(Color.primary.opacity(0.055), in: Capsule())
+                        .background(Color.teal.opacity(0.08), in: Capsule())
                         .overlay {
                             Capsule()
-                                .stroke(Color.primary.opacity(0.10), lineWidth: 0.5)
+                                .stroke(Color.teal.opacity(0.24), lineWidth: 0.5)
                         }
                     }
+                    .buttonStyle(.plain)
                     .help("Open \(selectedPreset.title) API key console")
                 }
             }
@@ -278,7 +282,7 @@ struct SettingsSheet: View {
             if viewModel.hasSavedActiveAPIKey {
                 StatusBadgePill(title: "Active", tint: .green)
             } else {
-                StatusBadgePill(title: "Active · Needs Key", tint: .orange)
+                StatusBadgePill(title: "Needs Key", tint: .orange)
             }
         } else if viewModel.hasSavedAPIKey {
             StatusBadgePill(title: "Key Saved", tint: .secondary)
@@ -655,9 +659,12 @@ struct SettingsSheet: View {
                     }
                     Spacer(minLength: 0)
 
-                    if viewModel.hasSavedAPIKey
+                    let hasUsableKey = viewModel.hasSavedAPIKey
+                        || !viewModel.apiKeyDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    if hasUsableKey
                         && (viewModel.selectedProviderPresetID != viewModel.activeProviderPresetID
-                            || viewModel.providerConfigurationDraft.normalized != viewModel.activeProviderConfiguration.normalized) {
+                            || viewModel.providerConfigurationDraft.normalized != viewModel.activeProviderConfiguration.normalized
+                            || !viewModel.apiKeyDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) {
                         Button("Activate Anyway") {
                             viewModel.activateSavedProvider(viewModel.selectedProviderPresetID)
                         }
@@ -670,7 +677,7 @@ struct SettingsSheet: View {
                     DiagnosticSuggestionList(diagnostic: diagnostic)
                 }
             }
-            .padding(14)
+            .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay {
@@ -718,7 +725,7 @@ struct SettingsSheet: View {
                             ProgressView()
                                 .controlSize(.small)
                         } else {
-                            Image(systemName: "bolt.horizontal.circle.fill")
+                            Image(systemName: "checkmark.seal.fill")
                                 .font(.caption)
                         }
                     }
@@ -728,6 +735,7 @@ struct SettingsSheet: View {
                 }
             }
             .buttonStyle(.borderedProminent)
+            .tint(.teal)
             .keyboardShortcut(.defaultAction)
             .disabled(isCheckingConnection)
         }
@@ -1024,7 +1032,7 @@ private struct SettingsCard<Content: View>: View {
 
     var body: some View {
         content()
-            .padding(12)
+            .padding(11)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(Color.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay {
@@ -1068,7 +1076,7 @@ private struct ProviderSidebarRow: View {
             HStack(spacing: 8) {
                 Image(systemName: preset.iconSystemName)
                     .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(isSelected ? Color.accentColor : Color.secondary)
+                    .foregroundStyle(isSelected ? Color.teal : Color.secondary)
                     .frame(width: 18, height: 18)
 
                 Text(preset.title)
@@ -1086,7 +1094,7 @@ private struct ProviderSidebarRow: View {
             .overlay {
                 if isSelected {
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .stroke(Color.accentColor.opacity(0.32), lineWidth: 1)
+                        .stroke(Color.teal.opacity(0.38), lineWidth: 1)
                 }
             }
             .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -1120,7 +1128,7 @@ private struct ProviderSidebarRow: View {
 
     private var backgroundFill: Color {
         if isSelected {
-            return Color.accentColor.opacity(0.13)
+            return Color.teal.opacity(0.13)
         }
         if isHovering {
             return Color.primary.opacity(0.045)
@@ -1147,7 +1155,7 @@ private struct RegionCapsuleSwitcher: View {
                         .padding(.horizontal, 9)
                         .padding(.vertical, 4)
                         .background(
-                            isCurrent ? Color.accentColor.opacity(0.16) : Color.clear,
+                            isCurrent ? Color.teal.opacity(0.16) : Color.clear,
                             in: Capsule()
                         )
                 }
@@ -1207,13 +1215,13 @@ private struct ModelDiscoveryPopover: View {
                                     if isCurrent {
                                         Image(systemName: "checkmark")
                                             .font(.caption2.weight(.semibold))
-                                            .foregroundStyle(Color.accentColor)
+                                            .foregroundStyle(Color.teal)
                                     }
                                 }
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 5)
                                 .background(
-                                    isCurrent ? Color.accentColor.opacity(0.12) : Color.clear,
+                                    isCurrent ? Color.teal.opacity(0.12) : Color.clear,
                                     in: RoundedRectangle(cornerRadius: 6, style: .continuous)
                                 )
                                 .contentShape(Rectangle())

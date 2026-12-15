@@ -106,9 +106,9 @@ struct ExplanationFailure: Identifiable, Equatable {
         self.message = error.localizedDescription
     }
 
-    init(error: any Error, configuration: AIProviderConfiguration) {
+    init(error: any Error, configuration: AIProviderConfiguration, presetID: String? = nil) {
         self.kind = ExplanationFailureKind(error: error)
-        let diagnostic = AIProviderDiagnostics.diagnose(error, configuration: configuration)
+        let diagnostic = AIProviderDiagnostics.diagnose(error, configuration: configuration, presetID: presetID)
         self.message = diagnostic.summary
         self.diagnostic = diagnostic
     }
