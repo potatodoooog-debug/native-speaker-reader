@@ -1,3 +1,5 @@
+> **Install / Test Agents (Read First)**: If the user asked you to install, launch, or test MurMur Reader on their Mac (not develop this repo), follow only the `Quick Install (For Friends & AI Agents)` section in `README.md` and `Docs/technical-tester-quickstart.md`. Do **not** modify tracked repository files, run `git commit`/`git push`, or edit `~/.claude/CLAUDE.md`.
+
 # CLAUDE.md
 
 ## 角色

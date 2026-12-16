@@ -6,6 +6,38 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R89 - Friend Beta & Agent-Install Readiness
+
+Date: 2026-12-16
+
+Tag: `r89-agent-install-beta-readiness`
+
+Purpose: upgrade MurMur Reader's GitHub entry point, agent instruction files, and friend-beta docs from the stale `0.40.0` manual-zip era to `0.46.0` build `46` (zero Swift/script changes) so both technical and non-technical friends can hand the GitHub URL directly to their AI Agent for a quarantine-free local install that preserves built-in `Update & Relaunch`, while collecting structured feedback and a Next-Milestone Vote for R90.
+
+Implemented:
+
+- Prepended a 3-line external Install/Test Agent guardrail to `CLAUDE.md` and `AGENTS.md` routing install-only agents strictly to `README.md` (`Quick Install`) and `Docs/technical-tester-quickstart.md` without editing tracked files, running `git commit`/`git push`, or modifying `~/.claude/CLAUDE.md`.
+- Added `## Quick Install (For Friends & AI Agents)` to `README.md` (`swift --version` 6.0+ check, persistent non-iCloud `~/MurMurReader` clone path, `NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh` with no `node` dependency, no-copy-to-Applications guardrail, post-update Keychain `Always Allow` & shell-proxy `Copy Command` notes, and a 3-line API Key & Voice cheat sheet), and resolved 5 stale `README.md` contradictions (`0.40.0` zip, OpenAI-only Explain, `NSR_INSTALL_TO_APPLICATIONS=1` updater note, personal machine CLT note, and per-document scroll-memory / return-to-current accuracy).
+- Rewrote `Docs/technical-tester-quickstart.md`, `Docs/friend-beta-test-guide.md`, and `Docs/friend-beta-handoff-message.md` for `0.46.0` UI (`Bookshelf (⌘0)`, `Aa`, floating pill `Explain ⌘↩` / `Listen` / `Copy`, `追问笔记`, `★ N` sidebar & `← Current`, `Settings (⌘,)` `Models | Voice | General`, `Test & Activate`, `Test Voice`, `Check for Updates...` → `Local Git build`) with a copy-paste Agent install prompt and a 1-question Next-Milestone Vote.
+- Narrowly updated `Docs/manual-app-smoke-test.md` (`Friend Beta Handoff Check`, `Technical Tester Quickstart Check`, and the stale R81 footer note), updated `STATE.md`, and deleted the stale untracked `dist/MurMur Reader-0.40.0-friend-beta.1-macos-arm64.zip`.
+
+User value:
+
+- Friends can install and launch `MurMur Reader` via their own AI Agent or Terminal from GitHub without Gatekeeper quarantine prompts, and keep receiving one-click `Update & Relaunch` builds seamlessly.
+- Non-programmers get a clear 3-line China-direct API key & free/shared `Voice` cheat sheet, while feedback now includes a focused Next-Milestone Vote to prioritize R90.
+
+Verification:
+
+- `Scripts/verify-round.sh --no-ai-validation`
+- `git diff --check`
+- `git diff --name-only` (9 tracked markdown files only; zero `Sources/`, `Package.swift`, `Scripts/`, `Docs/dashboard.html`, or `Docs/assets/` changes)
+- Stale label & hardcoded home-path `grep` audits (clean)
+- `ls -la dist/`, `codesign --verify --deep --strict "dist/MurMur Reader.app"`, and `PlistBuddy` (`0.46.0` build `46`)
+
+Reusable lesson:
+
+- Always guard `CLAUDE.md` and `AGENTS.md` against external install-only agents, specify a persistent non-iCloud clone path (`~/MurMurReader`), and state auto-update path invariants upfront so local `.app` installs do not break `Update & Relaunch`.
+
 ## R88 - Settings & Voice Clarity Upgrade
 
 Date: 2026-12-16

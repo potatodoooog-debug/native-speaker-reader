@@ -1,39 +1,49 @@
 # Technical Tester Quickstart
 
-Use this path for a technical friend tester who prefers a GitHub link, terminal commands, or an agent workflow over a manual zip handoff.
+Use this path as the primary install and test guide for **both technical and non-technical friends** using an AI Agent (Claude Code, Codex, Antigravity, Cursor) or Terminal.
 
 ## Scope
 
 - Private friend beta, not a public release.
-- Current supported tester target: macOS 14+ on Apple Silicon.
-- Current app version: `0.40.0` build `40`.
-- Current app bundle signing: ad-hoc, not notarized.
-- iOS/iPadOS, Windows, Intel Mac validation, automatic updates, and public release packaging are not part of this pass.
+- Current supported tester target: macOS 14+ on Apple Silicon with Swift 6.0+ (Xcode Command Line Tools).
+- Current app version: `0.46.0` build `46`.
+- Built-in updater: one-click local Git `Update & Relaunch` is supported when installed via the Fast Path below.
+- Still deferred: public notarized DMG / Sparkle release, iOS/iPadOS tester builds, Intel Mac validation, and Windows.
 
 ## Fast Path
 
 ```sh
-git clone https://github.com/potatodoooog-debug/native-speaker-reader.git
-cd native-speaker-reader
-Scripts/verify-round.sh --no-ai-validation
+swift --version   # Confirm Swift 6.0+ (if missing, run: xcode-select --install)
+git clone https://github.com/potatodoooog-debug/native-speaker-reader.git ~/MurMurReader
+cd ~/MurMurReader
 NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh
 open "dist/MurMur Reader.app"
 ```
 
-If macOS blocks first launch, try Finder right-click > `Open`. Record the exact message if it still fails.
+Install guardrails (important):
 
-## What To Test
+- Keep the repo at `~/MurMurReader` (a persistent non-iCloud path — **do NOT** clone into `/tmp`, `~/Desktop`, `~/Documents`, or `~/Downloads`).
+- Launch from `~/Desktop/MurMur Reader` (symlink) or `~/MurMurReader/dist/MurMur Reader.app` — **do NOT** copy `.app` into `~/Applications` or `/Applications` (doing so disables built-in `Update & Relaunch`).
+- **Do NOT** edit tracked repository files (dirty working trees intentionally pause auto-updates).
+- Because the `.app` is compiled locally on your Mac, it carries no `com.apple.quarantine` flag and opens without Gatekeeper "unidentified developer" blocks.
 
-1. Open the app and load the Demo Article if the Library is empty.
-2. Select a short sentence.
-3. Click `Explain Selection`.
-4. Favorite the saved explanation.
-5. Open it from the left sidebar Favorites.
-6. Click `Back to Current`.
-7. Open Settings.
-8. If comfortable, enter your own provider API key, run `Check Connection`, then explain one short real text or PDF selection.
-9. Try one small text-based PDF if available.
-10. Note any UI hierarchy, density, copy, or interaction friction.
+> **Optional Developer Check**: `Scripts/verify-round.sh --no-ai-validation` runs the full Swift build/test suite plus `node`-based `Docs/dashboard.html` script linting. Testers do **not** need `node` or `verify-round.sh` to install and run MurMur Reader.
+
+## Updating Later
+
+- Open `MurMur Reader > Check for Updates...` (or `Settings > General > Updates`) and click `Update & Relaunch`.
+- After `Update & Relaunch` rebuilds and re-signs the local binary, macOS Keychain may ask once — click **`Always Allow`** (`始终允许`).
+- If your GitHub proxy only lives in Terminal (`~/.zshrc`) and the GUI update check times out, click **`Copy Command`** in the update dialog or run `cd ~/MurMurReader && Scripts/update-local.sh`.
+
+## What To Test (Full `0.46.0` Loop)
+
+1. Launch from `~/Desktop/MurMur Reader`: confirm empty Bookshelf opens cleanly → click `Load Demo Article`.
+2. Select a sentence in Reader: confirm the floating pill (`Explain ⌘↩`, `Listen`, `Copy`) appears cleanly → trigger `Explain ⌘↩` → test `Listen` (offline speech) and `Copy`.
+3. On the study note: test Favorite (`★`), interactive `可复用表达` phrase chips, and `追问笔记` (`Ask a follow-up...` + Chinese quick chips).
+4. Reopen the favorite from the left Library sidebar's collapsible `★ N` pill and return with `← Current` (also check `Bookshelf (⌘0)` covers/search/drag-and-drop and Reader `Aa` typography / warm paper).
+5. Open `Settings (⌘,)` (`Models | Voice | General`): pick a provider (e.g., `DeepSeek` / `Qwen` / `Kimi` / `Gemini` / `OpenAI` / `Anthropic`), paste your own key if comfortable, test `Models ▾` / `Sync` and `Test & Activate`, then try explaining your own text, screenshot, or PDF (`Page X / N`, zoom, `Outline`).
+6. In `Settings > Voice`: test offline speech or neural TTS (`Gemini` / `OpenAI` shared key auto-reuse) + `Test Voice` inline latency/fallback readout.
+7. Open `MurMur Reader > Check for Updates...`: confirm `Mode` displays `Local Git build` and `Version` displays `0.46.0 (build 46)`.
 
 ## Privacy Rules
 
@@ -44,26 +54,26 @@ If macOS blocks first launch, try Finder right-click > `Open`. Record the exact 
 
 ## Agent Prompt
 
-Use this with Claude, Codex, or another local coding agent:
+Use this with Claude Code, Codex, Antigravity, Cursor, or another local coding agent:
 
 ```text
-You are helping me test MurMur Reader as a private macOS friend beta.
+You are helping me install and test MurMur Reader (0.46.0) as a private macOS friend beta.
 
 Repo:
 https://github.com/potatodoooog-debug/native-speaker-reader
 
 Please:
-1. Clone the repo if needed.
-2. Read README.md, Docs/technical-tester-quickstart.md, Docs/friend-beta-test-guide.md, and Docs/friend-beta-handoff-message.md.
-3. Do not read, print, log, or expose any API key, .env value, Keychain item, account page, private document, or sensitive screenshot.
-4. Run:
-   Scripts/verify-round.sh --no-ai-validation
+1. Read README.md ("Quick Install (For Friends & AI Agents)") and Docs/technical-tester-quickstart.md.
+2. Check `swift --version` (confirm Swift 6.0+ / Xcode Command Line Tools; if missing, guide me to run `xcode-select --install` and wait).
+3. Clone the repo to `~/MurMurReader` (do NOT use `/tmp`, `~/Desktop`, `~/Documents`, or `~/Downloads`).
+4. Do NOT read, print, log, or expose any API key, .env value, Keychain item, account page, private document, or sensitive screenshot.
+5. Run:
+   cd ~/MurMurReader
    NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh
-5. Open dist/MurMur Reader.app.
-6. Help me test Demo, Settings, Check Connection with my own key if I choose to enter it manually, real text/PDF Explain, History, Favorites, and Back to Current.
-7. Summarize feedback by category: install/open, Settings/API key, Demo flow, real text/PDF Explain, History/Favorites, UI/interaction, performance, privacy concerns.
-
-Do not modify the repo unless I explicitly ask.
+   open "dist/MurMur Reader.app"
+   (Do NOT run `verify-round.sh` or other `node`-dependent checks unless I explicitly ask, do NOT copy `.app` to `~/Applications` or `/Applications`, and do NOT modify tracked repo files.)
+6. Help me test the 0.46.0 loop: Bookshelf & Demo Article, floating pill (`Explain ⌘↩`, `Listen`, `Copy`), `追问笔记`, `★ N` sidebar favorites & `← Current`, `Aa` typography, `Settings (⌘,)` (`Models | Voice | General`, `Models ▾` / `Sync`, `Test & Activate`, `Test Voice`), my own text/screenshot/PDF, and `Check for Updates...` (`Local Git build`).
+7. Summarize feedback using the Feedback Format (including the Next-Milestone Vote) in `Docs/technical-tester-quickstart.md`.
 ```
 
 ## Feedback Format
@@ -72,39 +82,41 @@ Do not modify the repo unless I explicitly ask.
 Environment:
 - Mac model / chip:
 - macOS version:
-- Opened by zip or clone:
-- App version shown or package used:
+- Installed via AI Agent or Terminal:
+- App version shown (`Check for Updates...` / `Settings > General`):
+- Update mode shown (`Local Git build` vs `Standalone app`):
 
-Install/Open:
-- Did it open?
-- Any macOS security prompt?
-- Exact message if blocked:
-
-Settings/API key:
+Settings > Models / Voice:
 - Was provider setup clear?
-- Did Check Connection pass?
-- If not, what visible error or suggestion appeared?
+- Did `Test & Activate` and `Models ▾` / `Sync` work?
+- Did `Voice` / `Test Voice` (offline or shared-key neural TTS) work?
+- If not, what visible diagnostic or fallback appeared?
 
-Reading loop:
-- Demo Explain:
-- Real text Explain:
-- PDF Explain:
-- History/Favorites:
-- Back to Current:
+Reading loop (`0.46.0`):
+- Bookshelf & Demo (`Load Demo Article`):
+- Floating pill (`Explain ⌘↩`, `Listen`, `Copy`):
+- Study note & `追问笔记`:
+- `★ N` sidebar favorites & `← Current`:
+- Own text / screenshot / PDF (`Page X / N`, zoom, `Outline`):
 
 UI/interaction:
 - Confusing:
 - Crowded:
 - Too technical:
 - Trust/safety concerns:
-- Front-end polish suggestions:
+- Polish suggestions:
+
+Next-Milestone Vote (pick 1–2 that would improve your daily reading most):
+- [ ] Lighter import: paste screenshot directly from clipboard, import web article URL, or EPUB books
+- [ ] Better retention & review: persistent in-text highlights, flashcard review mode, or Markdown/Anki export
+- [ ] Faster reading & navigation: streaming Explain output, in-document Find (⌘F), or exact PDF page highlight jump
+- [ ] Other:
 
 Other:
-- Performance:
-- Bugs:
+- Performance / bugs:
 - Screenshots attached? Confirm no secrets/private text:
 ```
 
 ## Owner Notes
 
-For this tester profile, GitHub + command-line setup is the preferred path. Keep the manual zip available as a fallback, but do not treat zip delivery as the only friend beta route.
+GitHub + AI Agent / CLI local build (`~/MurMurReader` + Desktop symlink) is the primary friend beta route because it avoids Gatekeeper quarantine blocks and preserves built-in `Update & Relaunch`.

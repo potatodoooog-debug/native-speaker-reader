@@ -1,79 +1,75 @@
 # Friend Beta Handoff Message
 
-Use this as the short message for the first technical macOS tester.
-
-## English Version
-
-```text
-I have a private beta of MurMur Reader ready for a very small macOS test.
-
-Scope:
-- macOS 14+ on Apple Silicon.
-- Private beta only, not a public release.
-- The app is ad-hoc signed and not notarized yet, so macOS may require right-click > Open on first launch.
-- No automatic updates yet.
-
-What I want you to test:
-1. Can you unzip and open the app?
-2. Does the first-run flow make sense?
-3. Can you load the Demo Article, select text, explain it, favorite it, reopen it from Favorites, and return with Back to Current?
-4. If you are comfortable using your own provider API key, open Settings, choose a provider preset, paste your key, run Check Connection, then try explaining your own short text or PDF.
-5. Please note where the UI feels confusing, crowded, too technical, or not trustworthy.
-
-Privacy:
-- Please do not send me your API key.
-- The key should be entered only inside the app Settings and is stored in your macOS Keychain.
-- If you share screenshots, please hide API keys, account pages, private document text, or anything sensitive.
-
-Known limits:
-- Current build is Apple Silicon only.
-- Not notarized yet.
-- iOS/iPadOS and Windows are not test targets yet.
-- PDF saved explanations return to the saved page, but exact page-internal highlighting is not implemented yet.
-```
+Copy and send the Chinese or English message below to invite friends to install and test MurMur Reader (`0.46.0` build `46`).
 
 ## Chinese Version
 
 ```text
-我这边有一个 MurMur Reader 的 macOS private beta，想找你做一轮很小范围的真实测试。
+我做了一个 macOS 英文精读工具 MurMur Reader（0.46.0 private beta），想请你帮我真实用一用、挑挑毛病。
+它只支持 macOS 14+ Apple Silicon（M 系列芯片），装好后自带一键「Update & Relaunch」更新，后面我发新版本你直接在 App 里点更新就行。
 
-如果你更喜欢工程师路径，可以直接走 GitHub + 命令行：
+【最省事安装方法：直接把下面整段话发给你的 AI 助手（Claude Code / Codex / Antigravity / Cursor）】
 
-```sh
-git clone https://github.com/potatodoooog-debug/native-speaker-reader.git
-cd native-speaker-reader
-Scripts/verify-round.sh --no-ai-validation
-NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh
-open "dist/MurMur Reader.app"
+请帮我在本机安装并启动 MurMur Reader（0.46.0 内测版）：
+1. 读取 https://github.com/potatodoooog-debug/native-speaker-reader 的 README.md（看 "Quick Install (For Friends & AI Agents)" 这一节）。
+2. 先检查 `swift --version`（需要 Swift 6.0+ / Xcode Command Line Tools；如果未安装，指导我运行 `xcode-select --install` 并等安装完成）。
+3. 把仓库克隆到 `~/MurMurReader`（不要放进 /tmp、~/Desktop、~/Documents 或 ~/Downloads）。
+4. 运行 `cd ~/MurMurReader && NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh`，然后打开 `dist/MurMur Reader.app`。
+5. 严格遵守：不要把 .app 复制到 ~/Applications 或 /Applications（会破坏一键自动更新）；不要修改仓库里任何文件；不要读取或打印任何 API Key 或隐私文件。
+
+【3 行 API Key & 朗读小抄】
+- 国内直连省心选：`Settings (⌘,) > Models` 推荐 DeepSeek、Qwen / Bailian 或 Kimi / Moonshot（默认就是 China 节点，填 Key 点 `Test & Activate` 即可）。
+- 朗读语音（`Voice`）独立于精讲：自带免费离线英文朗读；如果在 `Models` 里配过 Gemini 或 OpenAI 的 Key，`Voice` 会自动复用开启自然神经朗读，不用重复填。
+- 隐私边界：API Key 只存在你本机的 macOS Keychain 里，不会写入仓库或 App 包；截图反馈请避开 Key 和私人文档。
+
+【5 个值得重点体验的功能】
+1. 桌面打开 `MurMur Reader` → 点 `Load Demo Article` → 选中句子弹出悬浮条（`Explain ⌘↩`、`Listen`、`Copy`）。
+2. 精讲笔记底部的 `追问笔记`（点输入框弹出中文快捷追问）和左侧栏可折叠 `★ N` 收藏树 + `← Current` 一键回到当前笔记。
+3. 顶部 `Bookshelf (⌘0)` 书架（封面、搜索、拖拽导入）和阅读区 `Aa` 排版 / `Warm Paper` 纸张模式。
+4. `Settings (⌘,)`（`Models | Voice | General`）：试一下 `Test & Activate`、`Test Voice`，再用你自己的文章、英文截图或 PDF 试一次精讲。
+5. 菜单栏 `MurMur Reader > Check for Updates...`：确认显示 `Local Git build` 和 `0.46.0 (build 46)`。
+（小提醒：以后点 `Update & Relaunch` 本地重编后，macOS Keychain 可能会弹一次密码确认，点「始终允许 / Always Allow」即可。）
+
+【最后投个票（选 1–2 个最能提升你日常阅读体验的方向）】
+1) 更轻量的进书：剪贴板直接粘贴截图、网页链接一键导入、或支持 EPUB
+2) 更好的沉淀复习：文内持久高亮划线、闪卡复习模式、或导出 Markdown / Anki
+3) 更快的阅读体验：精讲流式输出、文内搜索（⌘F）、或 PDF 精确跳回页内高亮
+4) 其他想法：欢迎直接告诉我
 ```
 
-范围：
-- 目前只面向 macOS 14+ 的 Apple Silicon Mac。
-- 这是 private beta，不是公开发布版。
-- App 现在是 ad-hoc 签名，还没有 notarization，所以第一次打开时 macOS 可能需要右键 > Open。
-- 目前没有自动更新。
+## English Version
 
-想请你重点测试：
-1. 能不能解压并打开 App？
-2. 第一次打开后的流程是否直觉？
-3. 能不能加载 Demo Article，选中文本，解释，收藏，从 Favorites 重新打开，再用 Back to Current 返回？
-4. 如果你愿意用自己的 provider API key，可以打开 Settings，选择 provider preset，粘贴 key，运行 Check Connection，然后试着解释一段你自己的短文本或 PDF。
-5. 请帮我留意哪些 UI 让你觉得困惑、拥挤、太技术化，或者不够可信。
+```text
+I have a macOS private beta of my English reading assistant MurMur Reader (0.46.0 build 46) ready and would love your honest feedback.
 
-隐私：
-- 不要把你的 API key 发给我。
-- API key 只需要在 App 的 Settings 里输入，会存到你自己的 macOS Keychain。
-- 如果你要发截图，请遮住 API key、账号页面、私人文档内容或其他敏感信息。
+Scope:
+- macOS 14+ on Apple Silicon (M-series Mac).
+- Built locally from GitHub (no Gatekeeper quarantine block) with built-in one-click `Update & Relaunch`.
 
-已知限制：
-- 当前 build 只支持 Apple Silicon。
-- 还没有 notarized。
-- iOS/iPadOS 和 Windows 暂时不是这轮测试目标。
-- PDF 保存解释后可以回到保存时所在页，但还没有实现页内精确高亮。
+Fastest install — paste this prompt directly to your AI Agent (Claude Code / Codex / Antigravity / Cursor):
+
+  Please install and launch MurMur Reader (0.46.0 private beta) on my Mac:
+  1. Read https://github.com/potatodoooog-debug/native-speaker-reader (`README.md` -> "Quick Install (For Friends & AI Agents)").
+  2. Run `swift --version` to verify Swift 6.0+ (Xcode Command Line Tools); if missing, guide me to run `xcode-select --install` and wait.
+  3. Clone to `~/MurMurReader` (do NOT use `/tmp`, `~/Desktop`, `~/Documents`, or `~/Downloads`).
+  4. Run `cd ~/MurMurReader && NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh` and open `dist/MurMur Reader.app`.
+  5. Guardrails: do NOT copy `.app` into `~/Applications` or `/Applications` (breaks built-in auto-updates), do NOT modify tracked repo files, and do NOT read or print any API keys or secrets.
+
+3-Line API Key & Voice Quick Tip:
+- Easy China-direct options in `Settings (⌘,) > Models`: DeepSeek, Qwen / Bailian, or Kimi / Moonshot (`China` region selected by default; paste key -> `Test & Activate`).
+- `Voice` is independent of `Models`: free offline English speech works out of the box, and any `Gemini` or `OpenAI` key saved in `Models` is automatically reused for neural `Voice`.
+- Privacy: API keys stay strictly in your macOS Keychain. Never share keys or screenshots containing secrets or private reading text.
+
+5 Quick Things to Try:
+1. Launch from Desktop `MurMur Reader` → `Load Demo Article` → select a sentence to test the floating pill (`Explain ⌘↩`, `Listen`, `Copy`).
+2. Try `追问笔记` at the bottom of the study note, star (`★`) notes, reopen from the collapsible `★ N` sidebar, and return with `← Current`.
+3. Check `Bookshelf (⌘0)` (covers, search, drag-and-drop import) and Reader `Aa` typography / `Warm Paper`.
+4. Open `Settings (⌘,)` (`Models | Voice | General`), test `Test & Activate` and `Test Voice`, then explain your own text, screenshot, or PDF (`Page X / N`, zoom, `Outline`).
+5. Open `MurMur Reader > Check for Updates...` and verify it shows `Local Git build` (`0.46.0 (build 46)`). (Note: after future `Update & Relaunch` rebuilds, macOS Keychain may ask once — click `Always Allow`.)
+
+Quick Next-Milestone Vote (pick 1–2 that would help your daily reading most):
+- [ ] Lighter import: clipboard screenshot paste, web article URL import, or EPUB books
+- [ ] Better retention & review: persistent in-text highlights, flashcard review, or Markdown/Anki export
+- [ ] Faster reading & navigation: streaming Explain output, in-document Find (⌘F), or exact PDF page highlight jump
+- [ ] Other:
 ```
-
-Suggested attachment:
-
-- `MurMur Reader-0.40.0-friend-beta.1-macos-arm64.zip`
-- Optional: `Docs/friend-beta-test-guide.md`
-- Optional for technical testers: `Docs/technical-tester-quickstart.md`

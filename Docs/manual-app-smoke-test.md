@@ -53,33 +53,29 @@ Pass criteria: the `.app` launches by double-click / `open`, shows the normal re
 
 ## Friend Beta Handoff Check
 
-Expected purpose: prepare one trusted macOS friend to test the private beta without exposing secrets or overstating platform support.
+Expected purpose: prepare trusted macOS friends (technical or non-technical with an AI Agent) to install and test `0.46.0` via GitHub without exposing secrets or breaking built-in `Update & Relaunch`.
 
-1. Read `Docs/friend-beta-test-guide.md`.
-2. Confirm the tester target is macOS 14+ on Apple Silicon.
-3. Confirm the handoff does not promise Intel Mac, iOS/iPadOS, Windows, Mac App Store, automatic updates, or notarized public distribution yet.
-4. Run `Scripts/verify-round.sh --no-ai-validation`.
-5. Run `NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh`.
-6. Open `dist/MurMur Reader.app` locally.
-7. Confirm the app bundle does not include API keys, imported reading files, `.env` files, Keychain values, or Application Support data.
-8. If sending a zipped `.app`, include the friend beta guide and warn that macOS may show an unidentified-developer prompt because the app is not notarized yet.
-9. Ask the tester to report the exact install/open message, first confusing moment, Settings clarity, API key status clarity, selection/explain success, History/Favorites usefulness, and any PDF issues.
-10. For the first technical tester, include `Docs/friend-beta-handoff-message.md` and ask for front-end hierarchy, density, copy, and interaction feedback.
-11. If the tester has their own API key, ask them to run `Check Connection` and explain one short real text or PDF selection.
+1. Read `README.md` (`Quick Install`), `Docs/friend-beta-test-guide.md`, and `Docs/friend-beta-handoff-message.md`.
+2. Confirm the tester target is macOS 14+ on Apple Silicon with Swift 6.0+ (Xcode Command Line Tools).
+3. Confirm the handoff does not promise notarized public DMG distribution, Intel Mac, iOS/iPadOS, Windows, or Mac App Store yet, and clearly explains `Local Git build` updater expectations (keep repo at `~/MurMurReader`, do not copy `.app` to `~/Applications`, expect one-time Keychain `Always Allow` after `Update & Relaunch`, and use `Copy Command` / `Scripts/update-local.sh` if a shell proxy is needed).
+4. Confirm `Scripts/verify-round.sh --no-ai-validation` passes locally before pushing docs to `origin/main`.
+5. Confirm `dist/MurMur Reader.app` (`0.46.0` build `46`) does not include API keys, imported reading files, `.env` files, Keychain values, or Application Support data.
+6. Confirm the handoff includes the 3-line API Key & Voice cheat sheet (domestic direct providers, `Gemini`/`OpenAI` key reuse for `Voice`, offline voice out of the box), `Test & Activate`, and secret-free screenshot/feedback reminders.
+7. Confirm the handoff asks for structured feedback plus the Next-Milestone Vote for R90.
 
-Pass criteria: the friend beta is scoped as private testing, not public release, and the tester receives a clear path without secrets.
+Pass criteria: the friend beta is scoped as private testing, not public release, and friends have a zero-quarantine GitHub + AI Agent install path that preserves `Update & Relaunch` without secrets.
 
 ## Technical Tester Quickstart Check
 
-Expected purpose: support a technical friend who prefers GitHub, terminal commands, or an agent workflow.
+Expected purpose: support both technical and non-technical friends starting from GitHub with an AI Agent or Terminal.
 
 1. Read `Docs/technical-tester-quickstart.md`.
-2. Confirm the GitHub clone path, local verification command, package command, and open command are present.
-3. Confirm the agent prompt tells the tester not to read, print, log, or expose API keys, `.env`, Keychain values, account pages, private documents, or sensitive screenshots.
-4. Confirm the feedback format covers install/open, Settings/API key, Demo flow, real text/PDF Explain, History/Favorites, UI/interaction, performance, and privacy concerns.
-5. Confirm the manual zip remains a fallback, not the only beta route.
+2. Confirm the `~/MurMurReader` clone path, `swift --version` (Swift 6.0+) pre-check, `NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh` (without mandatory `node`-dependent `verify-round.sh`), and `open "dist/MurMur Reader.app"` commands are present.
+3. Confirm the no-copy-to-Applications and clean-working-tree guardrails are explicit so `Update & Relaunch` stays enabled.
+4. Confirm the privacy rules and Agent Prompt instruct the tester/agent not to read, print, log, or expose API keys, `.env`, Keychain values, account pages, private documents, or sensitive screenshots.
+5. Confirm the feedback format covers `0.46.0` UI (`Settings > Models / Voice`, `Test & Activate`, floating pill `Explain ⌘↩`, `Listen`, `追问笔记`, `Bookshelf`, `★ N` & `← Current`, `Check for Updates...` mode) plus the Next-Milestone Vote.
 
-Pass criteria: a technical tester can start from a GitHub link and produce categorized feedback without secrets.
+Pass criteria: a tester (directly or via AI Agent) can install from GitHub, preserve `Update & Relaunch`, and return categorized `0.46.0` feedback + Next-Milestone Vote without secrets.
 
 ## Demo Path
 
@@ -281,7 +277,7 @@ Pass criteria: text import, selection, explanation, history persistence, and tex
 
 Pass criteria: History/Favorites review remains dense but readable, active review state is visible, and the current-document scope is understandable without extra instruction.
 
-Latest local note: R81 adds a GitHub + CLI/agent-first route for the first technical tester. Use `Docs/technical-tester-quickstart.md` when the tester prefers a link and commands over a zip, then collect categorized feedback before deciding R82.
+Latest local note: R89 upgrades `README.md` Quick Install and friend beta docs to `0.46.0` for AI-Agent local installation (`~/MurMurReader`) and built-in `Update & Relaunch`.
 
 ## Screenshot Or Image Import
 

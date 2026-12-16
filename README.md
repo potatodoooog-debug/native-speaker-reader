@@ -4,17 +4,42 @@ A personal English reading assistant for macOS first, with iOS-ready shared Swif
 
 Display name: `MurMur Reader`. Internal package, storage, and Keychain identifiers still use `NativeSpeakerReader` for compatibility with existing local data.
 
+## Quick Install (For Friends & AI Agents)
+
+- **Target**: `macOS 14+` on `Apple Silicon` with `Swift 6.0+` (Xcode Command Line Tools).
+- **Pre-check for AI Agents**: run `swift --version` and confirm Swift 6.0+. If missing or older, guide the user to install/update Xcode Command Line Tools (`xcode-select --install`) and wait for completion before building.
+- **Exact Install Commands** (no `node` or `verify-round.sh` required):
+
+```sh
+git clone https://github.com/potatodoooog-debug/native-speaker-reader.git ~/MurMurReader
+cd ~/MurMurReader
+NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh
+open "dist/MurMur Reader.app"
+```
+
+- **Mandatory Install Guardrails (to keep one-click auto-updates working)**:
+  - Clone to a persistent non-iCloud path like `~/MurMurReader` — **do NOT** clone into `/tmp` (deleted on reboot) or iCloud-synced `~/Desktop`, `~/Documents`, or `~/Downloads` (avoids `.build/` iCloud sync bloat, FileProvider codesign errors, and macOS folder permission prompts during updates).
+  - Keep launching from `~/Desktop/MurMur Reader` (symlink) or `~/MurMurReader/dist/MurMur Reader.app` — **do NOT** copy `.app` into `~/Applications` or `/Applications` (detaching from `<repo>/dist/` switches the app out of `Local Git build` mode and disables built-in `Update & Relaunch`).
+  - **Do NOT** edit tracked repository files (dirty working trees intentionally pause automatic updates).
+- **Future Updates & First-Run Expectations**:
+  - Click `MurMur Reader > Check for Updates...` → `Update & Relaunch` (or `Settings > General > Updates`).
+  - Because the app is compiled locally on your Mac, it carries no `com.apple.quarantine` flag (no Gatekeeper "unidentified developer" block).
+  - After `Update & Relaunch` rebuilds and re-signs the local binary, macOS Keychain may occasionally prompt once — click **`Always Allow`** (`始终允许`).
+  - If your GitHub proxy only lives in Terminal shell config (`~/.zshrc`) and the GUI update check times out, click **`Copy Command`** in the update dialog or run `cd ~/MurMurReader && Scripts/update-local.sh`.
+- **First-Run API Key & Voice Cheat Sheet**:
+  - **国内直连省心选**：`Settings (⌘,) > Models` 推荐 `DeepSeek`、`Qwen / Bailian` 或 `Kimi / Moonshot`（默认选中 `China` 节点，填 Key 点 `Test & Activate` 即可）。*(Domestic direct options: pick `DeepSeek`, `Qwen / Bailian`, or `Kimi / Moonshot` with the default `China` node, paste your key, and click `Test & Activate`.)*
+  - **朗读语音（`Voice`）独立于精讲**：开箱自带免费离线英文朗读；如果你在 `Models` 里配过 `Gemini` 或 `OpenAI` 的 Key，`Voice` 会自动复用同一把 Key 开启自然神经朗读，无需重复填写。*(Offline English speech works out of the box; saved `Gemini` or `OpenAI` keys in `Models` are automatically reused by neural `Voice`.)*
+  - **隐私边界**：API Key 仅保存在本机 macOS Keychain，不会写入代码仓库或 App 包内。*(API keys stay strictly in macOS Keychain, never in the repo or `.app` bundle.)*
+
 ## Current Platform Status
 
 MurMur Reader is currently a macOS-first private beta.
 
 - Current verified product target: macOS 14+ on Apple Silicon.
 - Current local app version: `0.46.0` build `46`.
-- Current distribution state: local ad-hoc signed `.app` for owner/developer testing.
-- Friend beta scope: one trusted macOS tester first, using the guide in `Docs/friend-beta-test-guide.md`.
-- Technical tester path: GitHub clone + CLI/agent quickstart in `Docs/technical-tester-quickstart.md`.
-- Current friend beta package target: `MurMur Reader-0.40.0-friend-beta.1-macos-arm64.zip`.
-- Not public-release ready yet: Developer ID signing, notarization, a DMG or zip release flow, automatic updates, Intel Mac validation, and Mac App Store distribution are still deferred.
+- Current distribution state: local ad-hoc signed `.app` built from GitHub for owner and friend-beta testing.
+- Friend beta primary path: GitHub + AI Agent / CLI local install (`Quick Install` above, `Docs/technical-tester-quickstart.md`, `Docs/friend-beta-test-guide.md`, and `Docs/friend-beta-handoff-message.md`) with built-in local Git `Update & Relaunch`.
+- Not public-release ready yet: Developer ID signing, notarization, DMG or Sparkle public release distribution, Intel Mac validation, and Mac App Store distribution are still deferred.
 - iOS/iPadOS: shared SwiftUI/Core code is declared for iOS 17+, but tester installation and touch-first UI validation are not ready yet.
 - Windows: out of scope for the current SwiftUI/PDFKit/Vision/Keychain architecture.
 
@@ -26,7 +51,7 @@ MurMur Reader is currently a macOS-first private beta.
 - Trigger `Explain ⌘↩`, `Listen` (offline `AVSpeechSynthesizer` with interjection anti-spelling cleanup by default, or optional expressive neural TTS via `Gemini`, `xAI Grok`, `OpenAI`, or `Custom` `/audio/speech` with `Natural`/`Storyteller`/`Coach` styles, 50 MB / 200-clip disk LRU cache, and automatic offline fallback), or `Copy` directly from the floating liquid-glass pill near your Text or PDF selection.
 - Extract text locally with PDFKit and Vision OCR.
 - Select words, sentences, or paragraphs in the reader.
-- Send only the selection plus nearby context to OpenAI for Chinese explanations.
+- Send only the selection plus nearby context to your configured AI provider (OpenAI, DeepSeek, Gemini, Anthropic, Kimi, Qwen, GLM, MiniMax, OpenRouter, SiliconFlow, or Custom) for structured Chinese explanations.
 - Store API keys in Keychain.
 - Save lookup history automatically and mark useful items as favorites, grouped cleanly under each source book in the collapsible Library sidebar.
 - Review notes in the `Explain | History` segmented right panel with unified editorial study notes, speakable/copyable `可复用表达` phrase capsules, contextual Follow-up Q&A (`追问笔记`) with focus-revealed Chinese quick prompts, and instant History search (`All` / `Favorites` / `This Book`).
@@ -82,12 +107,13 @@ Scripts/package-macos-app.sh
 open "dist/MurMur Reader.app"
 ```
 
-Optional local install helpers:
+Recommended local launcher (preserves built-in `Update & Relaunch`):
 
 ```sh
-NSR_INSTALL_TO_APPLICATIONS=1 Scripts/package-macos-app.sh
 NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh
 ```
+
+> **Note on `NSR_INSTALL_TO_APPLICATIONS=1`**: Running `NSR_INSTALL_TO_APPLICATIONS=1 Scripts/package-macos-app.sh` copies a standalone `.app` into `~/Applications`, which detaches it from `<repo>/dist/` and switches the app out of `Local Git build` auto-update mode. Only use it when intentionally testing standalone release behavior.
 
 Update a local Git checkout, rebuild, repackage, and relaunch from Terminal:
 
@@ -95,13 +121,13 @@ Update a local Git checkout, rebuild, repackage, and relaunch from Terminal:
 Scripts/update-local.sh
 ```
 
-You can also check for updates inside the app from `MurMur Reader > Check for Updates...` or `Settings > Updates`: when launched from `<repo>/dist/MurMur Reader.app`, the app supports one-click `Update & Relaunch` (with dirty-working-tree protection and build-before-package safety); standalone `.app` installs check public GitHub Releases and open the Releases page.
+You can also check for updates inside the app from `MurMur Reader > Check for Updates...` or `Settings > General > Updates`: when launched from `<repo>/dist/MurMur Reader.app` (or the Desktop symlink), the app supports one-click `Update & Relaunch` (with dirty-working-tree protection and build-before-package safety); standalone `.app` installs check public GitHub Releases and open the Releases page.
 
-`NSR_CREATE_DESKTOP_ALIAS=1` creates a Desktop launcher that points to the generated app bundle. The generated `.app` is for local use. It is ad-hoc signed so it opens on this Mac, but it is not a notarized public distribution build. API keys are not stored in the app bundle; they stay in Keychain.
+`NSR_CREATE_DESKTOP_ALIAS=1` creates a Desktop launcher symlink that points to `<repo>/dist/MurMur Reader.app`. The generated `.app` is for local use. It is ad-hoc signed so it opens on your Mac without quarantine blocks, though it is not a notarized public distribution build. API keys are not stored in the app bundle; they stay in Keychain.
 
 For private friend testing, see `Docs/friend-beta-test-guide.md` and `Docs/friend-beta-handoff-message.md`. Do not send API keys, local app data, imported documents, `.env` files, Keychain values, or Application Support data with the app bundle.
 
-For technical testers who prefer a GitHub link and command line setup, use `Docs/technical-tester-quickstart.md`.
+For friends and testers starting from a GitHub link (with an AI Agent or Terminal), use `Quick Install (For Friends & AI Agents)` above or `Docs/technical-tester-quickstart.md`.
 
 The packaging script removes the older local `Native Speaker Reader.app` bundle name when creating `MurMur Reader.app`; this only cleans generated app bundles and does not touch Application Support data or Keychain items.
 
@@ -117,13 +143,11 @@ Stop the background app process:
 kill $(cat /tmp/native-speaker-reader-app.pid)
 ```
 
-The current machine has Command Line Tools but not a full selected Xcode installation, so iOS/macOS app launch verification should be done in Xcode. Formal XCTest targets can be added once a full Xcode toolchain is selected.
-
 ## Reading State Memory
 
-MurMur Reader remembers the last selected document when the app closes and reopens. For PDFs, it also remembers the last visible page and returns to that page when the same document is opened again.
+MurMur Reader remembers the last selected document when the app closes and reopens, restores the per-document scroll position for Text and Screenshot documents, and remembers the last visible page for PDFs.
 
-This is intentionally page-level memory for now. It does not restore the exact scroll offset or previous text selection, so the app avoids implying that an old selection is still active.
+Active text selections are intentionally not restored across relaunch or document switches so the app avoids implying that an old selection is still active.
 
 ## Source Anchors
 
@@ -195,7 +219,7 @@ swift run NativeSpeakerPDFRegression
 
 This probe checks the local PDF text layer for known artifact patterns, verifies conservative cleanup and context alignment, and confirms a full-document selection would trigger the size guard. It prints counts and pass/fail status, not book text. It is not part of the default round harness because it depends on local user-imported PDF samples.
 
-Latest local spot-check: on 2026-06-16 the probe passed against the imported Revolutionary Road sample, covering quoted `T said`, quoted `IT mean`, the multi-line longshoreman artifact, ordinary leading `a` negative cases, context alignment, and the full-document size guard. On 2026-06-17, the real desktop app manual gate also passed for mouse selection cleanup, `PDF Selection Ready`, Explain/Favorite/History saved-page return, `Back to Current`, and `Selection Too Large`.
+Latest local spot-check: on 2026-06-16 the probe passed against the imported Revolutionary Road sample, covering quoted `T said`, quoted `IT mean`, the multi-line longshoreman artifact, ordinary leading `a` negative cases, context alignment, and the full-document size guard. On 2026-06-17, the real desktop app manual gate also passed for mouse selection cleanup, `PDF Selection Ready`, Explain/Favorite/History saved-page return, return-to-current navigation, and `Selection Too Large`.
 
 ## Screenshot Text Cleanup
 

@@ -4,16 +4,16 @@ Last updated: 2026-12-16
 
 ## Current Snapshot
 
-- Latest round: R88 Settings & Voice Clarity Upgrade (modular 5-file `SettingsSheet` split, 2-group `OFFICIAL` / `PROXY & CUSTOM` sidebar, late-2026 default & recommended models + declarative `deprecatedModelAliases` healing, persistent `DiscoveredModelsCache.json` with silent 24h auto-sync & dual Chat+TTS `/models` discovery, Combo `Models ▾` picker, 400 unsupported-model 1-click `改用 <model> 并重测`, read-only locked `Protocol` on official/proxy presets, open string-backed `SpeechModelOption` defaulting to `gemini-3.8-flash-lite-tts` + gender-labeled `SpeechVoiceOption` decoupled from `Style`, and inline `Settings > Voice` latency/fallback banner at `0.46.0` build `46`).
-- Latest tag target: `r88-settings-voice-clarity-review` (base: `r88-settings-voice-clarity`; previous: `r87-settings-provider-studio-review`, `r87-settings-provider-studio`).
-- Previous round: R87 Settings & External Model Studio Redesign (`r87-settings-provider-studio`).
+- Latest round: R89 Friend Beta & Agent-Install Readiness (zero-code entry & beta-doc upgrade at `0.46.0` build `46`: added external Install/Test Agent guardrails to `CLAUDE.md` & `AGENTS.md`, added `README.md` `Quick Install (For Friends & AI Agents)` with persistent non-iCloud `~/MurMurReader` path + `NSR_CREATE_DESKTOP_ALIAS=1` + 3-line API key & voice cheat sheet and resolved 5 stale `0.40.0`/OpenAI/scroll contradictions, synced `Docs/technical-tester-quickstart.md`, `Docs/friend-beta-test-guide.md`, `Docs/friend-beta-handoff-message.md`, and `Docs/manual-app-smoke-test.md` handoff sections to `0.46.0` UI & built-in `Update & Relaunch` + Next-Milestone Vote, and deleted stale local `0.40.0` beta zip).
+- Latest tag target: `r89-agent-install-beta-readiness` (previous: `r88-settings-voice-clarity-review`, `r88-settings-voice-clarity`).
+- Previous round: R88 Settings & Voice Clarity Upgrade (`r88-settings-voice-clarity-review`).
 - App display name: `MurMur Reader`.
 - Internal package/product, bundle id, Keychain service (`"NativeSpeakerReader"`), UserDefaults keys, and Application Support directory still use `NativeSpeakerReader`.
 - Current double-click app path: `dist/MurMur Reader.app`.
 - Current Desktop launcher: `~/Desktop/MurMur Reader`.
 - Current release posture: private friend beta planning (macOS 14+ Apple Silicon first), not public release.
 - Current local app version: `0.46.0` build `46`.
-- Technical tester entry path: GitHub clone + CLI/agent quickstart in `Docs/technical-tester-quickstart.md` (zip fallback: `MurMur Reader-0.40.0-friend-beta.1-macos-arm64.zip` in `dist/`).
+- Technical tester entry path: `README.md` `Quick Install (For Friends & AI Agents)` + `Docs/technical-tester-quickstart.md` + `Docs/friend-beta-handoff-message.md` (GitHub clone to `~/MurMurReader` + AI Agent/CLI local build with built-in `Update & Relaunch`).
 
 ## Standard Commands
 
@@ -54,5 +54,5 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 
 ## Next Candidate Tasks
 
-1. Double-click desktop `MurMur Reader` to verify R88 Settings & Voice Clarity (`Models` 2-group sidebar, `Sync` + `Models ▾` combo picker, locked `Protocol` on official presets vs interactive `Protocol` on `Custom`, `Voice` `gemini-3.8-flash-lite-tts` + `Kore · 女声（沉稳清晰）` + `Test Voice` inline latency/fallback banner, `General` `0.46.0 (build 46)`).
-2. Refresh `Docs/dashboard.html` screenshots on the next visual milestone if desired, and send GitHub/CLI quickstart & updater workflow to technical friend tester (`Docs/technical-tester-quickstart.md`).
+1. Owner double-click verification of `0.46.0` (desktop `MurMur Reader`: `Models`, `Voice`, `General`, `Check for Updates...`) and send the updated GitHub + AI-Agent handoff message (`Docs/friend-beta-handoff-message.md`) to trusted macOS friends.
+2. Collect 1–2 weeks of real reading & friend-beta feedback (including the Next-Milestone Vote) to choose R90 direction (Retention/Review loop vs. Ingestion/Reading ergonomics vs. Packaging/Cross-platform), and refresh `Docs/dashboard.html` on the next visual milestone.
