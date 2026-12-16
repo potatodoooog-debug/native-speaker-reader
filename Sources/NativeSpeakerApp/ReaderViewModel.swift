@@ -401,6 +401,7 @@ final class ReaderViewModel: ObservableObject {
         if draftDiverged, case .failed = aiConnectionCheckStatus {
             aiConnectionCheckStatus = .idle
         }
+        hydrateSpeechCatalogsFromCache()
     }
 
     func activateSavedProvider(_ presetID: String) {
@@ -454,7 +455,10 @@ final class ReaderViewModel: ObservableObject {
                 if let draftKey {
                     resolvedKey = draftKey
                 } else {
-                    resolvedKey = (try apiKeyStore.readKey(forPresetID: targetPresetID)) ?? ""
+                    let store = self.apiKeyStore
+                    resolvedKey = try await Task.detached {
+                        (try store.readKey(forPresetID: targetPresetID)) ?? ""
+                    }.value
                 }
                 guard !Task.isCancelled, self.modelFetchGeneration == generation else {
                     return
@@ -473,24 +477,29 @@ final class ReaderViewModel: ObservableObject {
                     apiKey: resolvedKey
                 )
                 let fetchedAt = Date()
-                modelCatalogCache.save(
-                    models: catalog.chatModels,
-                    ttsModels: catalog.ttsModels,
-                    forPresetID: targetPresetID,
-                    baseURL: draftConfig.baseURL,
-                    fetchedAt: fetchedAt
-                )
+                if !catalog.chatModels.isEmpty || !catalog.ttsModels.isEmpty {
+                    modelCatalogCache.save(
+                        models: catalog.chatModels,
+                        ttsModels: catalog.ttsModels,
+                        forPresetID: targetPresetID,
+                        baseURL: draftConfig.baseURL,
+                        fetchedAt: fetchedAt
+                    )
+                }
                 guard !Task.isCancelled,
                       self.modelFetchGeneration == generation,
                       self.selectedProviderPresetID == targetPresetID else {
-                    if targetPresetID == AIProviderPreset.gemini.id || targetPresetID == AIProviderPreset.openAI.id {
+                    if !catalog.ttsModels.isEmpty,
+                       (targetPresetID == AIProviderPreset.gemini.id || targetPresetID == AIProviderPreset.openAI.id) {
                         self.discoveredTTSModelsByPresetID[targetPresetID] = catalog.ttsModels
                     }
                     return
                 }
-                discoveredModelsByPresetID[targetPresetID] = catalog.chatModels
-                discoveredTTSModelsByPresetID[targetPresetID] = catalog.ttsModels
-                discoveredModelsFetchedAtByPresetID[targetPresetID] = fetchedAt
+                if !catalog.chatModels.isEmpty || !catalog.ttsModels.isEmpty {
+                    discoveredModelsByPresetID[targetPresetID] = catalog.chatModels
+                    discoveredTTSModelsByPresetID[targetPresetID] = catalog.ttsModels
+                    discoveredModelsFetchedAtByPresetID[targetPresetID] = fetchedAt
+                }
                 if !silentOnError {
                     if catalog.chatModels.isEmpty {
                         modelDiscoveryMessage = "接口已响应，但未返回可用对话模型，请直接输入模型名。"
@@ -598,6 +607,11 @@ final class ReaderViewModel: ObservableObject {
     }
 
     private func autoSyncModelsIfNeeded(for presetID: String) {
+        let hasKnownSavedKey = savedPresetIDsWithKeys.contains(presetID)
+            || (selectedProviderPresetID == presetID && hasSavedAPIKey)
+        guard hasKnownSavedKey else {
+            return
+        }
         let draft = providerConfigurationDraft.normalized
         guard !draft.baseURL.isEmpty,
               (try? AIModelDiscoveryClient.modelsEndpointURL(for: draft)) != nil else {
@@ -1667,6 +1681,7 @@ final class ReaderViewModel: ObservableObject {
 
             if selectedProviderPresetID == targetPresetID {
                 aiConnectionCheckStatus = .passed(Date(), latencyMilliseconds: ping.latencyMilliseconds)
+                autoSyncModelsIfNeeded(for: targetPresetID)
             }
             let providerTitle = AIProviderPreset.preset(id: targetPresetID)?.title ?? draftConfig.displayIdentity.providerName
             showStatus(
@@ -1911,6 +1926,9 @@ final class ReaderViewModel: ObservableObject {
                 return
             }
             hasSavedAPIKey = hasKey
+            if hasKey && !isFetchingModels {
+                autoSyncModelsIfNeeded(for: presetID)
+            }
         }
     }
 

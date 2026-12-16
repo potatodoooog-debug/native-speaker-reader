@@ -3612,9 +3612,12 @@ struct NativeSpeakerCoreChecks {
         if let entry = geminiReloaded {
             try check(cache.isFresh(entry: entry, now: now.addingTimeInterval(23 * 3600)), "Entry inside 24h TTL should be fresh.")
             try check(!cache.isFresh(entry: entry, now: now.addingTimeInterval(25 * 3600)), "Entry past 24h TTL should be stale.")
+            try check(!cache.isFresh(entry: entry, now: now.addingTimeInterval(-60)), "Future-timestamp entry should be treated as stale.")
         } else {
             throw CheckFailure("Missing reloaded Gemini entry.")
         }
+        let emptyEntry = CachedModelCatalogEntry(baseURL: "https://api.example.com/v1", models: [], ttsModels: [], fetchedAt: now)
+        try check(!cache.isFresh(entry: emptyEntry, now: now), "Empty catalog entry must never be treated as fresh.")
 
         // Legacy JSON missing ttsModels decodes cleanly
         let legacyCacheJSON = """
@@ -3701,6 +3704,13 @@ struct NativeSpeakerCoreChecks {
         )
         try check(customDiag.title == "模型名称不受支持或不存在 (400)", "Custom unsupported model should classify cleanly.")
         try check(customDiag.suggestedModel == nil, "Custom preset must have suggestedModel == nil.")
+
+        let missingModelDiag = AIProviderDiagnostics.diagnose(
+            AIClientError.invalidConfiguration("Add a model name"),
+            configuration: AIProviderConfiguration(providerKind: .openAICompatible, endpointKind: .chatCompletions, baseURL: "https://gateway.example/v1", model: "")
+        )
+        let missingModelCopy = missingModelDiag.suggestions.joined(separator: " ")
+        try check(missingModelCopy.contains("Sync") && !missingModelCopy.contains("Fetch"), "Invalid configuration copy should reference Sync, not stale Fetch: \(missingModelCopy)")
     }
 
     private static func openSpeechModelAndVoiceDecoupleGenderFromStyleAndTargetGemini38FlashLite() async throws {
@@ -3792,6 +3802,31 @@ struct NativeSpeakerCoreChecks {
                 apiKey: "AIza-test"
             )
         }
+
+        // 2b. Gemini strips optional leading "models/" prefix and rejects stray path slashes
+        StubURLProtocol.handler = { request in
+            try check(
+                request.url?.absoluteString == "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent",
+                "Leading models/ prefix should be stripped cleanly, got \(request.url?.absoluteString ?? "nil")"
+            )
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (response, try makeGeminiPayload())
+        }
+        _ = try await client.synthesize(
+            SpeechSynthesisRequest(text: "Prefix test.", engine: .gemini, modelID: "models/gemini-3.8-flash-tts", voiceID: "Kore"),
+            apiKey: "AIza-test"
+        )
+
+        var rejectedSlashedModel = false
+        do {
+            _ = try await client.synthesize(
+                SpeechSynthesisRequest(text: "Slash test.", engine: .gemini, modelID: "../bad/model", voiceID: "Kore"),
+                apiKey: "AIza-test"
+            )
+        } catch SpeechSynthesisError.invalidConfiguration {
+            rejectedSlashedModel = true
+        }
+        try check(rejectedSlashedModel, "Gemini TTS modelID containing extra path slashes must throw invalidConfiguration.")
 
         // 3. OpenAI tts-1 omits instructions, gpt-4o-mini-tts includes instructions
         let mp3Stub = Data([0x49, 0x44, 0x33, 0x01])

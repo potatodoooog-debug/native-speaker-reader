@@ -172,19 +172,23 @@ public enum AIProviderDiagnostics {
             "unsupported model",
             "model is not supported"
         ]) {
-            var suggestions = [
-                "点击模型框右侧的「Models ▾」或「Sync」同步账号可用模型，或直接点选下方推荐模型胶囊。",
-                "若修改过高级连接参数，可在底部 Advanced 中点击「Reset Default」恢复官方默认地址。"
-            ]
             let recommendedDefault = preset.configuration.model
             let suggestedModel: String?
+            let suggestions: [String]
             if !preset.requiresManualConnectionDetails,
                !recommendedDefault.isEmpty,
                configuration.model != recommendedDefault {
                 suggestedModel = recommendedDefault
-                suggestions.insert("官方推荐模型为「\(recommendedDefault)」，可点击上方按钮一键切换并重测。", at: 0)
+                suggestions = [
+                    "官方可用默认模型为「\(recommendedDefault)」，点击上方按钮可一键切换并重测。",
+                    "也可点击模型框右侧「Models ▾」或「Sync」选择账号可用模型。"
+                ]
             } else {
                 suggestedModel = nil
+                suggestions = [
+                    "点击模型框右侧的「Models ▾」或「Sync」同步账号可用模型，或直接点选下方推荐模型胶囊。",
+                    "若修改过高级连接参数，可在底部 Advanced 中点击「Reset Default」恢复官方默认地址。"
+                ]
             }
 
             return AIProviderDiagnostic(
@@ -262,7 +266,7 @@ public enum AIProviderDiagnostics {
             suggestions.append("确认 Base URL 以 https:// 或 http:// 开头且域名拼写正确。")
         }
         if configuration.model.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            suggestions.append("在 Model 输入框填写服务商支持的模型名（或点击 Fetch 拉取）。")
+            suggestions.append("在 Model 输入框填写服务商支持的模型名（或点击 Models ▾ / Sync 同步）。")
         }
         suggestions.append("第三方兼容接口优先使用「Chat Completions」协议。")
         return suggestions

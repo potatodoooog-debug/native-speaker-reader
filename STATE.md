@@ -5,7 +5,7 @@ Last updated: 2026-12-16
 ## Current Snapshot
 
 - Latest round: R88 Settings & Voice Clarity Upgrade (modular 5-file `SettingsSheet` split, 2-group `OFFICIAL` / `PROXY & CUSTOM` sidebar, late-2026 default & recommended models + declarative `deprecatedModelAliases` healing, persistent `DiscoveredModelsCache.json` with silent 24h auto-sync & dual Chat+TTS `/models` discovery, Combo `Models ▾` picker, 400 unsupported-model 1-click `改用 <model> 并重测`, read-only locked `Protocol` on official/proxy presets, open string-backed `SpeechModelOption` defaulting to `gemini-3.8-flash-lite-tts` + gender-labeled `SpeechVoiceOption` decoupled from `Style`, and inline `Settings > Voice` latency/fallback banner at `0.46.0` build `46`).
-- Latest tag target: `r88-settings-voice-clarity` (previous: `r87-settings-provider-studio-review`, `r87-settings-provider-studio`).
+- Latest tag target: `r88-settings-voice-clarity-review` (base: `r88-settings-voice-clarity`; previous: `r87-settings-provider-studio-review`, `r87-settings-provider-studio`).
 - Previous round: R87 Settings & External Model Studio Redesign (`r87-settings-provider-studio`).
 - App display name: `MurMur Reader`.
 - Internal package/product, bundle id, Keychain service (`"NativeSpeakerReader"`), UserDefaults keys, and Application Support directory still use `NativeSpeakerReader`.

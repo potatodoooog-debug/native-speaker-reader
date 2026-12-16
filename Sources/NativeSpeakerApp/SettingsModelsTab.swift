@@ -422,6 +422,17 @@ struct SettingsModelsTab: View {
             : "e.g. \(selectedPreset.configuration.model)"
     }
 
+    private var baseURLSuffixHint: String {
+        switch normalizedConfiguration.endpointKind {
+        case .chatCompletions:
+            "自动补全 /chat/completions"
+        case .responses:
+            "自动补全 /responses"
+        case .anthropicMessages:
+            "自动补全 /messages"
+        }
+    }
+
     private var advancedCard: some View {
         let isModified = selectedPreset.isModified(from: viewModel.providerConfigurationDraft)
 
@@ -490,7 +501,7 @@ struct SettingsModelsTab: View {
                             .onChange(of: viewModel.providerConfigurationDraft.baseURL) { _, _ in
                                 viewModel.providerDraftDidChange()
                             }
-                            Text("自动补全 /chat/completions 或 /responses")
+                            Text(baseURLSuffixHint)
                                 .font(.caption2)
                                 .foregroundStyle(.tertiary)
                                 .lineLimit(1)

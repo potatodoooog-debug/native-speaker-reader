@@ -65,8 +65,11 @@ public struct AIModelCatalogCache: Sendable {
     }
 
     public func isFresh(entry: CachedModelCatalogEntry, ttl: TimeInterval = defaultTTL, now: Date = Date()) -> Bool {
+        guard !entry.models.isEmpty || !entry.ttsModels.isEmpty else {
+            return false
+        }
         let elapsed = now.timeIntervalSince(entry.fetchedAt)
-        return elapsed <= ttl
+        return elapsed >= 0 && elapsed <= ttl
     }
 
     public func save(

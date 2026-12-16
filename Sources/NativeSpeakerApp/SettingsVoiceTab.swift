@@ -14,7 +14,20 @@ struct SettingsVoiceTab: View {
     }
 
     private var speechVoiceOptions: [SpeechVoiceOption] {
-        SpeechVoiceOption.catalog(for: engine)
+        var options = SpeechVoiceOption.catalog(for: engine)
+        if let selectedID = viewModel.readerPreferences.selectedVoiceID(for: engine),
+           !options.isEmpty,
+           !options.contains(where: { $0.id == selectedID }) {
+            options.append(
+                SpeechVoiceOption(
+                    id: selectedID,
+                    name: selectedID,
+                    genderLabel: "自定义",
+                    toneDescription: "当前配置"
+                )
+            )
+        }
+        return options
     }
 
     private var speechModelBinding: Binding<String> {
@@ -348,7 +361,7 @@ struct SettingsVoiceTab: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 } else if let latencyMs {
-                    Text("· \(latencyMs) ms")
+                    Text("\(latencyMs) ms")
                         .font(.caption.weight(.medium))
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
@@ -429,6 +442,16 @@ private struct SpeechAPIKeyBlock: View {
             || ((engine == .openAI || engine == .gemini) && viewModel.isUsingSharedProviderSpeechKey)
     }
 
+    private var speechKeyFieldPrompt: String {
+        if viewModel.hasSavedDedicatedSpeechAPIKey {
+            return "Paste a new speech key to replace"
+        }
+        if (engine == .openAI || engine == .gemini) && viewModel.isUsingSharedProviderSpeechKey {
+            return "Optional: paste a dedicated \(engine.title) speech key"
+        }
+        return "Paste \(engine.title) speech API key"
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .center, spacing: 10) {
@@ -461,7 +484,7 @@ private struct SpeechAPIKeyBlock: View {
                 SecureField(
                     "",
                     text: $viewModel.speechAPIKeyDraft,
-                    prompt: Text(viewModel.hasSavedDedicatedSpeechAPIKey ? "Paste a new speech key to replace" : "Paste \(engine.title) speech API key")
+                    prompt: Text(speechKeyFieldPrompt)
                 )
                 .labelsHidden()
                 .textFieldStyle(.roundedBorder)

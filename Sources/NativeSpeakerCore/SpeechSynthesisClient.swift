@@ -212,8 +212,17 @@ public struct OnlineSpeechSynthesisClient: SpeechSynthesisClient {
         apiKey: String
     ) async throws -> SynthesizedAudioClip {
         let resolved = Self.resolvedModelAndVoice(for: request)
-        guard !resolved.model.isEmpty,
-              let encodedModel = resolved.model.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
+        var cleanModel = resolved.model.trimmingCharacters(in: .whitespacesAndNewlines)
+        if cleanModel.lowercased().hasPrefix("models/") {
+            cleanModel = String(cleanModel.dropFirst("models/".count))
+        }
+        var allowedPathSegment = CharacterSet.urlPathAllowed
+        allowedPathSegment.remove(charactersIn: "/:?#")
+        guard !cleanModel.isEmpty,
+              !cleanModel.contains("/"),
+              !cleanModel.contains("?"),
+              !cleanModel.contains("#"),
+              let encodedModel = cleanModel.addingPercentEncoding(withAllowedCharacters: allowedPathSegment),
               let endpoint = URL(string: "https://generativelanguage.googleapis.com/v1beta/models/\(encodedModel):generateContent") else {
             throw SpeechSynthesisError.invalidConfiguration("Add a valid Gemini TTS model ID.")
         }
