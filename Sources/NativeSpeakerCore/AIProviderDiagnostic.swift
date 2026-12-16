@@ -5,17 +5,20 @@ public struct AIProviderDiagnostic: Equatable, Sendable {
     public var summary: String
     public var suggestions: [String]
     public var rawDetail: String?
+    public var suggestedModel: String?
 
     public init(
         title: String,
         summary: String,
         suggestions: [String],
-        rawDetail: String? = nil
+        rawDetail: String? = nil,
+        suggestedModel: String? = nil
     ) {
         self.title = title
         self.summary = summary
         self.suggestions = suggestions
         self.rawDetail = rawDetail
+        self.suggestedModel = suggestedModel
     }
 }
 
@@ -155,23 +158,41 @@ public enum AIProviderDiagnostics {
             )
         }
 
-        // Case C: Model or Endpoint Not Found
+        // Case C: Model or Endpoint Not Found / Unsupported
         if statusCode == 404 || containsAny(normalizedMessage, [
             "model not exist",
             "does not exist",
             "unknown model",
+            "unknown_model",
             "model_not_found",
             "not found",
-            "invalid model"
+            "invalid model",
+            "supported api model",
+            "supported model",
+            "unsupported model",
+            "model is not supported"
         ]) {
+            var suggestions = [
+                "点击模型框右侧的「Models ▾」或「Sync」同步账号可用模型，或直接点选下方推荐模型胶囊。",
+                "若修改过高级连接参数，可在底部 Advanced 中点击「Reset Default」恢复官方默认地址。"
+            ]
+            let recommendedDefault = preset.configuration.model
+            let suggestedModel: String?
+            if !preset.requiresManualConnectionDetails,
+               !recommendedDefault.isEmpty,
+               configuration.model != recommendedDefault {
+                suggestedModel = recommendedDefault
+                suggestions.insert("官方推荐模型为「\(recommendedDefault)」，可点击上方按钮一键切换并重测。", at: 0)
+            } else {
+                suggestedModel = nil
+            }
+
             return AIProviderDiagnostic(
-                title: "找不到该模型或接口路径 (\(statusCode))",
-                summary: "\(providerName) 找不到模型「\(configuration.model)」，或接口地址路径有误。",
-                suggestions: [
-                    "点击模型框右侧的「Fetch」拉取账号可用模型，或直接点选下方推荐模型胶囊。",
-                    "若修改过高级连接参数，可在底部 Advanced 中点击「Reset Default」恢复官方默认地址。"
-                ],
-                rawDetail: rawDetail
+                title: "模型名称不受支持或不存在 (\(statusCode))",
+                summary: "\(providerName) 不支持模型「\(configuration.model)」，或接口路径有误。",
+                suggestions: suggestions,
+                rawDetail: rawDetail,
+                suggestedModel: suggestedModel
             )
         }
 

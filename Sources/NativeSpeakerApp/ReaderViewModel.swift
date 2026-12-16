@@ -58,6 +58,18 @@ final class ReaderViewModel: ObservableObject {
                 speechKeyErrorMessage = nil
                 refreshSpeechKeyStatus()
             }
+            if oldValue.speechEngine != normalized.speechEngine
+                || oldValue.geminiSpeechModelID != normalized.geminiSpeechModelID
+                || oldValue.openAISpeechModelID != normalized.openAISpeechModelID
+                || oldValue.geminiVoiceID != normalized.geminiVoiceID
+                || oldValue.openAIVoiceID != normalized.openAIVoiceID
+                || oldValue.xaiVoiceID != normalized.xaiVoiceID
+                || oldValue.speechAccent != normalized.speechAccent
+                || oldValue.speechStyle != normalized.speechStyle
+                || oldValue.speechRate != normalized.speechRate
+                || oldValue.speechCustomConfiguration != normalized.speechCustomConfiguration {
+                speechService.clearLastPlaybackResult()
+            }
         }
     }
     @Published private(set) var currentPDFPageIndex: Int = 0
@@ -87,6 +99,9 @@ final class ReaderViewModel: ObservableObject {
     @Published var selectedProviderPresetID: String
     @Published private(set) var savedPresetIDsWithKeys: Set<String> = []
     @Published private(set) var discoveredModelsByPresetID: [String: [String]] = [:]
+    @Published private(set) var discoveredTTSModelsByPresetID: [String: [String]] = [:]
+    @Published private(set) var discoveredModelsFetchedAtByPresetID: [String: Date] = [:]
+    @Published private(set) var modelPickerOpenToken = UUID()
     @Published private(set) var isFetchingModels = false
     @Published var modelDiscoveryMessage: String?
     @Published var isImporting = false
@@ -124,6 +139,7 @@ final class ReaderViewModel: ObservableObject {
     private let speechAudioCache: SpeechAudioCache
     private let speechSynthesisClient: any SpeechSynthesisClient
     private let modelDiscoveryClient: any AIModelDiscoveryClientProtocol
+    private let modelCatalogCache: AIModelCatalogCache
     private let aiClientFactory: @Sendable (AIProviderConfiguration) -> any AIClient
     private let providerSettingsStore: AIProviderSettingsStore
     private let readingStateStore: ReadingStateStore
@@ -165,6 +181,7 @@ final class ReaderViewModel: ObservableObject {
         self.speechAudioCache = SpeechAudioCache(fileStore: fileStore)
         self.speechSynthesisClient = speechSynthesisClient
         self.modelDiscoveryClient = modelDiscoveryClient
+        self.modelCatalogCache = AIModelCatalogCache(fileStore: fileStore)
         self.aiClientFactory = aiClientFactory
         self.providerSettingsStore = providerSettingsStore
         self.readingStateStore = readingStateStore
@@ -251,6 +268,9 @@ final class ReaderViewModel: ObservableObject {
         refreshDraftAPIKeyStatus(forPresetID: selectedProviderPresetID)
         refreshSpeechKeyStatus()
         refreshSpeechCacheSize()
+        hydrateCachedModels(forPresetID: selectedProviderPresetID, baseURL: providerConfigurationDraft.baseURL)
+        hydrateSpeechCatalogsFromCache()
+        autoSyncModelsIfNeeded(for: selectedProviderPresetID)
     }
 
     var hasUnsavedSettingsChanges: Bool {
@@ -324,6 +344,8 @@ final class ReaderViewModel: ObservableObject {
         aiConnectionCheckStatus = .idle
         hasSavedAPIKey = savedPresetIDsWithKeys.contains(preset.id)
         refreshDraftAPIKeyStatus(forPresetID: preset.id)
+        hydrateCachedModels(forPresetID: preset.id, baseURL: providerConfigurationDraft.baseURL)
+        autoSyncModelsIfNeeded(for: preset.id)
     }
 
     func selectProviderRegion(_ region: AIProviderRegionEndpoint) {
@@ -333,6 +355,8 @@ final class ReaderViewModel: ObservableObject {
         modelDiscoveryMessage = nil
         aiConnectionCheckStatus = .idle
         rememberCurrentProviderDraft()
+        hydrateCachedModels(forPresetID: selectedProviderPresetID, baseURL: providerConfigurationDraft.baseURL)
+        autoSyncModelsIfNeeded(for: selectedProviderPresetID)
     }
 
     func resetSelectedPresetToDefault() {
@@ -346,6 +370,7 @@ final class ReaderViewModel: ObservableObject {
         settingsErrorMessage = nil
         modelDiscoveryMessage = nil
         aiConnectionCheckStatus = .idle
+        hydrateCachedModels(forPresetID: preset.id, baseURL: providerConfigurationDraft.baseURL)
     }
 
     func providerDraftDidChange() {
@@ -405,7 +430,7 @@ final class ReaderViewModel: ObservableObject {
         }
     }
 
-    func fetchAvailableModels() {
+    func fetchAvailableModels(autoOpenPicker: Bool = true, silentOnError: Bool = false) {
         activeModelFetchTask?.cancel()
         let generation = UUID()
         modelFetchGeneration = generation
@@ -413,8 +438,10 @@ final class ReaderViewModel: ObservableObject {
         let draftConfig = providerConfigurationDraft.normalized
         let draftKey = APIKeyDraftPolicy.replacementKey(from: apiKeyDraft)
 
-        isFetchingModels = true
-        modelDiscoveryMessage = nil
+        if !silentOnError {
+            isFetchingModels = true
+            modelDiscoveryMessage = nil
+        }
 
         activeModelFetchTask = Task {
             defer {
@@ -433,32 +460,54 @@ final class ReaderViewModel: ObservableObject {
                     return
                 }
                 guard !resolvedKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                    if self.selectedProviderPresetID == targetPresetID {
+                    if !silentOnError, self.selectedProviderPresetID == targetPresetID {
                         self.modelDiscoveryMessage = "请先粘贴或保存该平台的 API Key 再拉取模型。"
                     }
                     return
                 }
-                let models = try await modelDiscoveryClient.fetchModels(
+                if silentOnError {
+                    self.isFetchingModels = true
+                }
+                let catalog = try await modelDiscoveryClient.fetchModelCatalog(
                     configuration: draftConfig,
                     apiKey: resolvedKey
+                )
+                let fetchedAt = Date()
+                modelCatalogCache.save(
+                    models: catalog.chatModels,
+                    ttsModels: catalog.ttsModels,
+                    forPresetID: targetPresetID,
+                    baseURL: draftConfig.baseURL,
+                    fetchedAt: fetchedAt
                 )
                 guard !Task.isCancelled,
                       self.modelFetchGeneration == generation,
                       self.selectedProviderPresetID == targetPresetID else {
+                    if targetPresetID == AIProviderPreset.gemini.id || targetPresetID == AIProviderPreset.openAI.id {
+                        self.discoveredTTSModelsByPresetID[targetPresetID] = catalog.ttsModels
+                    }
                     return
                 }
-                discoveredModelsByPresetID[targetPresetID] = models
-                if models.isEmpty {
-                    modelDiscoveryMessage = "接口已响应，但未返回可用对话模型，请直接输入模型名。"
-                } else {
-                    modelDiscoveryMessage = "已获取 \(models.count) 个可用模型。"
+                discoveredModelsByPresetID[targetPresetID] = catalog.chatModels
+                discoveredTTSModelsByPresetID[targetPresetID] = catalog.ttsModels
+                discoveredModelsFetchedAtByPresetID[targetPresetID] = fetchedAt
+                if !silentOnError {
+                    if catalog.chatModels.isEmpty {
+                        modelDiscoveryMessage = "接口已响应，但未返回可用对话模型，请直接输入模型名。"
+                    } else {
+                        modelDiscoveryMessage = "已同步 \(catalog.chatModels.count) 个模型"
+                        if autoOpenPicker {
+                            modelPickerOpenToken = UUID()
+                        }
+                    }
                 }
             } catch is CancellationError {
                 return
             } catch let urlError as URLError where urlError.code == .cancelled {
                 return
             } catch let error as AIClientError {
-                guard !Task.isCancelled,
+                guard !silentOnError,
+                      !Task.isCancelled,
                       self.modelFetchGeneration == generation,
                       self.selectedProviderPresetID == targetPresetID else {
                     return
@@ -473,7 +522,8 @@ final class ReaderViewModel: ObservableObject {
                     ).summary
                 }
             } catch {
-                guard !Task.isCancelled,
+                guard !silentOnError,
+                      !Task.isCancelled,
                       self.modelFetchGeneration == generation,
                       self.selectedProviderPresetID == targetPresetID else {
                     return
@@ -485,6 +535,79 @@ final class ReaderViewModel: ObservableObject {
                 ).summary
             }
         }
+    }
+
+    func applySuggestedModelAndRetest(_ model: String) {
+        let trimmed = model.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            return
+        }
+        providerConfigurationDraft.model = trimmed
+        providerDraftDidChange()
+        testAndActivateSelectedProvider()
+    }
+
+    func availableSpeechModels(for engine: SpeechEngineKind) -> [SpeechModelOption] {
+        let curated = SpeechModelOption.catalog(for: engine)
+        let discovered: [String] = switch engine {
+        case .gemini:
+            discoveredTTSModelsByPresetID[AIProviderPreset.gemini.id] ?? []
+        case .openAI:
+            discoveredTTSModelsByPresetID[AIProviderPreset.openAI.id] ?? []
+        case .systemOffline, .xaiGrok, .custom:
+            []
+        }
+
+        var options = curated
+        var seen = Set(curated.map(\.id))
+        for modelID in discovered {
+            let trimmed = modelID.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty, seen.insert(trimmed).inserted else {
+                continue
+            }
+            options.append(SpeechModelOption(id: trimmed, title: "\(trimmed) · 已同步", isDiscovered: true))
+        }
+        if let selectedID = readerPreferences.selectedSpeechModelID(for: engine),
+           seen.insert(selectedID).inserted {
+            options.append(SpeechModelOption(id: selectedID, title: selectedID, isDiscovered: false))
+        }
+        return options
+    }
+
+    private func hydrateCachedModels(forPresetID presetID: String, baseURL: String) {
+        if let entry = modelCatalogCache.entry(forPresetID: presetID, baseURL: baseURL) {
+            discoveredModelsByPresetID[presetID] = entry.models
+            discoveredTTSModelsByPresetID[presetID] = entry.ttsModels
+            discoveredModelsFetchedAtByPresetID[presetID] = entry.fetchedAt
+        } else {
+            discoveredModelsByPresetID.removeValue(forKey: presetID)
+            discoveredTTSModelsByPresetID.removeValue(forKey: presetID)
+            discoveredModelsFetchedAtByPresetID.removeValue(forKey: presetID)
+        }
+    }
+
+    private func hydrateSpeechCatalogsFromCache() {
+        for preset in [AIProviderPreset.gemini, AIProviderPreset.openAI] {
+            let config = (preset.id == activeProviderPresetID)
+                ? activeProviderConfiguration
+                : providerPresetMemory.configuration(for: preset)
+            if let entry = modelCatalogCache.entry(forPresetID: preset.id, baseURL: config.baseURL) {
+                discoveredTTSModelsByPresetID[preset.id] = entry.ttsModels
+            }
+        }
+    }
+
+    private func autoSyncModelsIfNeeded(for presetID: String) {
+        let draft = providerConfigurationDraft.normalized
+        guard !draft.baseURL.isEmpty,
+              (try? AIModelDiscoveryClient.modelsEndpointURL(for: draft)) != nil else {
+            return
+        }
+        if let cached = modelCatalogCache.entry(forPresetID: presetID, baseURL: draft.baseURL),
+           modelCatalogCache.isFresh(entry: cached) {
+            return
+        }
+        fetchAvailableModels(autoOpenPicker: false, silentOnError: true)
     }
 
     func testAndActivateSelectedProvider() {
@@ -873,11 +996,11 @@ final class ReaderViewModel: ObservableObject {
     }
 
     var currentAppVersion: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.45.0"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.46.0"
     }
 
     var currentAppBuildNumber: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "45"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "46"
     }
 
     var currentAppVersionDisplay: String {

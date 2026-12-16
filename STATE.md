@@ -1,18 +1,18 @@
 # MurMur Reader State
 
-Last updated: 2026-12-15
+Last updated: 2026-12-16
 
 ## Current Snapshot
 
-- Latest round: R87 Settings & External Model Studio Redesign (`AIProviderPreset` 11-provider declarative registry with `China / Global` region endpoints + `Get Key` console links + DeepSeek `"deepseek-flash"` default & legacy `"deepseek-v4-flash"` auto-healing, native `AIEndpointKind.anthropicMessages` `/v1/messages` adapter, fast 15s `AIClient.testConnection(apiKey:)` ping with `reasoning_content` tolerance & latency ms, `AIModelDiscoveryClient` `GET /models` picker, `AISecretRedactor` + plain-Chinese `AIProviderDiagnostics` with redacted `Server detail`, `SpeechAPIKeyStore` shared Gemini + OpenAI key reuse, and redesigned 3-tab `Models | Voice | General` `SettingsSheet` with master-detail provider isolation and `Test & Activate`).
-- Latest tag target: `r87-settings-provider-studio-review` (base: `r87-settings-provider-studio`; previous: `r86-expressive-speech-followup-review`).
-- Previous round: R86 Expressive Neural Speech + Follow-up Q&A (`r86-expressive-speech-followup`).
+- Latest round: R88 Settings & Voice Clarity Upgrade (modular 5-file `SettingsSheet` split, 2-group `OFFICIAL` / `PROXY & CUSTOM` sidebar, late-2026 default & recommended models + declarative `deprecatedModelAliases` healing, persistent `DiscoveredModelsCache.json` with silent 24h auto-sync & dual Chat+TTS `/models` discovery, Combo `Models ▾` picker, 400 unsupported-model 1-click `改用 <model> 并重测`, read-only locked `Protocol` on official/proxy presets, open string-backed `SpeechModelOption` defaulting to `gemini-3.8-flash-lite-tts` + gender-labeled `SpeechVoiceOption` decoupled from `Style`, and inline `Settings > Voice` latency/fallback banner at `0.46.0` build `46`).
+- Latest tag target: `r88-settings-voice-clarity` (previous: `r87-settings-provider-studio-review`, `r87-settings-provider-studio`).
+- Previous round: R87 Settings & External Model Studio Redesign (`r87-settings-provider-studio`).
 - App display name: `MurMur Reader`.
 - Internal package/product, bundle id, Keychain service (`"NativeSpeakerReader"`), UserDefaults keys, and Application Support directory still use `NativeSpeakerReader`.
 - Current double-click app path: `dist/MurMur Reader.app`.
 - Current Desktop launcher: `~/Desktop/MurMur Reader`.
 - Current release posture: private friend beta planning (macOS 14+ Apple Silicon first), not public release.
-- Current local app version: `0.45.0` build `45`.
+- Current local app version: `0.46.0` build `46`.
 - Technical tester entry path: GitHub clone + CLI/agent quickstart in `Docs/technical-tester-quickstart.md` (zip fallback: `MurMur Reader-0.40.0-friend-beta.1-macos-arm64.zip` in `dist/`).
 
 ## Standard Commands
@@ -36,7 +36,7 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 ## Key Guardrails & Architecture Notes
 
 - Per-preset API keys: `ProviderAPIKeyStore` isolates Keychain keys by `api-key.<presetID>` (`NativeSpeakerKeychainAccount.apiKeyAccount(forPresetID:)`) with one-time migration from legacy `openai-api-key`.
-- Settings & Provider Studio (R87): `SettingsSheet` uses a 3-tab (`Models | Voice | General`) layout with master-detail provider isolation (`selectSettingsProviderPreset` edits drafts without switching `activeProviderPresetID` until `Test & Activate`, `Use Provider`, or `Activate Anyway`), keystroke-safe draft bindings (`.normalized` on commit only), `China | Global` region capsules on dual-region presets (`Kimi`, `Qwen`, `GLM`, `MiniMax`, `SiliconFlow`), 3-in-1 model selection (`Fetch` `/models` discovery popover + curated chips + free input), `Reset Default`, native `Anthropic Messages` (`/v1/messages` `x-api-key`), fast 15s `testConnection` ping with `reasoning_content` support, and plain-Chinese `AIProviderDiagnostics` with redacted `Server detail`. `SpeechAPIKeyStore` shares both `api-key.openAI` and `api-key.gemini` when dedicated speech keys are absent.
+- Settings & Voice Clarity (R88): `SettingsSheet` is modularized across `SettingsSheet.swift`, `SettingsModelsTab.swift`, `SettingsVoiceTab.swift`, `SettingsGeneralTab.swift`, and `SettingsComponents.swift`, with 2 sidebar groups (`OFFICIAL` / `PROXY & CUSTOM`), declarative `deprecatedModelAliases` auto-healing (`deepseek-chat`/`deepseek-v4-flash` -> `deepseek-flash`, `gemini-2.5-flash` -> `gemini-3.8-flash`, `gpt-4.1-mini` -> `gpt-6-luna`), `AIModelCatalogCache` (`DiscoveredModelsCache.json`, 24h TTL, baseURL-scoped) feeding both Chat (`Models ▾` combo picker) and TTS (`availableSpeechModels(for:)`) via one `GET /models` call, 1-click `改用 <model> 并重测` on 400 unsupported-model errors, read-only locked `Protocol` on official/proxy presets, open string-backed TTS model IDs (`gemini-3.8-flash-lite-tts` default) & gender-labeled `SpeechVoiceOption` decoupled from `Style`, and inline `lastPlaybackResult` latency/fallback feedback in `Settings > Voice`. `SpeechAPIKeyStore` shares both `api-key.openAI` and `api-key.gemini` when dedicated speech keys are absent.
 - Text scroll & selection: `SelectableReadingTextView` tracks `documentID`, rebinds Coordinator callbacks in `updateNSView`, coalesces scroll writes, restores per-document scroll fractions without clobbering `TextRevealRequest`, and guards oversized selections (`SelectionSizeGuard`).
 - Document deletion: both Reader header and Library sidebar require confirmation before deleting a document (`History` and `Favorites` remain intact).
 - Async Explain safety: `explainSelectionAsync()` guards against concurrent triggers and captures target document/selection/provider before `await`.
@@ -54,5 +54,5 @@ NSR_DEMO=1 swift run NativeSpeakerApp
 
 ## Next Candidate Tasks
 
-1. Double-click desktop `MurMur Reader` to verify R87 3-tab Settings Studio (`Models` master-detail switching, DeepSeek `deepseek-flash` default, Kimi/GLM/MiniMax `China | Global` switching, `Fetch` model picker, `Test & Activate` latency badge & Chinese diagnostics, `Voice` shared Gemini key badge, `General` `0.45.0 (build 45)`).
+1. Double-click desktop `MurMur Reader` to verify R88 Settings & Voice Clarity (`Models` 2-group sidebar, `Sync` + `Models ▾` combo picker, locked `Protocol` on official presets vs interactive `Protocol` on `Custom`, `Voice` `gemini-3.8-flash-lite-tts` + `Kore · 女声（沉稳清晰）` + `Test Voice` inline latency/fallback banner, `General` `0.46.0 (build 46)`).
 2. Refresh `Docs/dashboard.html` screenshots on the next visual milestone if desired, and send GitHub/CLI quickstart & updater workflow to technical friend tester (`Docs/technical-tester-quickstart.md`).

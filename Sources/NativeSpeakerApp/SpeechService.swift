@@ -2,6 +2,12 @@ import AVFoundation
 import Foundation
 import NativeSpeakerCore
 
+enum SpeechPlaybackResult: Equatable, Sendable {
+    case online(engine: SpeechEngineKind, model: String, voice: String, latencyMilliseconds: Int?, fromCache: Bool)
+    case offlineFallback(engine: SpeechEngineKind, offlineVoiceName: String, reason: String)
+    case offline(voiceName: String)
+}
+
 @MainActor
 final class SpeechService: NSObject, ObservableObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDelegate {
     struct OfflineVoiceQualityInfo: Equatable {
@@ -13,6 +19,7 @@ final class SpeechService: NSObject, ObservableObject, AVSpeechSynthesizerDelega
     @Published private(set) var activeSpeechID: String?
     @Published private(set) var loadingSpeechID: String?
     @Published private(set) var isSpeaking = false
+    @Published private(set) var lastPlaybackResult: SpeechPlaybackResult?
 
     private let synthesizer = AVSpeechSynthesizer()
     private var audioPlayer: AVAudioPlayer?
@@ -50,12 +57,13 @@ final class SpeechService: NSObject, ObservableObject, AVSpeechSynthesizerDelega
 
         guard preferences.speechEngine.isOnline else {
             stop()
-            speakOffline(
+            let voiceName = speakOffline(
                 text: trimmed,
                 id: id,
                 accent: preferences.speechAccent,
                 rate: preferences.speechRate
             )
+            lastPlaybackResult = .offline(voiceName: voiceName)
             return
         }
 
@@ -66,7 +74,9 @@ final class SpeechService: NSObject, ObservableObject, AVSpeechSynthesizerDelega
             accent: preferences.speechAccent,
             rate: preferences.speechRate,
             customConfiguration: preferences.speechCustomConfiguration,
-            emotionHint: emotionHint
+            emotionHint: emotionHint,
+            modelID: preferences.selectedSpeechModelID(for: preferences.speechEngine),
+            voiceID: preferences.selectedVoiceID(for: preferences.speechEngine)
         )
         let resolved = OnlineSpeechSynthesisClient.resolvedModelAndVoice(for: request)
         let cacheKey = SpeechAudioCache.cacheKey(
@@ -89,6 +99,11 @@ final class SpeechService: NSObject, ObservableObject, AVSpeechSynthesizerDelega
                 rate: preferences.speechRate,
                 fallbackText: trimmed,
                 accent: preferences.speechAccent,
+                onlineEngine: request.engine,
+                onlineModel: resolved.model,
+                onlineVoice: resolved.voice,
+                latencyMilliseconds: nil,
+                fromCache: true,
                 onFallbackNotice: onFallbackNotice
             )
             return
@@ -97,13 +112,23 @@ final class SpeechService: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         let trimmedKey = apiKey?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard !trimmedKey.isEmpty else {
             stop()
-            speakOffline(
+            let voiceName = speakOffline(
                 text: trimmed,
                 id: id,
                 accent: preferences.speechAccent,
                 rate: preferences.speechRate
             )
-            onFallbackNotice?("No \(preferences.speechEngine.title) speech key saved — played offline.")
+            let reason = Self.fallbackReasonMessage(
+                for: SpeechSynthesisError.missingAPIKey(preferences.speechEngine),
+                engine: preferences.speechEngine,
+                offlineVoiceName: voiceName
+            )
+            lastPlaybackResult = .offlineFallback(
+                engine: preferences.speechEngine,
+                offlineVoiceName: voiceName,
+                reason: reason
+            )
+            onFallbackNotice?(reason)
             return
         }
 
@@ -113,8 +138,10 @@ final class SpeechService: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         loadingSpeechID = id
 
         activeFetchTask = Task { [weak self] in
+            let startedAt = Date()
             do {
                 let clip = try await client.synthesize(request, apiKey: trimmedKey)
+                let latencyMilliseconds = max(1, Int((Date().timeIntervalSince(startedAt) * 1000).rounded()))
                 guard let self, !Task.isCancelled, self.playbackGeneration == generation else {
                     return
                 }
@@ -128,6 +155,11 @@ final class SpeechService: NSObject, ObservableObject, AVSpeechSynthesizerDelega
                     rate: preferences.speechRate,
                     fallbackText: trimmed,
                     accent: preferences.speechAccent,
+                    onlineEngine: request.engine,
+                    onlineModel: resolved.model,
+                    onlineVoice: resolved.voice,
+                    latencyMilliseconds: latencyMilliseconds,
+                    fromCache: false,
                     onFallbackNotice: onFallbackNotice
                 )
             } catch {
@@ -139,15 +171,33 @@ final class SpeechService: NSObject, ObservableObject, AVSpeechSynthesizerDelega
                 }
                 self.loadingSpeechID = nil
                 self.activeFetchTask = nil
-                self.speakOffline(
+                let voiceName = self.speakOffline(
                     text: trimmed,
                     id: id,
                     accent: preferences.speechAccent,
                     rate: preferences.speechRate
                 )
-                onFallbackNotice?(Self.fallbackReasonMessage(for: error, engine: preferences.speechEngine))
+                let reason = Self.fallbackReasonMessage(
+                    for: error,
+                    engine: preferences.speechEngine,
+                    offlineVoiceName: voiceName
+                )
+                self.lastPlaybackResult = .offlineFallback(
+                    engine: preferences.speechEngine,
+                    offlineVoiceName: voiceName,
+                    reason: reason
+                )
+                onFallbackNotice?(reason)
             }
         }
+    }
+
+    func clearLastPlaybackResult() {
+        lastPlaybackResult = nil
+    }
+
+    func setLastPlaybackResultForPreview(_ result: SpeechPlaybackResult?) {
+        lastPlaybackResult = result
     }
 
     func stop() {
@@ -169,11 +219,14 @@ final class SpeechService: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         }
     }
 
-    private func speakOffline(text: String, id: String, accent: SpeechAccent, rate: SpeechRatePreset) {
+    @discardableResult
+    private func speakOffline(text: String, id: String, accent: SpeechAccent, rate: SpeechRatePreset) -> String {
         let normalized = OfflineSpeechTextNormalizer.normalize(text)
         let spokenText = normalized.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? text : normalized
         let utterance = AVSpeechUtterance(string: spokenText)
-        utterance.voice = Self.bestVoice(for: accent)
+        let voice = Self.bestVoice(for: accent)
+        let voiceName = voice?.name ?? (accent == .uk ? "Daniel" : "Samantha")
+        utterance.voice = voice
         utterance.rate = rate.avSpeechRate
 
         activePlayerToken = nil
@@ -191,6 +244,7 @@ final class SpeechService: NSObject, ObservableObject, AVSpeechSynthesizerDelega
             synthesizer.stopSpeaking(at: .immediate)
         }
         synthesizer.speak(utterance)
+        return voiceName
     }
 
     private func playAudioClip(
@@ -199,6 +253,11 @@ final class SpeechService: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         rate: SpeechRatePreset,
         fallbackText: String,
         accent: SpeechAccent,
+        onlineEngine: SpeechEngineKind,
+        onlineModel: String,
+        onlineVoice: String,
+        latencyMilliseconds: Int?,
+        fromCache: Bool,
         onFallbackNotice: ((String) -> Void)?
     ) {
         activeUtteranceToken = nil
@@ -226,13 +285,26 @@ final class SpeechService: NSObject, ObservableObject, AVSpeechSynthesizerDelega
             guard player.prepareToPlay(), player.play() else {
                 throw SpeechSynthesisError.invalidAudioResponse
             }
+            lastPlaybackResult = .online(
+                engine: onlineEngine,
+                model: onlineModel,
+                voice: onlineVoice,
+                latencyMilliseconds: latencyMilliseconds,
+                fromCache: fromCache
+            )
         } catch {
             activePlayerToken = nil
             audioPlayer = nil
             activeSpeechID = nil
             isSpeaking = false
-            speakOffline(text: fallbackText, id: id, accent: accent, rate: rate)
-            onFallbackNotice?("Audio playback failed — played offline.")
+            let voiceName = speakOffline(text: fallbackText, id: id, accent: accent, rate: rate)
+            let reason = "音频播放失败，已切换本地朗读（\(voiceName)）。"
+            lastPlaybackResult = .offlineFallback(
+                engine: onlineEngine,
+                offlineVoiceName: voiceName,
+                reason: reason
+            )
+            onFallbackNotice?(reason)
         }
     }
 
@@ -283,24 +355,38 @@ final class SpeechService: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         isSpeaking = false
     }
 
-    private static func fallbackReasonMessage(for error: any Error, engine: SpeechEngineKind) -> String {
+    static func fallbackReasonMessage(
+        for error: any Error,
+        engine: SpeechEngineKind,
+        offlineVoiceName: String
+    ) -> String {
         if let speechError = error as? SpeechSynthesisError {
             switch speechError {
-            case .authenticationFailed:
-                return "\(engine.title) speech key was rejected — played offline."
-            case .rateLimited:
-                return "\(engine.title) speech rate limit reached — played offline."
             case .missingAPIKey:
-                return "No \(engine.title) speech key saved — played offline."
+                return "未保存 \(engine.title) 语音 Key，已切换本地朗读（\(offlineVoiceName)）。"
+            case .authenticationFailed:
+                return "\(engine.title) Key 校验失败（401/403），已切换本地朗读（\(offlineVoiceName)）。"
+            case .rateLimited:
+                return "\(engine.title) 触发限流（429），已切换本地朗读（\(offlineVoiceName)）。"
+            case .requestFailed(404, _):
+                return "\(engine.title) 语音模型不可用（404），可换个 TTS 模型重试，已切换本地朗读（\(offlineVoiceName)）。"
+            case .requestFailed(let statusCode, let detail):
+                let trimmed = detail.trimmingCharacters(in: .whitespacesAndNewlines)
+                if trimmed.isEmpty {
+                    return "\(engine.title) 请求失败（HTTP \(statusCode)），已切换本地朗读（\(offlineVoiceName)）。"
+                }
+                return "\(engine.title) 请求失败（HTTP \(statusCode)：\(trimmed)），已切换本地朗读（\(offlineVoiceName)）。"
             case .invalidConfiguration(let message):
-                return "\(message) Played offline."
+                return "语音配置未填完整（\(message)），已切换本地朗读（\(offlineVoiceName)）。"
             case .networkFailure:
-                return "\(engine.title) speech unreachable — played offline."
-            default:
-                return "\(engine.title) speech unavailable — played offline."
+                return "\(engine.title) 连接超时或网络异常，已切换本地朗读（\(offlineVoiceName)）。"
+            case .invalidAudioResponse:
+                return "\(engine.title) 返回音频无法解析，已切换本地朗读（\(offlineVoiceName)）。"
+            case .emptyText, .offlineEngineSelected:
+                return "\(engine.title) 暂不可用，已切换本地朗读（\(offlineVoiceName)）。"
             }
         }
-        return "\(engine.title) speech unavailable — played offline."
+        return "\(engine.title) 语音暂不可用，已切换本地朗读（\(offlineVoiceName)）。"
     }
 
     static func installedOfflineVoiceQuality(for accent: SpeechAccent) -> OfflineVoiceQualityInfo {

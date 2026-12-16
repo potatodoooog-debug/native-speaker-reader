@@ -8,6 +8,8 @@ public struct SpeechSynthesisRequest: Equatable, Sendable {
     public var rate: SpeechRatePreset
     public var customConfiguration: SpeechCustomConfiguration
     public var emotionHint: String?
+    public var modelID: String?
+    public var voiceID: String?
 
     public init(
         text: String,
@@ -16,7 +18,9 @@ public struct SpeechSynthesisRequest: Equatable, Sendable {
         accent: SpeechAccent = .us,
         rate: SpeechRatePreset = .normal,
         customConfiguration: SpeechCustomConfiguration = .default,
-        emotionHint: String? = nil
+        emotionHint: String? = nil,
+        modelID: String? = nil,
+        voiceID: String? = nil
     ) {
         self.text = text
         self.engine = engine
@@ -25,6 +29,8 @@ public struct SpeechSynthesisRequest: Equatable, Sendable {
         self.rate = rate
         self.customConfiguration = customConfiguration.normalized
         self.emotionHint = emotionHint
+        self.modelID = modelID
+        self.voiceID = voiceID
     }
 }
 
@@ -108,39 +114,42 @@ public protocol SpeechSynthesisClient: Sendable {
 }
 
 public struct OnlineSpeechSynthesisClient: SpeechSynthesisClient {
+    public static let defaultTimeoutInterval: TimeInterval = 15
+
     private let session: URLSession
     private let timeoutInterval: TimeInterval
 
-    public init(session: URLSession = .shared, timeoutInterval: TimeInterval = 20) {
+    public init(session: URLSession = .shared, timeoutInterval: TimeInterval = defaultTimeoutInterval) {
         self.session = session
         self.timeoutInterval = timeoutInterval
     }
 
     public static func resolvedModelAndVoice(for request: SpeechSynthesisRequest) -> (model: String, voice: String) {
+        func nonEmpty(_ value: String?) -> String? {
+            guard let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else {
+                return nil
+            }
+            return trimmed
+        }
+
         switch request.engine {
         case .systemOffline:
             return ("system-offline", request.accent.languageCode)
         case .gemini:
-            let voice: String = switch request.style {
-            case .conversational: "Aoede"
-            case .warmNarrative: "Kore"
-            case .crispCoach: "Puck"
-            }
-            return ("gemini-2.5-flash-preview-tts", voice)
+            return (
+                nonEmpty(request.modelID) ?? SpeechModelOption.defaultGeminiModelID,
+                nonEmpty(request.voiceID) ?? "Kore"
+            )
         case .xaiGrok:
-            let voice: String = switch request.style {
-            case .conversational: "ara"
-            case .warmNarrative: "sal"
-            case .crispCoach: "eve"
-            }
-            return ("xai-tts", voice)
+            return (
+                "xai-tts",
+                nonEmpty(request.voiceID) ?? "ara"
+            )
         case .openAI:
-            let voice: String = switch request.style {
-            case .conversational: "coral"
-            case .warmNarrative: "sage"
-            case .crispCoach: "alloy"
-            }
-            return ("gpt-4o-mini-tts", voice)
+            return (
+                nonEmpty(request.modelID) ?? SpeechModelOption.defaultOpenAIModelID,
+                nonEmpty(request.voiceID) ?? "coral"
+            )
         case .custom:
             let custom = request.customConfiguration.normalized
             return (custom.model, custom.voice)
@@ -168,13 +177,14 @@ public struct OnlineSpeechSynthesisClient: SpeechSynthesisClient {
         case .xaiGrok:
             return try await synthesizeXAIGrok(request, text: trimmedText, apiKey: trimmedKey)
         case .openAI:
+            let resolved = Self.resolvedModelAndVoice(for: request)
             return try await synthesizeOpenAICompatible(
                 request,
                 text: trimmedText,
                 apiKey: trimmedKey,
                 endpointURL: URL(string: "https://api.openai.com/v1/audio/speech")!,
-                model: "gpt-4o-mini-tts",
-                voice: Self.resolvedModelAndVoice(for: request).voice
+                model: resolved.model,
+                voice: resolved.voice
             )
         case .custom:
             let custom = request.customConfiguration.normalized
@@ -201,20 +211,22 @@ public struct OnlineSpeechSynthesisClient: SpeechSynthesisClient {
         text: String,
         apiKey: String
     ) async throws -> SynthesizedAudioClip {
-        let endpoint = URL(string: "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent")!
-        let voiceName = Self.resolvedModelAndVoice(for: request).voice
-        let emotionSegment: String
-        if let hint = request.emotionHint?.trimmingCharacters(in: .whitespacesAndNewlines), !hint.isEmpty {
-            emotionSegment = " Match this tone/context: \(hint)."
-        } else {
-            emotionSegment = ""
+        let resolved = Self.resolvedModelAndVoice(for: request)
+        guard !resolved.model.isEmpty,
+              let encodedModel = resolved.model.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
+              let endpoint = URL(string: "https://generativelanguage.googleapis.com/v1beta/models/\(encodedModel):generateContent") else {
+            throw SpeechSynthesisError.invalidConfiguration("Add a valid Gemini TTS model ID.")
         }
+        let voiceName = resolved.voice
 
-        let prompt = """
-        Speak the following English text in a \(request.accent.title) accent with a \(request.style.promptGuidance) tone at a natural everyday pace.\(emotionSegment) Pronounce conversational interjections (such as 'ohhhh' or 'ummm') expressively and naturally rather than spelling individual letters. Speak ONLY the quoted text below, with no extra commentary:
-
-        "\(text)"
-        """
+        var directives = [
+            "\(request.accent.title) accent",
+            "\(request.style.promptGuidance) tone"
+        ]
+        if let hint = request.emotionHint?.trimmingCharacters(in: .whitespacesAndNewlines), !hint.isEmpty {
+            directives.append(hint)
+        }
+        let prompt = "Read aloud (\(directives.joined(separator: ", "))):\n\n\(text)"
 
         let payload = GeminiTTSRequest(
             contents: [GeminiContent(role: "user", parts: [GeminiTextPart(text: prompt)])],
@@ -289,7 +301,7 @@ public struct OnlineSpeechSynthesisClient: SpeechSynthesisClient {
         model: String,
         voice: String
     ) async throws -> SynthesizedAudioClip {
-        let includeInstructions = request.engine == .openAI || model.lowercased().contains("gpt-4o")
+        let includeInstructions = model.lowercased().contains("gpt-4o")
         let instructions: String?
         if includeInstructions {
             var parts = [

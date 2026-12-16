@@ -98,6 +98,12 @@ struct NativeSpeakerCoreChecks {
         try deletingImportedDocumentRemovesStoredFile()
         try corruptDatabaseIsMovedAside()
         try await thinkingBlocksAndPresetIDDiagnosticsAndLoadBalancer502Guard()
+        try twoGroupRegistryUpdatesDefaultsLocksProtocolsAndHealsDataDrivenAliases()
+        try modelCatalogCachePersistsChatAndTTSModelsMatchesBaseURLAndRespectsTTL()
+        try await modelDiscoveryClientSplitsChatAndTTSAndFiltersImageVideoLiveModels()
+        try unsupportedModel400DiagnosticClassifiesCorrectlyAndSuggestsDefaultModel()
+        try await openSpeechModelAndVoiceDecoupleGenderFromStyleAndTargetGemini38FlashLite()
+        try readerPreferencesOpenSpeechFieldsDecodeLegacyJSONAndPreserveTypographyReset()
         print("NativeSpeakerCoreChecks passed.")
     }
 
@@ -675,7 +681,7 @@ struct NativeSpeakerCoreChecks {
             AIClientError.requestFailed(404, "Model does not exist."),
             configuration: kimiConfiguration
         )
-        try check(missingModel.title == "找不到该模型或接口路径 (404)", "404 should point to model or endpoint.")
+        try check(missingModel.title == "模型名称不受支持或不存在 (404)", "404 should point to model or endpoint.")
         try check(
             missingModel.summary.contains(kimiConfiguration.model),
             "Missing model diagnostic should include the configured model."
@@ -2666,7 +2672,7 @@ struct NativeSpeakerCoreChecks {
         let samplePCM = Data((0..<480).map { UInt8($0 % 200) })
         StubURLProtocol.handler = { request in
             try check(
-                request.url?.absoluteString == "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent",
+                request.url?.absoluteString == "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:generateContent",
                 "Unexpected Gemini endpoint: \(request.url?.absoluteString ?? "nil")"
             )
             try check(request.url?.query == nil, "Gemini API key must never be placed in URL query string.")
@@ -2680,7 +2686,7 @@ struct NativeSpeakerCoreChecks {
             let voiceConfig = speechConfig?["voiceConfig"] as? [String: Any]
             let prebuilt = voiceConfig?["prebuiltVoiceConfig"] as? [String: Any]
             try check(modalities == ["AUDIO"], "Gemini responseModalities must be [AUDIO].")
-            try check(prebuilt?["voiceName"] as? String == "Aoede", "Gemini conversational voice should be Aoede.")
+            try check(prebuilt?["voiceName"] as? String == "Kore", "Gemini default voice should be Kore.")
 
             let responsePayload: [String: Any] = [
                 "candidates": [
@@ -2720,7 +2726,7 @@ struct NativeSpeakerCoreChecks {
             let bodyData = readRequestBodyData(request)
             let json = try JSONSerialization.jsonObject(with: bodyData) as? [String: Any]
             try check(json?["text"] as? String == "Hello there", "xAI text mismatch.")
-            try check(json?["voice_id"] as? String == "sal", "xAI warmNarrative voice_id should be sal.")
+            try check(json?["voice_id"] as? String == "ara", "xAI default voice_id should remain ara regardless of style.")
             try check(json?["language"] as? String == "en-GB", "xAI language should be en-GB.")
             let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: ["Content-Type": "audio/mpeg"])!
             return (response, mp3Stub)
@@ -2739,7 +2745,7 @@ struct NativeSpeakerCoreChecks {
             let bodyData = readRequestBodyData(request)
             let json = try JSONSerialization.jsonObject(with: bodyData) as? [String: Any]
             try check(json?["model"] as? String == "gpt-4o-mini-tts", "OpenAI TTS model mismatch.")
-            try check(json?["voice"] as? String == "alloy", "OpenAI crispCoach voice should be alloy.")
+            try check(json?["voice"] as? String == "coral", "OpenAI default voice should remain coral regardless of style.")
             try check(json?["instructions"] as? String != nil, "OpenAI gpt-4o-mini-tts should include instructions.")
             let speed = json?["speed"] as? Double ?? 0
             try check(abs(speed - 1.15) < 0.01, "OpenAI brisk speed should be 1.15.")
@@ -2978,7 +2984,7 @@ struct NativeSpeakerCoreChecks {
         ]
         try check(AIProviderPreset.all.map(\.id) == expectedIDs, "AIProviderPreset.all must expose all 11 presets in exact order.")
         try check(AIProviderPreset.deepSeek.configuration.model == "deepseek-flash", "DeepSeek default model must be deepseek-flash.")
-        try check(AIProviderPreset.deepSeek.recommendedModels.map(\.id) == ["deepseek-flash", "deepseek-v4-pro", "deepseek-chat"], "DeepSeek recommended models mismatch.")
+        try check(AIProviderPreset.deepSeek.recommendedModels.map(\.id) == ["deepseek-flash", "deepseek-v4-pro"], "DeepSeek recommended models mismatch.")
 
         // Dual-region URL matching (China + Global)
         let dualRegionExpectations: [(preset: AIProviderPreset, urls: [String])] = [
@@ -3208,7 +3214,7 @@ struct NativeSpeakerCoreChecks {
             return (response, data)
         }
         let responsesPing = try await responsesClient.testConnection(apiKey: "sk-openai-1234")
-        try check(responsesPing.latencyMilliseconds >= 1 && responsesPing.model == "gpt-4.1-mini", "Responses ping failed.")
+        try check(responsesPing.latencyMilliseconds >= 1 && responsesPing.model == "gpt-6-luna", "Responses ping failed.")
 
         // 2. Chat Completions reasoning model (content == "" with non-empty reasoning_content)
         let reasoningClient = OpenAIResponsesClient(configuration: AIProviderPreset.deepSeek.configuration, session: session)
@@ -3278,7 +3284,7 @@ struct NativeSpeakerCoreChecks {
         }
         let openAIModels = try await client.fetchModels(configuration: openAIConfig, apiKey: "sk-openai-test")
         try check(!openAIModels.contains("whisper-1") && !openAIModels.contains("text-embedding-3-small") && !openAIModels.contains("dall-e-3"), "Non-chat models must be filtered out.")
-        try check(openAIModels == ["gpt-4.1-mini", "gpt-6-luna"], "OpenAI discovered models should deduplicate and prioritize recommended models, got \(openAIModels).")
+        try check(openAIModels == ["gpt-6-luna", "gpt-4.1-mini"], "OpenAI discovered models should deduplicate and prioritize recommended models, got \(openAIModels).")
 
         // 2. Gemini stripping "models/" prefix
         let geminiConfig = AIProviderPreset.gemini.configuration
@@ -3344,7 +3350,7 @@ struct NativeSpeakerCoreChecks {
             AIClientError.requestFailed(400, "Model Not Exist for key sk-leak-123456"),
             configuration: deepSeekConfig
         )
-        try check(model400Diag.title == "找不到该模型或接口路径 (400)", "400 Model Not Exist must classify as model-not-found: \(model400Diag.title)")
+        try check(model400Diag.title == "模型名称不受支持或不存在 (400)", "400 Model Not Exist must classify as model-not-found: \(model400Diag.title)")
         try check(!model400Diag.suggestions.joined(separator: " ").contains("Responses"), "Model Not Exist on Chat Completions preset must NOT suggest Responses.")
         try check(model400Diag.rawDetail?.contains("sk-leak-123456") != true, "rawDetail must redact embedded sk- keys.")
         try check(model400Diag.rawDetail?.contains("[redacted API key]") == true, "rawDetail should show redaction marker.")
@@ -3481,6 +3487,412 @@ struct NativeSpeakerCoreChecks {
             let readBack = try keyStore.readKey(forPresetID: preset.id)
             try check(readBack == "key-\(index)-\(preset.id)", "Per-preset Keychain slot collided for \(preset.id).")
         }
+    }
+
+    // MARK: - R88 TDD Checks
+
+    private static func twoGroupRegistryUpdatesDefaultsLocksProtocolsAndHealsDataDrivenAliases() throws {
+        try check(AIProviderCategory.allCases == [.official, .proxyAndCustom], "AIProviderCategory must have exactly 2 groups.")
+        try check(!AIProviderCategory.official.chineseHint.isEmpty && !AIProviderCategory.proxyAndCustom.chineseHint.isEmpty, "Each AIProviderCategory must provide a Chinese hint.")
+
+        let expectedIDs = [
+            "openai",
+            "deepseek",
+            "gemini",
+            "anthropic",
+            "kimi-moonshot",
+            "qwen-dashscope",
+            "glm-zhipu",
+            "minimax",
+            "openrouter",
+            "siliconflow",
+            "openai-compatible-custom"
+        ]
+        try check(AIProviderPreset.all.map(\.id) == expectedIDs, "All 11 preset IDs must remain preserved in order.")
+        try check(AIProviderPreset.presets(in: .official).count == 8, "Official group must contain 8 providers.")
+        try check(
+            AIProviderPreset.presets(in: .proxyAndCustom).map(\.id) == ["openrouter", "siliconflow", "openai-compatible-custom"],
+            "Proxy & Custom group must contain openrouter, siliconflow, and openai-compatible-custom."
+        )
+
+        // Late-2026 default models & recommended models
+        try check(AIProviderPreset.openAI.configuration.model == "gpt-6-luna", "OpenAI default model must be gpt-6-luna.")
+        try check(AIProviderPreset.deepSeek.configuration.model == "deepseek-flash", "DeepSeek default model must be deepseek-flash.")
+        try check(!AIProviderPreset.deepSeek.recommendedModels.map(\.id).contains("deepseek-chat"), "Retired deepseek-chat must be absent from DeepSeek recommendedModels.")
+        try check(AIProviderPreset.gemini.configuration.model == "gemini-3.8-flash", "Gemini default model must be gemini-3.8-flash.")
+        let geminiRecommendedIDs = AIProviderPreset.gemini.recommendedModels.map(\.id)
+        try check(
+            geminiRecommendedIDs.contains("gemini-4-hydrogen")
+                && geminiRecommendedIDs.contains("gemini-4-neon")
+                && geminiRecommendedIDs.contains("gemini-4-carbon"),
+            "Gemini recommendedModels must include Gemini 4 lineup."
+        )
+        try check(AIProviderPreset.qwen.configuration.model == "qwen3.6-flash", "Qwen default model must be qwen3.6-flash.")
+        try check(AIProviderPreset.openRouter.configuration.model == "google/gemini-3.8-flash", "OpenRouter default model must be google/gemini-3.8-flash.")
+        try check(AIProviderPreset.siliconFlow.configuration.model == "deepseek-ai/DeepSeek-V4.1-Flash", "SiliconFlow default model must be deepseek-ai/DeepSeek-V4.1-Flash.")
+
+        // Protocol lock on non-custom presets + plain-Chinese descriptions
+        for preset in AIProviderPreset.all {
+            if preset.id == AIProviderPreset.custom.id {
+                try check(preset.allowsProtocolSelection == true, "Custom preset must allow protocol selection.")
+            } else {
+                try check(preset.allowsProtocolSelection == false, "Preset \(preset.id) must lock protocol selection.")
+            }
+        }
+        for endpointKind in AIEndpointKind.allCases {
+            try check(!endpointKind.plainChineseDescription.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, "AIEndpointKind \(endpointKind.rawValue) missing plainChineseDescription.")
+        }
+
+        // Declarative deprecatedModelAliases auto-healing vs custom model preservation
+        let healedExpectations: [(preset: AIProviderPreset, oldModel: String, expectedModel: String)] = [
+            (.deepSeek, "deepseek-v4-flash", "deepseek-flash"),
+            (.deepSeek, "deepseek-chat", "deepseek-flash"),
+            (.gemini, "gemini-2.5-flash", "gemini-3.8-flash"),
+            (.openAI, "gpt-4.1-mini", "gpt-6-luna")
+        ]
+        for item in healedExpectations {
+            var config = item.preset.configuration
+            config.model = item.oldModel
+            let healed = AIProviderPreset.healLegacyConfiguration(config)
+            try check(healed.model == item.expectedModel, "Expected \(item.oldModel) to heal to \(item.expectedModel), got \(healed.model).")
+        }
+
+        let preservedCustomModels: [(preset: AIProviderPreset, model: String)] = [
+            (.deepSeek, "deepseek-v4-pro"),
+            (.gemini, "gemini-4-neon"),
+            (.openAI, "gpt-6.2-sol"),
+            (.kimi, "kimi-k2.6")
+        ]
+        for item in preservedCustomModels {
+            var config = item.preset.configuration
+            config.model = item.model
+            let healed = AIProviderPreset.healLegacyConfiguration(config)
+            try check(healed.model == item.model, "Custom/user-chosen model \(item.model) must NOT be overwritten.")
+        }
+    }
+
+    private static func modelCatalogCachePersistsChatAndTTSModelsMatchesBaseURLAndRespectsTTL() throws {
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let fileStore = FileStore(rootDirectory: root)
+        let cache = AIModelCatalogCache(fileStore: fileStore)
+
+        let now = Date()
+        cache.save(
+            models: ["gemini-3.8-flash", "gemini-4-neon"],
+            ttsModels: ["gemini-3.8-flash-lite-tts", "gemini-4-flash-tts"],
+            forPresetID: AIProviderPreset.gemini.id,
+            baseURL: AIProviderPreset.gemini.configuration.baseURL,
+            fetchedAt: now
+        )
+        cache.save(
+            models: ["kimi-k3.1-pro-highspeed"],
+            ttsModels: [],
+            forPresetID: AIProviderPreset.kimi.id,
+            baseURL: "https://api.moonshot.cn/v1",
+            fetchedAt: now
+        )
+
+        let geminiReloaded = cache.entry(
+            forPresetID: AIProviderPreset.gemini.id,
+            baseURL: "HTTPS://generativelanguage.googleapis.com/v1beta/openai/"
+        )
+        try check(
+            geminiReloaded?.models == ["gemini-3.8-flash", "gemini-4-neon"]
+                && geminiReloaded?.ttsModels == ["gemini-3.8-flash-lite-tts", "gemini-4-flash-tts"],
+            "Reloaded Gemini cache should normalize trailing slash & case and preserve chat + tts models."
+        )
+
+        let wrongRegion = cache.entry(
+            forPresetID: AIProviderPreset.kimi.id,
+            baseURL: "https://api.moonshot.ai/v1"
+        )
+        try check(wrongRegion == nil, "Different region baseURL must not hit cached CN models.")
+
+        if let entry = geminiReloaded {
+            try check(cache.isFresh(entry: entry, now: now.addingTimeInterval(23 * 3600)), "Entry inside 24h TTL should be fresh.")
+            try check(!cache.isFresh(entry: entry, now: now.addingTimeInterval(25 * 3600)), "Entry past 24h TTL should be stale.")
+        } else {
+            throw CheckFailure("Missing reloaded Gemini entry.")
+        }
+
+        // Legacy JSON missing ttsModels decodes cleanly
+        let legacyCacheJSON = """
+        {
+          "openai": {
+            "baseURL": "https://api.openai.com/v1",
+            "models": ["gpt-6-luna"],
+            "fetchedAt": 0
+          }
+        }
+        """.data(using: .utf8)!
+        let decodedLegacy = try JSONDecoder().decode([String: CachedModelCatalogEntry].self, from: legacyCacheJSON)
+        try check(decodedLegacy["openai"]?.ttsModels.isEmpty == true, "Legacy CachedModelCatalogEntry without ttsModels must decode with [].")
+
+        cache.clear(forPresetID: AIProviderPreset.kimi.id)
+        try check(cache.entry(forPresetID: AIProviderPreset.kimi.id, baseURL: "https://api.moonshot.cn/v1") == nil, "Cleared preset entry should be removed.")
+        try check(cache.entry(forPresetID: AIProviderPreset.gemini.id, baseURL: AIProviderPreset.gemini.configuration.baseURL) != nil, "Clearing one preset must preserve others.")
+    }
+
+    private static func modelDiscoveryClientSplitsChatAndTTSAndFiltersImageVideoLiveModels() async throws {
+        let sessionConfig = URLSessionConfiguration.ephemeral
+        sessionConfig.protocolClasses = [StubURLProtocol.self]
+        let session = URLSession(configuration: sessionConfig)
+        let client = AIModelDiscoveryClient(session: session)
+
+        StubURLProtocol.handler = { request in
+            let payload = """
+            {
+              "data": [
+                {"id": "models/gemini-4-neon"},
+                {"id": "models/gemini-3.8-flash"},
+                {"id": "models/gemini-4-flash-tts"},
+                {"id": "models/gemini-3.8-flash-lite-tts"},
+                {"id": "models/gemini-4-live"},
+                {"id": "models/imagen-4.0"},
+                {"id": "models/veo-3.0"},
+                {"id": "models/text-embedding-004"}
+              ]
+            }
+            """.data(using: .utf8)!
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (response, payload)
+        }
+
+        let catalog = try await client.fetchModelCatalog(
+            configuration: AIProviderPreset.gemini.configuration,
+            apiKey: "AIza-test-catalog"
+        )
+        try check(
+            catalog.chatModels == ["gemini-3.8-flash", "gemini-4-neon"],
+            "chatModels should keep only chat models and exclude tts/live/imagen/veo/embedding, got \(catalog.chatModels)"
+        )
+        try check(
+            catalog.ttsModels == ["gemini-3.8-flash-lite-tts", "gemini-4-flash-tts"],
+            "ttsModels should capture prioritized TTS models, got \(catalog.ttsModels)"
+        )
+    }
+
+    private static func unsupportedModel400DiagnosticClassifiesCorrectlyAndSuggestsDefaultModel() throws {
+        var failingDeepSeek = AIProviderPreset.deepSeek.configuration
+        failingDeepSeek.model = "DeepSeek-V4.1-Flash-1214"
+
+        let diag = AIProviderDiagnostics.diagnose(
+            AIClientError.requestFailed(
+                400,
+                "The supported API model names are deepseek-flash, deepseek-v4-pro, but you passed DeepSeek-V4.1-Flash-1214 for sk-secret-leak999."
+            ),
+            configuration: failingDeepSeek,
+            presetID: AIProviderPreset.deepSeek.id
+        )
+        try check(diag.title == "模型名称不受支持或不存在 (400)", "Unsupported model 400 classified wrongly: \(diag.title)")
+        try check(diag.suggestedModel == "deepseek-flash", "Expected suggestedModel == deepseek-flash, got \(String(describing: diag.suggestedModel))")
+        try check(diag.suggestions.first?.contains("deepseek-flash") == true, "First suggestion should mention deepseek-flash.")
+        try check(!diag.suggestions.joined(separator: " ").contains("Responses"), "Should not misclassify as Responses protocol mismatch.")
+        try check(diag.rawDetail?.contains("sk-secret-leak999") != true && diag.rawDetail?.contains("[redacted API key]") == true, "rawDetail must redact leaked secrets.")
+
+        var customFailing = AIProviderPreset.custom.configuration
+        customFailing.baseURL = "https://gateway.example/v1"
+        customFailing.model = "bad-custom-model"
+        let customDiag = AIProviderDiagnostics.diagnose(
+            AIClientError.requestFailed(400, "Unsupported model bad-custom-model"),
+            configuration: customFailing,
+            presetID: AIProviderPreset.custom.id
+        )
+        try check(customDiag.title == "模型名称不受支持或不存在 (400)", "Custom unsupported model should classify cleanly.")
+        try check(customDiag.suggestedModel == nil, "Custom preset must have suggestedModel == nil.")
+    }
+
+    private static func openSpeechModelAndVoiceDecoupleGenderFromStyleAndTargetGemini38FlashLite() async throws {
+        func readBody(_ request: URLRequest) -> Data {
+            if let body = request.httpBody { return body }
+            guard let stream = request.httpBodyStream else { return Data() }
+            stream.open()
+            defer { stream.close() }
+            var data = Data()
+            let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: 4096)
+            defer { buffer.deallocate() }
+            while stream.hasBytesAvailable {
+                let read = stream.read(buffer, maxLength: 4096)
+                if read > 0 { data.append(buffer, count: read) } else { break }
+            }
+            return data
+        }
+
+        let sessionConfig = URLSessionConfiguration.ephemeral
+        sessionConfig.protocolClasses = [StubURLProtocol.self]
+        let session = URLSession(configuration: sessionConfig)
+        let client = OnlineSpeechSynthesisClient(session: session)
+        let samplePCM = Data((0..<240).map { UInt8($0 % 200) })
+
+        func makeGeminiPayload() throws -> Data {
+            let obj: [String: Any] = [
+                "candidates": [[
+                    "content": [
+                        "parts": [[
+                            "inlineData": [
+                                "mimeType": "audio/L16;codec=pcm;rate=24000",
+                                "data": samplePCM.base64EncodedString()
+                            ]
+                        ]]
+                    ]
+                ]]
+            ]
+            return try JSONSerialization.data(withJSONObject: obj)
+        }
+
+        // 1. Default Gemini targets gemini-3.8-flash-lite-tts + Kore + anti-drift prompt
+        StubURLProtocol.handler = { request in
+            try check(
+                request.url?.absoluteString == "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:generateContent",
+                "Default Gemini TTS model URL mismatch: \(request.url?.absoluteString ?? "nil")"
+            )
+            let body = try JSONSerialization.jsonObject(with: readBody(request)) as? [String: Any]
+            let contents = body?["contents"] as? [[String: Any]]
+            let parts = contents?.first?["parts"] as? [[String: Any]]
+            let promptText = parts?.first?["text"] as? String ?? ""
+            try check(!promptText.contains("Speak ONLY the quoted text below"), "Gemini prompt must omit old quoted wrapper.")
+            let genConfig = body?["generationConfig"] as? [String: Any]
+            let speechConfig = genConfig?["speechConfig"] as? [String: Any]
+            let voiceConfig = speechConfig?["voiceConfig"] as? [String: Any]
+            let prebuilt = voiceConfig?["prebuiltVoiceConfig"] as? [String: Any]
+            try check(prebuilt?["voiceName"] as? String == "Kore", "Default Gemini voice must be Kore.")
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (response, try makeGeminiPayload())
+        }
+        _ = try await client.synthesize(
+            SpeechSynthesisRequest(text: "Hello world.", engine: .gemini),
+            apiKey: "AIza-test"
+        )
+
+        // 2. Open string future modelID + locked Charon across all 3 styles
+        for style in SpeechStylePreset.allCases {
+            StubURLProtocol.handler = { request in
+                try check(
+                    request.url?.absoluteString == "https://generativelanguage.googleapis.com/v1beta/models/gemini-4-flash-tts:generateContent",
+                    "Open string modelID routing mismatch: \(request.url?.absoluteString ?? "nil")"
+                )
+                let body = try JSONSerialization.jsonObject(with: readBody(request)) as? [String: Any]
+                let genConfig = body?["generationConfig"] as? [String: Any]
+                let speechConfig = genConfig?["speechConfig"] as? [String: Any]
+                let voiceConfig = speechConfig?["voiceConfig"] as? [String: Any]
+                let prebuilt = voiceConfig?["prebuiltVoiceConfig"] as? [String: Any]
+                try check(prebuilt?["voiceName"] as? String == "Charon", "Style \(style.rawValue) must NEVER flip Charon voice gender!")
+                let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+                return (response, try makeGeminiPayload())
+            }
+            _ = try await client.synthesize(
+                SpeechSynthesisRequest(
+                    text: "Testing style lock.",
+                    engine: .gemini,
+                    style: style,
+                    modelID: "gemini-4-flash-tts",
+                    voiceID: "Charon"
+                ),
+                apiKey: "AIza-test"
+            )
+        }
+
+        // 3. OpenAI tts-1 omits instructions, gpt-4o-mini-tts includes instructions
+        let mp3Stub = Data([0x49, 0x44, 0x33, 0x01])
+        StubURLProtocol.handler = { request in
+            let body = try JSONSerialization.jsonObject(with: readBody(request)) as? [String: Any]
+            try check(body?["model"] as? String == "tts-1", "Expected tts-1 model.")
+            try check(body?["instructions"] == nil, "tts-1 must omit instructions field.")
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (response, mp3Stub)
+        }
+        _ = try await client.synthesize(
+            SpeechSynthesisRequest(text: "Fast check.", engine: .openAI, modelID: "tts-1", voiceID: "onyx"),
+            apiKey: "sk-test"
+        )
+
+        StubURLProtocol.handler = { request in
+            let body = try JSONSerialization.jsonObject(with: readBody(request)) as? [String: Any]
+            try check(body?["model"] as? String == "gpt-4o-mini-tts", "Expected gpt-4o-mini-tts model.")
+            try check((body?["instructions"] as? String)?.isEmpty == false, "gpt-4o-mini-tts must include instructions.")
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (response, mp3Stub)
+        }
+        _ = try await client.synthesize(
+            SpeechSynthesisRequest(text: "Quality check.", engine: .openAI, modelID: "gpt-4o-mini-tts", voiceID: "coral"),
+            apiKey: "sk-test"
+        )
+    }
+
+    @MainActor
+    private static func readerPreferencesOpenSpeechFieldsDecodeLegacyJSONAndPreserveTypographyReset() throws {
+        let defaultsSuiteName = "NativeSpeakerCoreChecks-R88Prefs-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: defaultsSuiteName)!
+        defer { defaults.removePersistentDomain(forName: defaultsSuiteName) }
+
+        // 1. Legacy R86/R87 JSON missing R88 open speech model/voice fields
+        let legacyJSON = """
+        {
+          "fontFamily": "sans",
+          "fontSize": 16,
+          "lineSpacing": "comfortable",
+          "contentWidth": "comfortable",
+          "paperTone": "system",
+          "speechAccent": "us",
+          "speechRate": "normal",
+          "speechEngine": "gemini",
+          "speechStyle": "warmNarrative"
+        }
+        """.data(using: .utf8)!
+        defaults.set(legacyJSON, forKey: "NativeSpeakerReader.readerPreferences")
+
+        let store = ReadingStateStore(defaults: defaults)
+        let decoded = store.loadReaderPreferences()
+        try check(decoded.geminiSpeechModelID == "gemini-3.8-flash-lite-tts", "Default geminiSpeechModelID mismatch.")
+        try check(decoded.openAISpeechModelID == "gpt-4o-mini-tts", "Default openAISpeechModelID mismatch.")
+        try check(decoded.geminiVoiceID == "Kore", "Default geminiVoiceID mismatch.")
+        try check(decoded.openAIVoiceID == "coral", "Default openAIVoiceID mismatch.")
+        try check(decoded.xaiVoiceID == "ara", "Default xaiVoiceID mismatch.")
+
+        // 2. Round-trip arbitrary future model IDs & typography isolation
+        var futurePrefs = decoded
+        futurePrefs.geminiSpeechModelID = "gemini-4-flash-tts"
+        futurePrefs.openAISpeechModelID = "gpt-5-tts"
+        futurePrefs.geminiVoiceID = "Charon"
+        futurePrefs.openAIVoiceID = "onyx"
+        futurePrefs.xaiVoiceID = "rex"
+        try check(!futurePrefs.hasCustomTypography, "Speech model/voice edits must NOT set hasCustomTypography.")
+
+        store.saveReaderPreferences(futurePrefs)
+        let reloaded = store.loadReaderPreferences()
+        try check(reloaded.geminiSpeechModelID == "gemini-4-flash-tts", "Future geminiSpeechModelID did not round-trip.")
+        try check(reloaded.openAISpeechModelID == "gpt-5-tts", "Future openAISpeechModelID did not round-trip.")
+        try check(reloaded.geminiVoiceID == "Charon", "geminiVoiceID did not round-trip.")
+        try check(reloaded.openAIVoiceID == "onyx", "openAIVoiceID did not round-trip.")
+        try check(reloaded.xaiVoiceID == "rex", "xaiVoiceID did not round-trip.")
+
+        // 3. resetTypographyDefaults preserves all R88 speech fields
+        var mixed = reloaded
+        mixed.fontFamily = .serif
+        mixed.fontSize = 21
+        try check(mixed.hasCustomTypography, "Edited font should mark hasCustomTypography.")
+        mixed.resetTypographyDefaults()
+        try check(!mixed.hasCustomTypography, "resetTypographyDefaults should clear typography edits.")
+        try check(mixed.geminiSpeechModelID == "gemini-4-flash-tts", "resetTypographyDefaults must preserve geminiSpeechModelID.")
+        try check(mixed.openAISpeechModelID == "gpt-5-tts", "resetTypographyDefaults must preserve openAISpeechModelID.")
+        try check(mixed.geminiVoiceID == "Charon", "resetTypographyDefaults must preserve geminiVoiceID.")
+        try check(mixed.openAIVoiceID == "onyx", "resetTypographyDefaults must preserve openAIVoiceID.")
+        try check(mixed.xaiVoiceID == "rex", "resetTypographyDefaults must preserve xaiVoiceID.")
+
+        // 4. Verify Library.json stays 8-field untouched
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let repository = LocalReadingRepository(fileStore: FileStore(rootDirectory: root))
+        let docSourceURL = root.appending(path: "schema-guard.txt")
+        try "Hello world.".write(to: docSourceURL, atomically: true, encoding: .utf8)
+        _ = try repository.addImportedDocument(title: "Schema Guard", kind: .text, text: "Hello world.", originalURL: docSourceURL)
+        let libraryData = try Data(contentsOf: root.appending(path: "Library.json"))
+        let jsonObject = try JSONSerialization.jsonObject(with: libraryData) as? [String: Any]
+        let docsArray = jsonObject?["documents"] as? [[String: Any]]
+        let docKeys = Set(docsArray?.first?.keys.map { $0 } ?? [])
+        let expectedDocKeys: Set<String> = ["id", "title", "kindRawValue", "fileName", "textContent", "createdAt", "updatedAt", "readingProgress"]
+        try check(docKeys == expectedDocKeys, "Library.json ReadingDocument 8-field schema must stay untouched: \(docKeys)")
     }
 
     private static func check(_ condition: @autoclosure () -> Bool, _ message: String) throws {

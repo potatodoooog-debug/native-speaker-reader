@@ -6,6 +6,41 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R88 - Settings & Voice Clarity Upgrade
+
+Date: 2026-12-16
+
+Tag: `r88-settings-voice-clarity`
+
+Purpose: upgrade Settings clarity and Voice reliability with a 5-file modular `SettingsSheet` split, 2-group `OFFICIAL` / `PROXY & CUSTOM` sidebar, late-2026 model defaults + declarative `deprecatedModelAliases` healing, persistent Chat+TTS `/models` cache (`DiscoveredModelsCache.json`) with silent 24h auto-sync, Combo `Models ▾` picker, 400 unsupported-model 1-click `改用 <model> 并重测`, locked `Protocol` on official/proxy presets, open string-backed `gemini-3.8-flash-lite-tts` & gender-labeled `SpeechVoiceOption` decoupled from `Style`, and inline `Settings > Voice` playback latency/fallback diagnostics at `0.46.0` build `46`.
+
+Implemented:
+
+- Added `Sources/NativeSpeakerCore/AIModelCatalogCache.swift` (`CachedModelCatalogEntry`, `AIModelCatalogCache` at `DiscoveredModelsCache.json`, 24h TTL, normalized `baseURL` matching, backwards-compatible `ttsModels` decoding) and extended `AIModelDiscoveryClient.swift` with `AIModelDiscoveryCatalog` (`chatModels` + `ttsModels`) and expanded non-chat filters (`imagen`, `veo`, `aqa`, `rerank`, `bge-`, `flux`, `stable-diffusion`, `sora`, `transcribe`, `speech`, `live-`/`-live`).
+- Simplified `AIProviderCategory` in `AIProviderPreset.swift` to `.official` (8 presets) and `.proxyAndCustom` (3 presets) with `chineseHint`, upgraded all preset default/recommended models to late-2026 IDs (`gpt-6-luna`, `deepseek-flash` without retired `deepseek-chat`, `gemini-3.8-flash` + Gemini 4 lineup, `qwen3.6-flash`, `google/gemini-3.8-flash`, `deepseek-ai/DeepSeek-V4.1-Flash`), added `allowsProtocolSelection` and declarative `deprecatedModelAliases` auto-healing, updated `AIClient.swift` (`gpt-6-luna` default + `AIEndpointKind.plainChineseDescription`), and upgraded `AIProviderDiagnostic.swift` with `suggestedModel` + `"supported api model"` / `"unsupported model"` 400 classification (`模型名称不受支持或不存在`).
+- Upgraded `ReaderPreferences.swift` & `SpeechSynthesisClient.swift` with open declarative `SpeechModelOption` (`"gemini-3.8-flash-lite-tts"` default, `"gpt-4o-mini-tts"` default) and `SpeechVoiceOption` (explicit gender + tone labels decoupled from `SpeechStylePreset`), 15s timeout, concise anti-drift Gemini prompt, `tts-1` `instructions` omission, and `SpeechService.swift` `SpeechPlaybackResult` telemetry + plain-Chinese `fallbackReasonMessage`.
+- Updated `ReaderViewModel.swift` (`AIModelCatalogCache` hydration, Settings-only 24h silent auto-sync, manual `Sync` auto-opening `ModelPickerPopover`, `applySuggestedModelAndRetest`, `availableSpeechModels(for:)`, `0.46.0` / `46` fallback) and split `SettingsSheet.swift` into `SettingsSheet.swift`, `SettingsModelsTab.swift`, `SettingsVoiceTab.swift`, `SettingsGeneralTab.swift`, and `SettingsComponents.swift`, verified via `680×560` Light & Dark headless aesthetic inspection.
+- Added 6 deterministic TDD checks in `Sources/NativeSpeakerCoreChecks/main.swift` using temp dirs, `InMemoryKeychainStore`, isolated `UserDefaults`, and `StubURLProtocol`, and bumped `Scripts/package-macos-app.sh` to `0.46.0` build `46`.
+
+User value:
+
+- Settings clearly separates Explain (`Models`) from Pronunciation (`Voice`), protects official/proxy presets from accidental protocol changes, caches `/models` across restarts for instant Chat + TTS selection, and offers 1-click recovery on deprecated/unsupported model 400 errors.
+- Gemini TTS defaults to low-latency `gemini-3.8-flash-lite-tts` with explicit gendered voice selection locked across style changes and immediate inline ms latency or Chinese fallback feedback right inside `Settings > Voice`.
+
+Verification:
+
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `swift run NativeSpeakerExplainQualityChecks`
+- `swift run NativeSpeakerSmokeTests`
+- `Scripts/verify-round.sh --no-ai-validation`
+- `NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh`
+- `codesign --verify --deep --strict "dist/MurMur Reader.app"`
+
+Reusable lesson:
+
+- Decoupling voice identity (`SpeechVoiceOption`) from delivery style (`SpeechStylePreset`) and storing open string TTS model IDs fed by `GET /models` avoids silent gender flips and enum lock-in when providers ship new TTS models.
+
 ## R87 - Settings & External Model Studio Redesign
 
 Date: 2026-12-15

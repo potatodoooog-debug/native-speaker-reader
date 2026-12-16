@@ -57,6 +57,17 @@ public enum AIEndpointKind: String, CaseIterable, Codable, Identifiable, Sendabl
         }
     }
 
+    public var plainChineseDescription: String {
+        switch self {
+        case .chatCompletions:
+            "通用标准协议（DeepSeek / Gemini / 绝大多数中转站）"
+        case .responses:
+            "OpenAI 官方新一代协议（仅 OpenAI 及支持代理）"
+        case .anthropicMessages:
+            "Claude 原生协议（仅 Anthropic 或 /v1/messages 中转）"
+        }
+    }
+
     fileprivate var pathComponent: String {
         switch self {
         case .chatCompletions:
@@ -91,7 +102,7 @@ public struct AIProviderConfiguration: Codable, Equatable, Sendable {
         providerKind: .openAI,
         endpointKind: .responses,
         baseURL: "https://api.openai.com/v1",
-        model: "gpt-4.1-mini"
+        model: "gpt-6-luna"
     )
 
     public var normalized: AIProviderConfiguration {
@@ -226,7 +237,7 @@ public struct OpenAIResponsesClient: AIClient {
     }
 
     public init(
-        model: String = "gpt-4.1-mini",
+        model: String = "gpt-6-luna",
         endpoint: URL = URL(string: "https://api.openai.com/v1/responses")!,
         session: URLSession = .shared
     ) {

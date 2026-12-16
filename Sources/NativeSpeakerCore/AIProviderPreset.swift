@@ -1,9 +1,17 @@
 import Foundation
 
 public enum AIProviderCategory: String, CaseIterable, Sendable {
-    case direct = "Providers"
-    case routers = "Routers"
-    case custom = "Custom"
+    case official = "Official"
+    case proxyAndCustom = "Proxy & Custom"
+
+    public var chineseHint: String {
+        switch self {
+        case .official:
+            "官方直连 · 用各平台官网 Key"
+        case .proxyAndCustom:
+            "多模型聚合平台或自定义中转"
+        }
+    }
 }
 
 public struct AIProviderRegionEndpoint: Identifiable, Equatable, Sendable {
@@ -42,20 +50,26 @@ public struct AIProviderPreset: Identifiable, Equatable, Sendable {
     public let recommendedModels: [AIRecommendedModel]
     public let defaultConsoleURLString: String?
     public let additionalMatchingBaseURLs: [String]
+    public let deprecatedModelAliases: [String: String]
     public let requiresManualConnectionDetails: Bool
+
+    public var allowsProtocolSelection: Bool {
+        requiresManualConnectionDetails
+    }
 
     public init(
         id: String,
         title: String,
         subtitle: String,
         setupHint: String,
-        category: AIProviderCategory = .direct,
+        category: AIProviderCategory = .official,
         iconSystemName: String = "server.rack",
         configuration: AIProviderConfiguration,
         regions: [AIProviderRegionEndpoint] = [],
         recommendedModels: [AIRecommendedModel] = [],
         defaultConsoleURLString: String? = nil,
         additionalMatchingBaseURLs: [String] = [],
+        deprecatedModelAliases: [String: String] = [:],
         requiresManualConnectionDetails: Bool = false
     ) {
         self.id = id
@@ -69,31 +83,33 @@ public struct AIProviderPreset: Identifiable, Equatable, Sendable {
         self.recommendedModels = recommendedModels
         self.defaultConsoleURLString = defaultConsoleURLString
         self.additionalMatchingBaseURLs = additionalMatchingBaseURLs
+        self.deprecatedModelAliases = deprecatedModelAliases
         self.requiresManualConnectionDetails = requiresManualConnectionDetails
     }
 
     public static let openAI = AIProviderPreset(
         id: "openai",
         title: "OpenAI",
-        subtitle: "Official OpenAI endpoint with Responses and GPT models.",
+        subtitle: "OpenAI 官方直连 · Key 可与 Voice 共用",
         setupHint: "Best when you want the least setup. Paste an OpenAI API key and keep the default Responses path.",
-        category: .direct,
+        category: .official,
         iconSystemName: "sparkles",
         configuration: .defaultOpenAI,
         recommendedModels: [
-            .init("gpt-4.1-mini", label: "Default"),
             .init("gpt-6-luna", label: "Fast"),
-            .init("gpt-6.2-sol", label: "Quality")
+            .init("gpt-6.2-sol", label: "Balanced"),
+            .init("gpt-6.3-astra", label: "Flagship")
         ],
-        defaultConsoleURLString: "https://platform.openai.com/api-keys"
+        defaultConsoleURLString: "https://platform.openai.com/api-keys",
+        deprecatedModelAliases: ["gpt-4.1-mini": "gpt-6-luna"]
     )
 
     public static let deepSeek = AIProviderPreset(
         id: "deepseek",
         title: "DeepSeek",
-        subtitle: "OpenAI-compatible chat endpoint for DeepSeek models.",
+        subtitle: "DeepSeek 官方直连 · 高性价比精讲主力",
         setupHint: "A cost-conscious option for long-context reading help. Add a DeepSeek API key after applying the preset.",
-        category: .direct,
+        category: .official,
         iconSystemName: "bolt.horizontal.circle",
         configuration: AIProviderConfiguration(
             providerKind: .openAICompatible,
@@ -102,41 +118,46 @@ public struct AIProviderPreset: Identifiable, Equatable, Sendable {
             model: "deepseek-flash"
         ),
         recommendedModels: [
-            .init("deepseek-flash", label: "Fast"),
-            .init("deepseek-v4-pro", label: "Pro"),
-            .init("deepseek-chat", label: "Compat")
+            .init("deepseek-flash", label: "Fast · V4.1"),
+            .init("deepseek-v4-pro", label: "Pro")
         ],
         defaultConsoleURLString: "https://platform.deepseek.com/api_keys",
-        additionalMatchingBaseURLs: ["https://api.deepseek.com/v1"]
+        additionalMatchingBaseURLs: ["https://api.deepseek.com/v1"],
+        deprecatedModelAliases: [
+            "deepseek-v4-flash": "deepseek-flash",
+            "deepseek-chat": "deepseek-flash"
+        ]
     )
 
     public static let gemini = AIProviderPreset(
         id: "gemini",
         title: "Gemini",
-        subtitle: "Google AI Studio OpenAI-compatible chat endpoint.",
+        subtitle: "Google AI Studio 直连 · Key 可与 Voice 共用",
         setupHint: "Paste a Google AI Studio API key to use Gemini models for reading explanations and TTS.",
-        category: .direct,
+        category: .official,
         iconSystemName: "wand.and.stars",
         configuration: AIProviderConfiguration(
             providerKind: .openAICompatible,
             endpointKind: .chatCompletions,
             baseURL: "https://generativelanguage.googleapis.com/v1beta/openai",
-            model: "gemini-2.5-flash"
+            model: "gemini-3.8-flash"
         ),
         recommendedModels: [
-            .init("gemini-2.5-flash", label: "Fast"),
-            .init("gemini-3.8-flash", label: "New"),
-            .init("gemini-2.5-pro", label: "Pro")
+            .init("gemini-3.8-flash", label: "Fast"),
+            .init("gemini-4-hydrogen", label: "G4 Fast"),
+            .init("gemini-4-neon", label: "G4 Balanced"),
+            .init("gemini-4-carbon", label: "G4 Pro")
         ],
-        defaultConsoleURLString: "https://aistudio.google.com/apikey"
+        defaultConsoleURLString: "https://aistudio.google.com/apikey",
+        deprecatedModelAliases: ["gemini-2.5-flash": "gemini-3.8-flash"]
     )
 
     public static let anthropic = AIProviderPreset(
         id: "anthropic",
         title: "Anthropic",
-        subtitle: "Native Anthropic Messages API for Claude models.",
+        subtitle: "Anthropic 官方原生接口 · Claude 系列",
         setupHint: "Uses Anthropic's /v1/messages protocol with x-api-key authentication.",
-        category: .direct,
+        category: .official,
         iconSystemName: "text.quote",
         configuration: AIProviderConfiguration(
             providerKind: .openAICompatible,
@@ -147,7 +168,7 @@ public struct AIProviderPreset: Identifiable, Equatable, Sendable {
         recommendedModels: [
             .init("claude-haiku-5-5", label: "Fast"),
             .init("claude-sonnet-5-5", label: "Balanced"),
-            .init("claude-sonnet-4-5", label: "Compat")
+            .init("claude-opus-5-5", label: "Flagship")
         ],
         defaultConsoleURLString: "https://console.anthropic.com/settings/keys",
         additionalMatchingBaseURLs: ["https://api.anthropic.com"]
@@ -156,9 +177,9 @@ public struct AIProviderPreset: Identifiable, Equatable, Sendable {
     public static let kimi = AIProviderPreset(
         id: "kimi-moonshot",
         title: "Kimi / Moonshot",
-        subtitle: "OpenAI-compatible chat endpoint from Moonshot AI.",
+        subtitle: "Kimi 官方直连 · 支持国内/海外节点切换",
         setupHint: "Good for bilingual Chinese-English reading workflows. Choose China or Global to match your API key.",
-        category: .direct,
+        category: .official,
         iconSystemName: "moon.stars",
         configuration: AIProviderConfiguration(
             providerKind: .openAICompatible,
@@ -183,22 +204,22 @@ public struct AIProviderPreset: Identifiable, Equatable, Sendable {
         recommendedModels: [
             .init("kimi-k3.1-pro-highspeed", label: "Fast"),
             .init("kimi-k3.1-pro", label: "Pro"),
-            .init("kimi-k2.6", label: "Compat")
+            .init("kimi-k3", label: "Standard")
         ]
     )
 
     public static let qwen = AIProviderPreset(
         id: "qwen-dashscope",
         title: "Qwen / Bailian",
-        subtitle: "Alibaba Cloud Bailian / Model Studio compatible endpoint.",
+        subtitle: "阿里云百炼官方直连 · 支持国内/海外节点",
         setupHint: "Choose China for Bailian (aliyuncs.com) or Global for Model Studio international accounts.",
-        category: .direct,
+        category: .official,
         iconSystemName: "cloud",
         configuration: AIProviderConfiguration(
             providerKind: .openAICompatible,
             endpointKind: .chatCompletions,
             baseURL: "https://dashscope.aliyuncs.com/compatible-mode/v1",
-            model: "qwen-plus"
+            model: "qwen3.6-flash"
         ),
         regions: [
             .init(
@@ -215,18 +236,18 @@ public struct AIProviderPreset: Identifiable, Equatable, Sendable {
             )
         ],
         recommendedModels: [
-            .init("qwen-plus", label: "Balanced"),
-            .init("qwen-turbo", label: "Fast"),
-            .init("qwen-max", label: "Max")
+            .init("qwen3.6-flash", label: "Fast"),
+            .init("qwen3.6-plus", label: "Balanced"),
+            .init("qwen4-max", label: "Flagship")
         ]
     )
 
     public static let glmZhipu = AIProviderPreset(
         id: "glm-zhipu",
         title: "GLM / Zhipu",
-        subtitle: "OpenAI-compatible chat endpoint for Zhipu / Z.ai GLM models.",
+        subtitle: "智谱 GLM / Z.ai 直连 · 支持国内/海外节点",
         setupHint: "Choose China (bigmodel.cn) or Global (z.ai) to match where your API key was created.",
-        category: .direct,
+        category: .official,
         iconSystemName: "cpu",
         configuration: AIProviderConfiguration(
             providerKind: .openAICompatible,
@@ -251,16 +272,16 @@ public struct AIProviderPreset: Identifiable, Equatable, Sendable {
         recommendedModels: [
             .init("glm-5.3-flash", label: "Fast"),
             .init("glm-5.3", label: "Pro"),
-            .init("glm-5.1", label: "Compat")
+            .init("glm-5.4", label: "New")
         ]
     )
 
     public static let minimax = AIProviderPreset(
         id: "minimax",
         title: "MiniMax",
-        subtitle: "OpenAI-compatible chat endpoint for MiniMax M-series models.",
+        subtitle: "MiniMax 官方直连 · 支持国内/海外节点",
         setupHint: "Choose China (minimaxi.com) or Global (minimax.io) to match your MiniMax account.",
-        category: .direct,
+        category: .official,
         iconSystemName: "waveform",
         configuration: AIProviderConfiguration(
             providerKind: .openAICompatible,
@@ -285,27 +306,27 @@ public struct AIProviderPreset: Identifiable, Equatable, Sendable {
         recommendedModels: [
             .init("MiniMax-M4-Highspeed", label: "Fast"),
             .init("MiniMax-M4", label: "Pro"),
-            .init("MiniMax-M3", label: "Compat")
+            .init("MiniMax-M3.1-Flash", label: "Lite")
         ]
     )
 
     public static let openRouter = AIProviderPreset(
         id: "openrouter",
         title: "OpenRouter",
-        subtitle: "Unified multi-model router across frontier & open models.",
+        subtitle: "多模型聚合平台 · 一张 Key 用多家模型",
         setupHint: "Use one OpenRouter key to switch between DeepSeek, Gemini, Claude, and more.",
-        category: .routers,
+        category: .proxyAndCustom,
         iconSystemName: "arrow.triangle.branch",
         configuration: AIProviderConfiguration(
             providerKind: .openAICompatible,
             endpointKind: .chatCompletions,
             baseURL: "https://openrouter.ai/api/v1",
-            model: "deepseek/deepseek-chat"
+            model: "google/gemini-3.8-flash"
         ),
         recommendedModels: [
-            .init("deepseek/deepseek-chat", label: "Value"),
-            .init("google/gemini-2.5-flash", label: "Fast"),
-            .init("anthropic/claude-sonnet-4.5", label: "Quality")
+            .init("google/gemini-3.8-flash", label: "Fast"),
+            .init("anthropic/claude-sonnet-5.5", label: "Quality"),
+            .init("deepseek/deepseek-v4-pro-0813", label: "DeepSeek")
         ],
         defaultConsoleURLString: "https://openrouter.ai/settings/keys"
     )
@@ -313,15 +334,15 @@ public struct AIProviderPreset: Identifiable, Equatable, Sendable {
     public static let siliconFlow = AIProviderPreset(
         id: "siliconflow",
         title: "SiliconFlow",
-        subtitle: "Fast hosted open-weight models with China and Global endpoints.",
+        subtitle: "硅基流动聚合平台 · 支持国内/海外节点",
         setupHint: "Choose China (.cn) or Global (.com) to match your SiliconFlow API key.",
-        category: .routers,
+        category: .proxyAndCustom,
         iconSystemName: "point.3.connected.trianglepath.dotted",
         configuration: AIProviderConfiguration(
             providerKind: .openAICompatible,
             endpointKind: .chatCompletions,
             baseURL: "https://api.siliconflow.cn/v1",
-            model: "deepseek-ai/DeepSeek-V3"
+            model: "deepseek-ai/DeepSeek-V4.1-Flash"
         ),
         regions: [
             .init(
@@ -338,17 +359,18 @@ public struct AIProviderPreset: Identifiable, Equatable, Sendable {
             )
         ],
         recommendedModels: [
-            .init("deepseek-ai/DeepSeek-V3", label: "Popular"),
-            .init("Qwen/Qwen3-32B", label: "Fast")
+            .init("deepseek-ai/DeepSeek-V4.1-Flash", label: "Fast"),
+            .init("deepseek-ai/DeepSeek-V4-Pro", label: "Pro"),
+            .init("Qwen/Qwen3-32B", label: "Qwen")
         ]
     )
 
     public static let custom = AIProviderPreset(
         id: "openai-compatible-custom",
         title: "Custom",
-        subtitle: "For proxies, gateways, or local OpenAI/Anthropic services.",
+        subtitle: "手动接入中转站、内网网关或本地 Ollama",
         setupHint: "Use this when your provider gives you a custom Base URL and exact model name.",
-        category: .custom,
+        category: .proxyAndCustom,
         iconSystemName: "slider.horizontal.3",
         configuration: AIProviderConfiguration(
             providerKind: .openAICompatible,
@@ -397,9 +419,10 @@ public struct AIProviderPreset: Identifiable, Equatable, Sendable {
 
     public static func healLegacyConfiguration(_ configuration: AIProviderConfiguration) -> AIProviderConfiguration {
         var copy = configuration.normalized
-        if matchingPreset(for: copy).id == deepSeek.id,
-           copy.model.trimmingCharacters(in: .whitespacesAndNewlines) == "deepseek-v4-flash" {
-            copy.model = "deepseek-flash"
+        let preset = matchingPreset(for: copy)
+        let trimmedModel = copy.model.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let replacement = preset.deprecatedModelAliases[trimmedModel] {
+            copy.model = replacement
         }
         return copy
     }

@@ -9,7 +9,7 @@ Display name: `MurMur Reader`. Internal package, storage, and Keychain identifie
 MurMur Reader is currently a macOS-first private beta.
 
 - Current verified product target: macOS 14+ on Apple Silicon.
-- Current local app version: `0.45.0` build `45`.
+- Current local app version: `0.46.0` build `46`.
 - Current distribution state: local ad-hoc signed `.app` for owner/developer testing.
 - Friend beta scope: one trusted macOS tester first, using the guide in `Docs/friend-beta-test-guide.md`.
 - Technical tester path: GitHub clone + CLI/agent quickstart in `Docs/technical-tester-quickstart.md`.
@@ -214,16 +214,16 @@ The default provider is official OpenAI:
 - Provider: `OpenAI`
 - API type: `Responses`
 - Base URL: `https://api.openai.com/v1`
-- Model: `gpt-4.1-mini`
+- Model: `gpt-6-luna`
 
-Settings now opens a 3-tab studio (`Models | Voice | General`) instead of a single technical form:
+Settings opens a modular 3-tab studio (`Models | Voice | General`):
 
-- **Models tab** features a master-detail workspace with 11 provider presets (`OpenAI`, `DeepSeek`, `Gemini`, `Anthropic`, `Kimi / Moonshot`, `Qwen / Bailian`, `GLM / Zhipu`, `MiniMax`, `OpenRouter`, `SiliconFlow`, and `Custom`). Dual-region providers (`Kimi`, `Qwen`, `GLM`, `MiniMax`, `SiliconFlow`) default to `China` and offer a 1-click `China | Global` capsule switch plus `Get Key ↗` console links.
-- **3-in-1 Model Selection**: type any model name (with zero mid-typing mutation), click a curated recommended model pill directly below the field, or click `Fetch` to query `GET /models` and pick from a searchable popover list.
-- **Protocol & Advanced Details**: supports `Chat Completions` (`/chat/completions`), `OpenAI Responses` (`/responses`), and native `Anthropic Messages` (`/v1/messages` with `x-api-key` and `anthropic-version: 2023-06-01`). Non-custom presets provide a 1-click `Reset Default` action whenever `Base URL`, `Protocol`, or `Model` diverges from factory defaults.
-- **Safe Inspector Isolation & Fast Handshake**: clicking providers in the left sidebar previews/edits their draft configuration without disrupting your active Reader provider until you click `Test & Activate`, `Use Provider`, or `Activate Anyway`. `Test & Activate` runs a lightweight 15s handshake (`Reply with OK.`) displaying round-trip latency (`Connected · 380 ms`).
-- **Plain-Chinese Diagnostics**: failures classify `402` balance/quota, region-aware `401/403` key errors, `404/400` missing models, protocol mismatches, and network/TLS issues in plain Chinese alongside a copyable, secret-redacted `Server detail` box.
-- **Voice & General tabs**: `Voice` houses offline/neural TTS engine selection (automatically reusing saved OpenAI or Gemini keys from `Models` when no dedicated speech key is set), tone style, accent, speed, `Test Voice`, and `Audio Cache`; `General` houses Updates (`0.45.0` build `45`) and the local-first Privacy summary.
+- **Models tab** features a master-detail workspace with 11 provider presets grouped into `OFFICIAL` (`OpenAI`, `DeepSeek`, `Gemini`, `Anthropic`, `Kimi / Moonshot`, `Qwen / Bailian`, `GLM / Zhipu`, `MiniMax`) and `PROXY & CUSTOM` (`OpenRouter`, `SiliconFlow`, `Custom`). Dual-region providers default to `China` and offer a 1-click `China | Global` capsule switch plus `Get Key ↗` console links.
+- **Combo Model Selection & 24h Persistent Cache**: type any model name (with zero mid-typing mutation), click a curated recommended model pill directly below the field, or click `Models ▾` / `Sync` to pick from `官方推荐` and `账号可用模型` backed by `DiscoveredModelsCache.json` (which captures both Chat and TTS models from one `GET /models` call and silently auto-syncs inside Settings for presets with saved keys).
+- **Protocol & Advanced Details**: supports `Chat Completions` (`/chat/completions`), `OpenAI Responses` (`/responses`), and native `Anthropic Messages` (`/v1/messages` with `x-api-key` and `anthropic-version: 2023-06-01`). Official & proxy presets lock `Protocol` as read-only (`预设已锁定`) to prevent misconfiguration, while `Custom` exposes the 3-option protocol menu with a 1-line Chinese explanation. Non-custom presets provide a 1-click `Reset Default` action whenever `Base URL` or `Model` diverges from factory defaults.
+- **Safe Inspector Isolation & Fast Handshake**: clicking providers in the left sidebar previews/edits their draft configuration without disrupting your active `Explain:` provider until you click `Test & Activate`, `Use Provider`, or `Activate Anyway`. `Test & Activate` runs a lightweight 15s handshake (`Reply with OK.`) displaying round-trip latency (`Connected · 380 ms`).
+- **Plain-Chinese Diagnostics & 1-Click Model Recovery**: failures classify `402` balance/quota, region-aware `401/403` key errors, `404/400` unsupported models (offering a 1-click `改用 <defaultModel> 并重测` button), protocol mismatches, and network/TLS issues in plain Chinese alongside a copyable, secret-redacted `Server detail` box.
+- **Voice & General tabs**: `Voice` houses offline/neural TTS engine selection (automatically reusing saved OpenAI or Gemini keys from `Models` even when Explain uses another provider), open data-driven TTS model selection (`gemini-3.8-flash-lite-tts` default plus live-discovered TTS models), explicit gender-labeled voices decoupled from `Style`, Accent, Speed, `Test Voice` with inline latency/fallback telemetry, and `Audio Cache`; `General` houses Updates (`0.46.0` build `46`) and the local-first Privacy summary.
 
 ## Layout Presets
 

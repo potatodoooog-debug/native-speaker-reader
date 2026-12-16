@@ -116,22 +116,19 @@ If the app is reopened with the demo article selected and no key is saved, the E
 
 If you import your own text, screenshot, or PDF while no key is saved, the Explain panel should not offer Preview for that imported document. It should show a gentle live-provider setup prompt with an `Open Settings` action.
 
-## Normal App Path (R87 Settings & External Model Studio)
+## Normal App Path (R88 Settings & Voice Clarity)
 
-Expected purpose: verify the 3-tab (`Models | Voice | General`) Settings studio, safe inspector isolation, `China | Global` region switching, 3-in-1 model picker, fast `Test & Activate`, and plain-Chinese diagnostics.
+Expected purpose: verify the modular 3-tab (`Models | Voice | General`) Settings studio, 2-group sidebar, Combo `Models ▾` picker with persistent `/models` cache, 1-click 400 model recovery, locked `Protocol` on official/proxy presets, open TTS model & gendered voice pickers, and inline `Voice` latency/fallback banner.
 
 1. Launch normal mode and open Settings from the toolbar gear button or `Command + ,`.
-2. Confirm the top bar shows `Models | Voice | General` and a trailing `Done` button, with `Models` displaying 11 providers grouped under `PROVIDERS`, `ROUTERS`, and `CUSTOM`.
-3. Select `DeepSeek` in the left sidebar without entering a key yet: confirm `deepseek-flash` is the default model, recommended pills (`deepseek-flash`, `deepseek-v4-pro`, `deepseek-chat`) sit directly below the Model field, and clicking `DeepSeek` does NOT overwrite `Active: ...` in the sticky bottom bar.
-4. Select `Kimi / Moonshot` (or `Qwen` / `GLM` / `MiniMax` / `SiliconFlow`): confirm the `China | Global` capsule appears in the top-right header beside `Get Key ↗`, toggling between `China` and `Global` updates `Advanced` Base URL cleanly, and editing `Model` or `Base URL` allows spaces without jumping or snapping back mid-typing.
-5. Expand `Advanced`, edit `Base URL` or `Protocol`, and confirm the `Modified` badge and `Reset Default` button restore the factory preset defaults cleanly.
-6. Paste a key (test the eye toggle on the unsaved draft; verify it resets when switching providers or saving), click `Fetch` to load available models into the searchable `N available ▾` popover, and click `Test & Activate`:
-   - On success: confirm `Connected · <ms> ms` appears and the active indicator dot (`●`) moves to that provider.
-   - On failure (e.g. `401` or `402`): confirm a plain-Chinese diagnostic card with `排查建议` and redacted `Server detail` (`Copy`) appears while preserving your previously working active provider.
-7. Switch to the `Voice` tab: select `Gemini` (or `OpenAI`) when a matching provider key is already saved in `Models` and confirm it shows `Using your saved Gemini API key` (or `OpenAI API key`).
-8. Switch to the `General` tab: confirm `Version` displays `0.45.0 (build 45)` alongside `Updates` and `Privacy`.
+2. Confirm the top bar shows `Models | Voice | General` and `Done`, and the `Models` sidebar shows 2 groups (`OFFICIAL` with 8 official providers and `PROXY & CUSTOM` with `OpenRouter`, `SiliconFlow`, and `Custom`).
+3. Select `Gemini` (or `DeepSeek`): confirm late-2026 default models (`gemini-3.8-flash` / `deepseek-flash`), expand `Advanced`, and confirm `Protocol` is read-only (`预设已锁定`) with a 1-line Chinese protocol note; select `Custom` and confirm `Protocol` exposes the interactive 3-option menu with a live 1-line Chinese explanation.
+4. Click `Models ▾` next to the model input to open the unified picker (`官方推荐` + `账号可用模型`), or click `Sync` when a key is saved to refresh and persist both Chat and TTS models across Settings reopen.
+5. On a non-custom preset, if `Test & Activate` hits a 400 unsupported-model error (e.g. a mistyped model ID), confirm the diagnostic card shows `模型名称不受支持或不存在 (400)` and a 1-click `改用 <defaultModel> 并重测` button.
+6. Switch to the `Voice` tab: confirm the quiet top strip explains that `朗读独立于精讲`, select `Gemini` with `3.8 Flash Lite · 极速推荐` and a gendered voice (`Kore · 女声（沉稳清晰）` or `Charon · 男声（沉稳播音）`), switch `Style` (`Natural` / `Storyteller` / `Coach`) confirming voice selection stays locked, and click `Test Voice` to verify the inline green latency strip (`· <ms> ms`) or warm amber Chinese fallback banner directly beneath `Test Voice`.
+7. Switch to the `General` tab: confirm `Version` displays `0.46.0 (build 46)` alongside `Updates` and `Privacy`.
 
-Pass criteria: Settings cleanly isolates draft browsing from the active Reader provider, handles spaces and empty edits naturally, redacts secrets in `Server detail`, and switches smoothly across `Models | Voice | General`.
+Pass criteria: Settings cleanly isolates Explain (`Models`) from Pronunciation (`Voice`), protects official protocols, caches `/models` for both Chat & TTS, locks voice gender across styles, and reports real latency or plain-Chinese fallback inline.
 
 ## R85 Reader & Explain Studio + Offline Speech Checks
 

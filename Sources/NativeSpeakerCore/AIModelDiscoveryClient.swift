@@ -1,7 +1,25 @@
 import Foundation
 
+public struct AIModelDiscoveryCatalog: Equatable, Sendable {
+    public var chatModels: [String]
+    public var ttsModels: [String]
+
+    public init(chatModels: [String], ttsModels: [String] = []) {
+        self.chatModels = chatModels
+        self.ttsModels = ttsModels
+    }
+}
+
 public protocol AIModelDiscoveryClientProtocol: Sendable {
     func fetchModels(configuration: AIProviderConfiguration, apiKey: String) async throws -> [String]
+    func fetchModelCatalog(configuration: AIProviderConfiguration, apiKey: String) async throws -> AIModelDiscoveryCatalog
+}
+
+public extension AIModelDiscoveryClientProtocol {
+    func fetchModelCatalog(configuration: AIProviderConfiguration, apiKey: String) async throws -> AIModelDiscoveryCatalog {
+        let models = try await fetchModels(configuration: configuration, apiKey: apiKey)
+        return AIModelDiscoveryCatalog(chatModels: models, ttsModels: [])
+    }
 }
 
 public struct AIModelDiscoveryClient: AIModelDiscoveryClientProtocol {
@@ -17,7 +35,27 @@ public struct AIModelDiscoveryClient: AIModelDiscoveryClientProtocol {
         "babbage-002",
         "davinci-002",
         "audio-preview",
-        "realtime"
+        "realtime",
+        "imagen",
+        "veo",
+        "aqa",
+        "rerank",
+        "bge-",
+        "flux",
+        "stable-diffusion",
+        "sora",
+        "transcribe",
+        "speech",
+        "live-",
+        "-live"
+    ]
+
+    private static let ttsExcludedSubstrings = [
+        "embedding",
+        "whisper",
+        "realtime",
+        "live-",
+        "-live"
     ]
 
     public init(session: URLSession = .shared, timeoutInterval: TimeInterval = 12) {
@@ -67,6 +105,10 @@ public struct AIModelDiscoveryClient: AIModelDiscoveryClientProtocol {
     }
 
     public func fetchModels(configuration: AIProviderConfiguration, apiKey: String) async throws -> [String] {
+        try await fetchModelCatalog(configuration: configuration, apiKey: apiKey).chatModels
+    }
+
+    public func fetchModelCatalog(configuration: AIProviderConfiguration, apiKey: String) async throws -> AIModelDiscoveryCatalog {
         let trimmedKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedKey.isEmpty else {
             throw AIClientError.missingAPIKey
@@ -94,18 +136,18 @@ public struct AIModelDiscoveryClient: AIModelDiscoveryClientProtocol {
             throw AIClientError.requestFailed(httpResponse.statusCode, message)
         }
 
-        return try Self.parseModels(
+        return try Self.parseModelCatalog(
             from: data,
             endpointURL: endpointURL,
             recommendedOrder: AIProviderPreset.matchingPreset(for: normalized).recommendedModels.map(\.id)
         )
     }
 
-    private static func parseModels(
+    private static func parseModelCatalog(
         from data: Data,
         endpointURL: URL,
         recommendedOrder: [String]
-    ) throws -> [String] {
+    ) throws -> AIModelDiscoveryCatalog {
         guard let jsonObject = try? JSONSerialization.jsonObject(with: data) else {
             throw AIClientError.invalidResponse
         }
@@ -138,13 +180,26 @@ public struct AIModelDiscoveryClient: AIModelDiscoveryClientProtocol {
             deduplicated.append(cleaned)
         }
 
-        let filtered = deduplicated.filter { modelID in
+        let ttsModelsRaw = deduplicated.filter { modelID in
+            let lowered = modelID.lowercased()
+            return lowered.contains("tts")
+                && !ttsExcludedSubstrings.contains(where: { lowered.contains($0) })
+        }
+        let ttsPriorityOrder = SpeechModelOption.catalog(for: .gemini).map(\.id)
+            + SpeechModelOption.catalog(for: .openAI).map(\.id)
+        let prioritizedTTSModels = prioritize(ttsModelsRaw, recommendedOrder: ttsPriorityOrder)
+
+        let filteredChat = deduplicated.filter { modelID in
             let lowered = modelID.lowercased()
             return !excludedSubstrings.contains(where: { lowered.contains($0) })
         }
+        let chatPool = filteredChat.isEmpty && prioritizedTTSModels.isEmpty ? deduplicated : filteredChat
+        let prioritizedChatModels = prioritize(chatPool, recommendedOrder: recommendedOrder)
 
-        let candidatePool = filtered.isEmpty ? deduplicated : filtered
-        return prioritize(candidatePool, recommendedOrder: recommendedOrder)
+        return AIModelDiscoveryCatalog(
+            chatModels: prioritizedChatModels,
+            ttsModels: prioritizedTTSModels
+        )
     }
 
     private static func prioritize(_ models: [String], recommendedOrder: [String]) -> [String] {
