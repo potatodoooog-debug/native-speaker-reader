@@ -6,6 +6,43 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R90 - Pure Reading & Clean Voice Upgrade
+
+Date: 2026-12-21
+
+Tag: `r90-pure-reading-clean-voice`
+
+Purpose: deliver independent zero-width collapsible `Library` and `Explain` panels, eliminate the `Layout` vs `Focus` toolbar collision, add `720pt` MacBook half-screen ergonomics and reading/speech keyboard shortcuts (`⌘\`, `⌥⌘\`, `⇧⌘R`, `⌥⌘L`, `Esc`), and fix the root cause of Gemini TTS reading English prompt instructions aloud before selected text (`0.47.0` build `47`).
+
+Implemented:
+
+- Added `Sources/NativeSpeakerCore/WorkspaceLayout.swift` (`WorkspaceColumnBounds`, `WorkspaceColumnConstraints`, `WorkspaceColumnProportions`, `WorkspacePanelVisibility`, `WorkspaceColumnWidths`, `WorkspaceLayoutCalculator`) handling all 4 panel-visibility modes (`3-col`, `Reader+Explain`, `Library+Reader`, `Pure Reader`), exact `5pt` divider accounting, `720pt` narrow-window floor scaling, and hidden-column proportion preservation during 2-column handle drags.
+- Updated `Sources/NativeSpeakerCore/SpeechSynthesisClient.swift` so Gemini `parts[0].text` is strictly verbatim user text, accent/style/emotion directives travel via structured `parts[0].speechMetadata.style` (omitted upfront for legacy `2.5` models), and HTTP 400 `speechMetadata` schema rejections automatically retry once without `speechMetadata` while keeping text verbatim.
+- Updated `Sources/NativeSpeakerCore/SpeechAudioCache.swift` with `geminiCacheNamespace = "gemini-v2"` so previously cached Gemini WAV clips containing spoken prompt prefixes are bypassed without disturbing OpenAI, xAI Grok, or Custom caches.
+- Refactored `LayoutPreset.swift`, `NativeSpeakerReaderApp.swift`, `ContentView.swift`, `RootView.swift`, `ReaderViewModel.swift`, and `Scripts/package-macos-app.sh` (`0.47.0` build `47`): persisted `@AppStorage` `isLibraryVisible` / `isExplainVisible` toggles with ephemeral `isExplainFocus`, single persistent `ReaderPane` identity inside `HStack(spacing: 0)`, leading `[sidebar.left]` and trailing `[sidebar.right]` icon toggles, merged `Layout` menu (`All Panels`, `Pure Reader`, `Explain Focus`) removing the separate `Focus` menu, smart auto-expand on `Explain ⌘↩` and `★ N` review jumps, `720×640` min window size, shortcuts (`⌘\`, `⌥⌘\`, `⇧⌘R`, `⌥⌘L`), and Swift-6-safe `Esc` local key monitor for stopping speech.
+- Added 5 deterministic TDD checks in `Sources/NativeSpeakerCoreChecks/main.swift` using temp dirs and `StubURLProtocol` (zero real Keychain/live API/production storage) and completed Light & Dark headless visual inspection across `1320×840` and `720×760` (`3-col`, `Reader+Explain`, `Pure Reader`).
+- Synced `STATE.md`, `README.md`, `Docs/manual-app-smoke-test.md`, `Docs/friend-beta-test-guide.md`, `Docs/friend-beta-handoff-message.md`, and `Docs/technical-tester-quickstart.md` to `0.47.0` build `47`.
+
+User value:
+
+- Readers can collapse `Library` and/or `Explain` down to zero-width for calm 2-column or Pure Reader immersion (even on a `720pt` MacBook half-screen) without losing scroll position, PDF zoom, or active selection, and stop playback immediately with `Esc`.
+- Gemini 3.8 TTS now reads only the selected English text verbatim with no spoken `"Read aloud (...):"` prefix, and stale pre-R90 cached audio is invalidated automatically.
+
+Verification:
+
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `swift run NativeSpeakerExplainQualityChecks`
+- `swift run NativeSpeakerSmokeTests`
+- `Scripts/verify-round.sh --no-ai-validation`
+- `git diff --check`
+- Headless visual aesthetic gate (`1320×840` & `720×760`, Light & Dark, 5 layout states; temporary `/tmp/nsr-r90-*.png` cleaned after review)
+- `NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh` + `codesign --verify --deep --strict "dist/MurMur Reader.app"` (`0.47.0` build `47`)
+
+Reusable lesson:
+
+- Keep `ReaderPane` in one persistent structural slot (never switching between separate `if/else` workspace builders) so toggling sidebars preserves AppKit `NSTextView`/`PDFView` scroll and selection state natively; keep `NSEvent.addLocalMonitorForEvents` closures Swift-6-safe by extracting primitive key fields before calling `MainActor.assumeIsolated`.
+
 ## R89 - Friend Beta & Agent-Install Readiness
 
 Date: 2026-12-16

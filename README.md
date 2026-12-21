@@ -36,7 +36,7 @@ open "dist/MurMur Reader.app"
 MurMur Reader is currently a macOS-first private beta.
 
 - Current verified product target: macOS 14+ on Apple Silicon.
-- Current local app version: `0.46.0` build `46`.
+- Current local app version: `0.47.0` build `47`.
 - Current distribution state: local ad-hoc signed `.app` built from GitHub for owner and friend-beta testing.
 - Friend beta primary path: GitHub + AI Agent / CLI local install (`Quick Install` above, `Docs/technical-tester-quickstart.md`, `Docs/friend-beta-test-guide.md`, and `Docs/friend-beta-handoff-message.md`) with built-in local Git `Update & Relaunch`.
 - Not public-release ready yet: Developer ID signing, notarization, DMG or Sparkle public release distribution, Intel Mac validation, and Mac App Store distribution are still deferred.
@@ -48,7 +48,7 @@ MurMur Reader is currently a macOS-first private beta.
 - Import pasted text, screenshots/images, and PDFs (including multi-file `Import` and drag-and-drop on Bookshelf).
 - Browse your entire library in the Dedicated Bookshelf (`Command + 0` or toolbar `Bookshelf` / `Reader`), featuring async PDF page-1 and top-aligned screenshot covers, reading progress, format filters, live search, 4 sort modes, Grid/List toggle, inline-validated Rename, and direct `★ N` favorites review jumps.
 - Customize Text/Screenshot reading typography in the Reader `Aa` popover (`Sans`/`Serif`, `14–22pt`, line spacing, centered reading width, and Light/Dark-adaptive `System`/`Warm Paper`/`Crisp` paper tones), and navigate PDFs with `Page X / N` jump, `− / Fit / +` zoom, and conditional `Outline` TOC popovers.
-- Trigger `Explain ⌘↩`, `Listen` (offline `AVSpeechSynthesizer` with interjection anti-spelling cleanup by default, or optional expressive neural TTS via `Gemini`, `xAI Grok`, `OpenAI`, or `Custom` `/audio/speech` with `Natural`/`Storyteller`/`Coach` styles, 50 MB / 200-clip disk LRU cache, and automatic offline fallback), or `Copy` directly from the floating liquid-glass pill near your Text or PDF selection.
+- Trigger `Explain ⌘↩`, `Listen` (`⌥⌘L`, press `Esc` anytime to stop; offline `AVSpeechSynthesizer` with interjection anti-spelling cleanup by default, or optional expressive neural TTS via `Gemini` with verbatim text + structured `speechMetadata.style` and `gemini-v2` cache namespace, `xAI Grok`, `OpenAI`, or `Custom` `/audio/speech` with `Natural`/`Storyteller`/`Coach` styles, 50 MB / 200-clip disk LRU cache, and automatic offline fallback), or `Copy` directly from the floating liquid-glass pill near your Text or PDF selection.
 - Extract text locally with PDFKit and Vision OCR.
 - Select words, sentences, or paragraphs in the reader.
 - Send only the selection plus nearby context to your configured AI provider (OpenAI, DeepSeek, Gemini, Anthropic, Kimi, Qwen, GLM, MiniMax, OpenRouter, SiliconFlow, or Custom) for structured Chinese explanations.
@@ -57,8 +57,8 @@ MurMur Reader is currently a macOS-first private beta.
 - Review notes in the `Explain | History` segmented right panel with unified editorial study notes, speakable/copyable `可复用表达` phrase capsules, contextual Follow-up Q&A (`追问笔记`) with focus-revealed Chinese quick prompts, and instant History search (`All` / `Favorites` / `This Book`).
 - Jump from newly saved text Favorites or History items back to the original passage with a temporary Reader highlight.
 - Review History and Favorites comfortably across balanced, reader-focused, and explain-focused layouts after the latest desktop app polish pass.
-- Switch between saved layout presets for reading-focused, balanced, review, split-screen, or custom workflows.
-- Switch into temporary Reader Focus or Explain Focus workspaces.
+- Collapse the left `Library` sidebar (`⌘\`) and/or right `Explain` panel (`⌥⌘\`) to zero width via the toolbar `sidebar.left` / `sidebar.right` toggles, or jump into lossless `Pure Reader` (`⇧⌘R`), down to a `720×640` MacBook half-screen window without losing scroll position or selection.
+- Switch between saved column presets (`Reading Focus`, `Balanced`, `Review Mode`, `Split Screen`, `Custom`) and workspace modes (`All Panels`, `Pure Reader`, `Explain Focus`) from the unified `Layout` menu.
 
 ## Project Layout
 
@@ -247,7 +247,7 @@ Settings opens a modular 3-tab studio (`Models | Voice | General`):
 - **Protocol & Advanced Details**: supports `Chat Completions` (`/chat/completions`), `OpenAI Responses` (`/responses`), and native `Anthropic Messages` (`/v1/messages` with `x-api-key` and `anthropic-version: 2023-06-01`). Official & proxy presets lock `Protocol` as read-only (`预设已锁定`) to prevent misconfiguration, while `Custom` exposes the 3-option protocol menu with a 1-line Chinese explanation. Non-custom presets provide a 1-click `Reset Default` action whenever `Base URL` or `Model` diverges from factory defaults.
 - **Safe Inspector Isolation & Fast Handshake**: clicking providers in the left sidebar previews/edits their draft configuration without disrupting your active `Explain:` provider until you click `Test & Activate`, `Use Provider`, or `Activate Anyway`. `Test & Activate` runs a lightweight 15s handshake (`Reply with OK.`) displaying round-trip latency (`Connected · 380 ms`).
 - **Plain-Chinese Diagnostics & 1-Click Model Recovery**: failures classify `402` balance/quota, region-aware `401/403` key errors, `404/400` unsupported models (offering a 1-click `改用 <defaultModel> 并重测` button), protocol mismatches, and network/TLS issues in plain Chinese alongside a copyable, secret-redacted `Server detail` box.
-- **Voice & General tabs**: `Voice` houses offline/neural TTS engine selection (automatically reusing saved OpenAI or Gemini keys from `Models` even when Explain uses another provider), open data-driven TTS model selection (`gemini-3.8-flash-lite-tts` default plus live-discovered TTS models), explicit gender-labeled voices decoupled from `Style`, Accent, Speed, `Test Voice` with inline latency/fallback telemetry, and `Audio Cache`; `General` houses Updates (`0.46.0` build `46`) and the local-first Privacy summary.
+- **Voice & General tabs**: `Voice` houses offline/neural TTS engine selection (automatically reusing saved OpenAI or Gemini keys from `Models` even when Explain uses another provider), open data-driven TTS model selection (`gemini-3.8-flash-lite-tts` default plus live-discovered TTS models, verbatim text + structured `speechMetadata.style` with HTTP 400 fallback and `gemini-v2` cache), explicit gender-labeled voices decoupled from `Style`, Accent, Speed, `Test Voice` with inline latency/fallback telemetry, and `Audio Cache`; `General` houses Updates (`0.47.0` build `47`) and the local-first Privacy summary.
 
 ## Layout Presets
 
@@ -267,21 +267,27 @@ The standard three-column workspace uses app-controlled column proportions so pr
 
 Drag the slim handles between Library / Reader / Explain to adjust the current workspace. The handles highlight on hover and use a left-right resize cursor on macOS. Choose `Layout` > `Save Current Layout` to persist that ratio as `Custom`. The `Custom Layout` section in the menu shows whether a saved custom ratio is available. The app window has a default size, minimum size, and macOS frame autosave so the last window size and position are restored on the next launch.
 
-## Focus Mode
+## Collapsible Panels & Unified `Layout` Menu
 
-Use the app toolbar's `Focus` menu to switch between temporary workspace modes:
+Use the native toolbar toggles (`sidebar.left` on the left, `sidebar.right` on the right) or keyboard shortcuts to adapt the workspace cleanly down to a `720×640` MacBook half-screen window — switching between 3-column, 2-column, and 1-column `Pure Reader` keeps the active `Reader` mounted so scroll position, PDF zoom, and selections stay intact:
 
-- `Standard`: normal Library / Reader / Explain workspace.
-- `Reader Focus`: keeps Library and Reader visible while hiding Explain.
-- `Explain Focus`: shows the Explain panel as the main workspace for review.
+- `⌘\`: Toggle left `Library` sidebar (zero-width pure hide, persisted across restarts).
+- `⌥⌘\`: Toggle right `Explain` panel (zero-width pure hide, persisted across restarts; `Explain ⌘↩` auto-expands `Explain` without reopening a collapsed `Library`).
+- `⇧⌘R`: Toggle `Pure Reader` (hides both sidebars and restores your previous panel state on second press).
+- `⌥⌘L`: Listen to the current selection (or stop active playback if nothing is selected).
+- `Esc`: Stop active or loading speech immediately (without interfering with sheets, popovers, or text editing).
 
-Focus mode is not a saved layout preset. It is a temporary way to get a near full-screen reading or review surface. Choosing a `Layout` preset returns the app to `Standard` and rebuilds the split view so preset changes are applied visibly.
+The unified `Layout` menu combines saved proportion presets (which respect your current collapsed/expanded panel visibility) with a bottom `Workspace` section:
 
-When `History Detail` is open in Explain Focus, MurMur Reader treats it as a review surface: the empty selection prompt and disabled explain action are hidden, and the explanation content uses a constrained reading width instead of stretching across the whole window.
+- `All Panels`: restore `Library`, `Reader`, and `Explain` together.
+- `Pure Reader`: hide both `Library` and `Explain` for distraction-free reading.
+- `Explain Focus`: show `Explain` as a temporary full-window review surface (ephemeral, never locked in across restarts).
+
+When `History Detail` is open in `Explain Focus`, MurMur Reader treats it as a review surface: the empty selection prompt and disabled explain action are hidden, and the explanation content uses a constrained reading width instead of stretching across the whole window.
 
 Saved History Detail explanations use a review-oriented reading treatment: the original selection is shown as a quiet quote block, explanation sections have clearer spacing, and reusable phrases are presented as short review lines.
 
-Toolbar controls show an in-app hover hint. Hover over `Demo`, `Layout`, `Focus`, `Paste Text`, `Import`, or `Settings` to see the control name and purpose without relying on delayed macOS system tooltips.
+Toolbar controls show an in-app hover hint. Hover over `Demo`, the sidebar toggles, `Bookshelf`, `Layout`, `Paste Text`, `Import`, or `Settings` to see the control name and purpose without relying on delayed macOS system tooltips.
 
 ## AI Validation
 

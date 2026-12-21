@@ -53,13 +53,13 @@ Pass criteria: the `.app` launches by double-click / `open`, shows the normal re
 
 ## Friend Beta Handoff Check
 
-Expected purpose: prepare trusted macOS friends (technical or non-technical with an AI Agent) to install and test `0.46.0` via GitHub without exposing secrets or breaking built-in `Update & Relaunch`.
+Expected purpose: prepare trusted macOS friends (technical or non-technical with an AI Agent) to install and test `0.47.0` via GitHub without exposing secrets or breaking built-in `Update & Relaunch`.
 
 1. Read `README.md` (`Quick Install`), `Docs/friend-beta-test-guide.md`, and `Docs/friend-beta-handoff-message.md`.
 2. Confirm the tester target is macOS 14+ on Apple Silicon with Swift 6.0+ (Xcode Command Line Tools).
 3. Confirm the handoff does not promise notarized public DMG distribution, Intel Mac, iOS/iPadOS, Windows, or Mac App Store yet, and clearly explains `Local Git build` updater expectations (keep repo at `~/MurMurReader`, do not copy `.app` to `~/Applications`, expect one-time Keychain `Always Allow` after `Update & Relaunch`, and use `Copy Command` / `Scripts/update-local.sh` if a shell proxy is needed).
 4. Confirm `Scripts/verify-round.sh --no-ai-validation` passes locally before pushing docs to `origin/main`.
-5. Confirm `dist/MurMur Reader.app` (`0.46.0` build `46`) does not include API keys, imported reading files, `.env` files, Keychain values, or Application Support data.
+5. Confirm `dist/MurMur Reader.app` (`0.47.0` build `47`) does not include API keys, imported reading files, `.env` files, Keychain values, or Application Support data.
 6. Confirm the handoff includes the 3-line API Key & Voice cheat sheet (domestic direct providers, `Gemini`/`OpenAI` key reuse for `Voice`, offline voice out of the box), `Test & Activate`, and secret-free screenshot/feedback reminders.
 7. Confirm the handoff asks for structured feedback plus the Next-Milestone Vote for R90.
 
@@ -73,9 +73,9 @@ Expected purpose: support both technical and non-technical friends starting from
 2. Confirm the `~/MurMurReader` clone path, `swift --version` (Swift 6.0+) pre-check, `NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh` (without mandatory `node`-dependent `verify-round.sh`), and `open "dist/MurMur Reader.app"` commands are present.
 3. Confirm the no-copy-to-Applications and clean-working-tree guardrails are explicit so `Update & Relaunch` stays enabled.
 4. Confirm the privacy rules and Agent Prompt instruct the tester/agent not to read, print, log, or expose API keys, `.env`, Keychain values, account pages, private documents, or sensitive screenshots.
-5. Confirm the feedback format covers `0.46.0` UI (`Settings > Models / Voice`, `Test & Activate`, floating pill `Explain ⌘↩`, `Listen`, `追问笔记`, `Bookshelf`, `★ N` & `← Current`, `Check for Updates...` mode) plus the Next-Milestone Vote.
+5. Confirm the feedback format covers `0.47.0` UI (`Settings > Models / Voice`, `Test & Activate`, floating pill `Explain ⌘↩`, `Listen`, `追问笔记`, `Bookshelf`, collapsible `sidebar.left` / `sidebar.right` + unified `Layout` menu, `★ N` & `← Current`, `Check for Updates...` mode) plus the Next-Milestone Vote.
 
-Pass criteria: a tester (directly or via AI Agent) can install from GitHub, preserve `Update & Relaunch`, and return categorized `0.46.0` feedback + Next-Milestone Vote without secrets.
+Pass criteria: a tester (directly or via AI Agent) can install from GitHub, preserve `Update & Relaunch`, and return categorized `0.47.0` feedback + Next-Milestone Vote without secrets.
 
 ## Demo Path
 
@@ -99,12 +99,12 @@ Expected purpose: verify the learning loop without any OpenAI API key.
 16. In `Reading Focus`, confirm the Reader clearly feels dominant.
 17. In `Review Mode`, confirm the Explain panel has enough room for explanation and History Detail review.
 18. From `Split Screen`, switch directly back to `Reading Focus` and confirm the workspace visibly refreshes.
-19. Open the toolbar `Focus` menu, choose `Reader Focus`, and confirm Explain is hidden while Library and Reader remain.
-20. Choose `Explain Focus` and confirm the Explain panel becomes the main workspace. If `History Detail` is open, confirm the saved explanation sits in a readable-width review column and no empty `No Selection` card or disabled `Explain Selection` button appears above it.
-21. Confirm the saved `Selected` text appears as a quiet source quote and the explanation sections have clear spacing for review.
-22. Choose `Standard` or any `Layout` preset and confirm the normal workspace returns.
+19. Click the leading `sidebar.left` toggle (or press `⌘\`) to collapse `Library` to zero width; confirm `Reader` absorbs the freed space cleanly without resetting scroll position while `Explain` stays steady.
+20. Click the trailing `sidebar.right` toggle (or press `⌥⌘\`) to collapse `Explain`; confirm `Pure Reader` appears with zero stray dividers. Trigger `Explain ⌘↩` while `Explain` is collapsed and verify `Explain` auto-expands without reopening `Library`.
+21. Open the unified `Layout` menu > `Workspace` > `Explain Focus` and confirm the Explain panel becomes the main workspace. If `History Detail` is open, confirm the saved explanation sits in a readable-width review column and no empty `No Selection` card or disabled `Explain Selection` button appears above it.
+22. Choose `All Panels` (or press `⇧⌘R` from `Pure Reader`) and confirm your panels restore cleanly; resize the window down to `720×640` and verify zero horizontal overflow.
 
-Pass criteria: demo explanation, history save feedback, history selection, favorite toggle, layout preset persistence, layout refresh, Focus mode, History Detail review hierarchy, and History Detail typography all work.
+Pass criteria: demo explanation, history save feedback, history selection, favorite toggle, layout preset persistence, collapsible zero-width sidebars, unified `Layout` menu workspace modes, `Pure Reader` round-trip, `720pt` half-screen resizing, History Detail review hierarchy, and History Detail typography all work.
 
 Fallback: if the app launches in normal mode or the Library is empty, click `Load Demo Article` in the empty Reader screen. Without a saved API key, the app should switch to `Preview Mode`, so `Explain Selection` works without an API key.
 
@@ -122,7 +122,7 @@ Expected purpose: verify the modular 3-tab (`Models | Voice | General`) Settings
 4. Click `Models ▾` next to the model input to open the unified picker (`官方推荐` + `账号可用模型`), or click `Sync` when a key is saved to refresh and persist both Chat and TTS models across Settings reopen.
 5. On a non-custom preset, if `Test & Activate` hits a 400 unsupported-model error (e.g. a mistyped model ID), confirm the diagnostic card shows `模型名称不受支持或不存在 (400)` and a 1-click `改用 <defaultModel> 并重测` button.
 6. Switch to the `Voice` tab: confirm the quiet top strip explains that `朗读独立于精讲`, select `Gemini` with `3.8 Flash Lite · 极速推荐` and a gendered voice (`Kore · 女声（沉稳清晰）` or `Charon · 男声（沉稳播音）`), switch `Style` (`Natural` / `Storyteller` / `Coach`) confirming voice selection stays locked, and click `Test Voice` to verify the inline green latency strip (`· <ms> ms`) or warm amber Chinese fallback banner directly beneath `Test Voice`.
-7. Switch to the `General` tab: confirm `Version` displays `0.46.0 (build 46)` alongside `Updates` and `Privacy`.
+7. Switch to the `General` tab: confirm `Version` displays `0.47.0 (build 47)` alongside `Updates` and `Privacy`.
 
 Pass criteria: Settings cleanly isolates Explain (`Models`) from Pronunciation (`Voice`), protects official protocols, caches `/models` for both Chat & TTS, locks voice gender across styles, and reports real latency or plain-Chinese fallback inline.
 
@@ -145,7 +145,7 @@ Pass criteria: Text/PDF reading studio controls, floating selection pill, `Expla
 Expected purpose: verify Dedicated Bookshelf navigation, covers, progress tracking, search/filter/sort, drag-and-drop multi-file import, `★ N` review jump, rename, and delete.
 
 1. Launch the app with an existing library; confirm cold start opens directly into the last-read document in Reader. When the library is empty, confirm it starts on Bookshelf.
-2. Click the toolbar `Bookshelf` button or press `Command + 0`; confirm the full-window Bookshelf opens, `Layout` and `Focus` toolbar menus hide, and `Command + Return` does not trigger Explain while on Bookshelf.
+2. Click the toolbar `Bookshelf` button or press `Command + 0`; confirm the full-window Bookshelf opens, `sidebar.left`, `Layout`, and `sidebar.right` toolbar controls hide, and `Command + Return` does not trigger Explain while on Bookshelf.
 3. Confirm PDF cards show page-1 covers, screenshot cards show top-aligned thumbnails, text cards show calm editorial paper covers, and the active book has a `1.5pt` teal border + `Reading` badge without a duplicate top banner.
 4. Open a multi-page PDF to page 5 and return to Bookshelf (`Command + 0`); confirm the card displays `Page 5 / N` and a subtle progress bar.
 5. Test format filter capsules (`All` / `PDF` / `Screenshots` / `Text`), live search (matching title or body excerpt), `Sort` menu (`Recently Read`, `Recently Added`, `Most Favorited`, `Title`), and `Grid` / `List` toggle; relaunch and confirm Sort and Grid/List choice persist.
@@ -277,7 +277,7 @@ Pass criteria: text import, selection, explanation, history persistence, and tex
 
 Pass criteria: History/Favorites review remains dense but readable, active review state is visible, and the current-document scope is understandable without extra instruction.
 
-Latest local note: R89 upgrades `README.md` Quick Install and friend beta docs to `0.46.0` for AI-Agent local installation (`~/MurMurReader`) and built-in `Update & Relaunch`.
+Latest local note: R90 ships independent zero-width collapsible `Library` / `Explain` panels (`⌘\` / `⌥⌘\`), unified `Layout` menu (`All Panels`, `Pure Reader` `⇧⌘R`, `Explain Focus`), `720pt` MacBook half-screen `minWidth`, `⌥⌘L` / `Esc` speech shortcuts, and verbatim Gemini TTS (`speechMetadata.style` + HTTP 400 fallback + `gemini-v2` cache) at `0.47.0` build `47`.
 
 ## Screenshot Or Image Import
 
@@ -384,24 +384,21 @@ Expected purpose: verify the user can test a layout by hand before saving it.
 
 Pass criteria: window resize works, column handles are discoverable, drag feels stable, and saved Custom layout survives relaunch.
 
-## Focus Mode Check
+## Collapsible Panels & Unified `Layout` Workspace Check (R90)
 
-Expected purpose: test near full-screen reading and explanation review without changing saved layout presets.
+Expected purpose: verify zero-width collapsible panels, unified `Layout` menu workspace modes, `Pure Reader` round-trip, `720pt` half-screen resilience, and reading/speech keyboard shortcuts.
 
-1. Launch the app.
-2. Open the toolbar `Focus` menu.
-3. Choose `Reader Focus`.
-4. Confirm the Reader becomes the main workspace and Explain is hidden.
-5. Choose `Explain Focus`.
-6. Confirm the Explain panel becomes the main workspace for review, with open `History Detail` content constrained to a calm reading width and formatted with quote/list review rhythm.
-7. Choose `Standard`.
-8. Confirm the normal three-column workspace returns.
-9. Choose `Split Screen` from `Layout`, then choose `Reading Focus`.
-10. Confirm the workspace visibly updates instead of staying in Split Screen.
-11. Choose `Balanced` from `Layout`.
-12. Confirm the workspace visibly updates instead of staying in Reading Focus.
+1. Launch the app and verify the Reader toolbar shows `[sidebar.left]` + `[Bookshelf]` on the leading edge and `[Layout]` + `[Paste Text]` + `[Import]` + `[Settings]` + `[sidebar.right]` on the trailing edge (no separate `Focus` menu).
+2. Click `[sidebar.left]` (or press `⌘\`) to hide `Library`, restart the app, and confirm the collapsed state persists while `Reader` keeps scroll position intact and `Explain` stays steady.
+3. Click `[sidebar.right]` (or press `⌥⌘\`) to hide `Explain`, then press `⌘↩` on a selection and confirm `Explain` auto-expands without reopening a collapsed `Library`.
+4. Press `⇧⌘R` twice to toggle `Pure Reader` and confirm your previous non-pure panel combination restores cleanly.
+5. Open `Layout` > `Workspace` > `Explain Focus` to confirm full-window review; restart and confirm `Explain Focus` does not lock cold start out of reading.
+6. Switch between proportion presets (`Reading Focus`, `Balanced`, `Review Mode`, `Split Screen`) while `Library` is collapsed and confirm `Library` stays collapsed.
+7. Resize the main window down to `720×640` and verify zero horizontal overflow in both 2-column and 3-column states.
+8. Select text, press `⌥⌘L` to listen, and press `Esc` mid-playback to confirm speech stops immediately (while `Esc` still dismisses sheets/popovers normally).
+9. If using Gemini 3.8 TTS, verify speech begins directly with the selected English words (no spoken `"Read aloud..."` prompt prefix).
 
-Pass criteria: Focus modes are reversible, and Layout preset changes still apply after using Focus modes.
+Pass criteria: panel visibility persists across restarts, `Pure Reader` round-trips cleanly, `720pt` never overflows, `Esc` stops speech cleanly, and Gemini TTS reads verbatim user text.
 
 ## Toolbar Help Check
 
@@ -409,7 +406,7 @@ Expected purpose: make icon-only controls predictable before clicking.
 
 1. Hover over the `Demo` status icon.
 2. Confirm the in-app hint card explains Demo uses preview explanations until an API key is saved.
-3. Hover over `Layout`, `Focus`, `Paste Text`, `Import`, and `Settings`.
+3. Hover over `sidebar.left`, `Bookshelf`, `Layout`, `Paste Text`, `Import`, `Settings`, and `sidebar.right`.
 4. Confirm each hint names the control and describes the action.
 
 Pass criteria: top toolbar controls can be understood before clicking, without waiting for macOS system tooltip timing.

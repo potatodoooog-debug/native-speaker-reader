@@ -1010,11 +1010,11 @@ final class ReaderViewModel: ObservableObject {
     }
 
     var currentAppVersion: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.46.0"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.47.0"
     }
 
     var currentAppBuildNumber: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "46"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "47"
     }
 
     var currentAppVersionDisplay: String {

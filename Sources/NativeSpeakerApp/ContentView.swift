@@ -9,15 +9,22 @@ struct ContentView: View {
     @ObservedObject var viewModel: ReaderViewModel
     @AppStorage(LayoutPreset.storageKey) private var layoutPresetRawValue = LayoutPreset.balanced.rawValue
     @AppStorage("NativeSpeakerReader.customLayoutProportions") private var customLayoutProportionsRawValue = ""
-    @State private var workspaceMode: WorkspaceMode = .standard
+    @AppStorage("NativeSpeakerReader.isLibrarySidebarVisible") private var isLibraryVisible = true
+    @AppStorage("NativeSpeakerReader.isExplainPanelVisible") private var isExplainVisible = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isExplainFocus = false
+    @State private var prePureReaderPanelState = WorkspacePanelVisibility(isLibraryVisible: true, isExplainVisible: true)
     @State private var showingTextImport = false
     @State private var showingSettings = false
     @State private var showingUpdateSheet = false
     @State private var pendingOpenUpdateSheetAfterSettings = false
     @State private var showingFileImporter = false
     @State private var toolbarHint: ToolbarHint?
-    @State private var draftLayoutProportions: LayoutColumnProportions?
-    @State private var dragStartWidths: LayoutWidths?
+    @State private var draftLayoutProportions: WorkspaceColumnProportions?
+    @State private var dragStartWidths: WorkspaceColumnWidths?
+    #if os(macOS)
+    @State private var escapeKeyMonitor: Any?
+    #endif
 
     var body: some View {
         Group {
@@ -38,8 +45,19 @@ struct ContentView: View {
         }
         .navigationTitle("MurMur Reader")
         .toolbar {
-            ToolbarItem(placement: .navigation) {
+            ToolbarItemGroup(placement: .navigation) {
                 if viewModel.activeSurface == .reader {
+                    Button {
+                        toggleLibrarySidebar()
+                    } label: {
+                        Image(systemName: "sidebar.left")
+                            .foregroundStyle(isLibraryVisible && !isExplainFocus ? Color.teal : Color.secondary)
+                            .contentShape(Rectangle())
+                    }
+                    .help("Toggle Library Sidebar (⌘\\)")
+                    .accessibilityLabel(isLibraryVisible && !isExplainFocus ? "Hide Library Sidebar" : "Show Library Sidebar")
+                    .toolbarHint(.toggleLibrary, activeHint: $toolbarHint)
+
                     Button {
                         withAnimation(.easeInOut(duration: 0.16)) {
                             viewModel.openBookshelf()
@@ -106,9 +124,20 @@ struct ContentView: View {
             ToolbarItemGroup {
                 if viewModel.activeSurface == .reader {
                     layoutMenu
-                    focusMenu
                 }
                 importActions
+                if viewModel.activeSurface == .reader {
+                    Button {
+                        toggleExplainPanel()
+                    } label: {
+                        Image(systemName: "sidebar.right")
+                            .foregroundStyle(isExplainVisible || isExplainFocus ? Color.teal : Color.secondary)
+                            .contentShape(Rectangle())
+                    }
+                    .help("Toggle Explain Panel (⌥⌘\\)")
+                    .accessibilityLabel(isExplainVisible || isExplainFocus ? "Hide Explain Panel" : "Show Explain Panel")
+                    .toolbarHint(.toggleExplain, activeHint: $toolbarHint)
+                }
             }
         }
         .fileImporter(
@@ -172,13 +201,28 @@ struct ContentView: View {
             }
             .animation(.easeInOut(duration: 0.16), value: toolbarHint)
             .onReceive(NotificationCenter.default.publisher(for: .explainSelectionShortcut)) { _ in
-                guard viewModel.activeSurface == .reader,
-                      !showingSettings,
-                      !showingTextImport,
-                      !showingUpdateSheet else {
-                    return
-                }
+                guard isReaderShortcutAllowed else { return }
                 viewModel.explainSelection()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .listenSelectionShortcut)) { _ in
+                guard isReaderShortcutAllowed else { return }
+                if !viewModel.selectedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    viewModel.toggleSpeak(text: viewModel.selectedText, id: "selection")
+                } else if viewModel.speechService.isSpeaking || viewModel.speechService.loadingSpeechID != nil {
+                    viewModel.stopSpeech()
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .toggleLibrarySidebarShortcut)) { _ in
+                guard isReaderShortcutAllowed else { return }
+                toggleLibrarySidebar()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .toggleExplainPanelShortcut)) { _ in
+                guard isReaderShortcutAllowed else { return }
+                toggleExplainPanel()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .togglePureReaderShortcut)) { _ in
+                guard isReaderShortcutAllowed else { return }
+                togglePureReader()
             }
             .onReceive(NotificationCenter.default.publisher(for: .toggleBookshelfShortcut)) { _ in
                 guard !showingSettings,
@@ -196,8 +240,9 @@ struct ContentView: View {
             }
             .onChange(of: viewModel.shouldEnsureSidebarVisibleForReview) { _, shouldEnsure in
                 guard shouldEnsure else { return }
-                if workspaceMode == .explainFocus {
-                    workspaceMode = .standard
+                withAnimation(panelAnimation) {
+                    isExplainFocus = false
+                    isLibraryVisible = true
                 }
                 viewModel.consumeEnsureSidebarVisibleForReview()
             }
@@ -208,11 +253,17 @@ struct ContentView: View {
                 }
             }
             .onChange(of: viewModel.isExplaining) { _, isExplaining in
-                if isExplaining && workspaceMode == .readerFocus {
-                    withAnimation(.easeInOut(duration: 0.22)) {
-                        workspaceMode = .standard
+                if isExplaining && !isExplainVisible && !isExplainFocus {
+                    withAnimation(panelAnimation) {
+                        isExplainVisible = true
                     }
                 }
+            }
+            .onAppear {
+                installEscapeKeyMonitor()
+            }
+            .onDisappear {
+                removeEscapeKeyMonitor()
             }
             .task {
                 await viewModel.checkForUpdatesOnLaunchIfNeeded()
@@ -221,38 +272,39 @@ struct ContentView: View {
 
     @ViewBuilder
     private var workspace: some View {
-        switch workspaceMode {
-        case .standard:
-            standardWorkspace
-        case .readerFocus:
-            readerFocusWorkspace
-        case .explainFocus:
+        if isExplainFocus {
             explainFocusWorkspace
+        } else {
+            readingWorkspace
         }
     }
 
-    private var standardWorkspace: some View {
+    private var readingWorkspace: some View {
         GeometryReader { proxy in
-            let widths = activeLayoutProportions.widths(
-                for: proxy.size.width,
-                constraints: layoutConstraints
+            let widths = WorkspaceLayoutCalculator.widths(
+                totalWidth: proxy.size.width,
+                proportions: activeLayoutProportions,
+                constraints: layoutPreset.constraints,
+                visibility: panelVisibility
             )
             HStack(spacing: 0) {
-                LibrarySidebar(viewModel: viewModel)
-                    .frame(width: widths.sidebar)
+                if isLibraryVisible {
+                    LibrarySidebar(viewModel: viewModel)
+                        .frame(width: widths.sidebar)
 
-                ColumnResizeHandle(
-                    label: "Resize Library",
-                    onDrag: { delta in
-                        adjustLayout(sidebarDelta: delta, inspectorDelta: 0, totalWidth: proxy.size.width, isStarting: false)
-                    },
-                    onStart: {
-                        beginLayoutDrag(totalWidth: proxy.size.width)
-                    },
-                    onCommit: {
-                        dragStartWidths = nil
-                    }
-                )
+                    ColumnResizeHandle(
+                        label: "Resize Library",
+                        onDrag: { delta in
+                            adjustLayout(sidebarDelta: delta, inspectorDelta: 0, totalWidth: proxy.size.width, isStarting: false)
+                        },
+                        onStart: {
+                            beginLayoutDrag(totalWidth: proxy.size.width)
+                        },
+                        onCommit: {
+                            dragStartWidths = nil
+                        }
+                    )
+                }
 
                 ReaderPane(
                     viewModel: viewModel,
@@ -268,54 +320,29 @@ struct ContentView: View {
                 )
                 .frame(width: widths.reader)
 
-                ColumnResizeHandle(
-                    label: "Resize Explain",
-                    onDrag: { delta in
-                        adjustLayout(sidebarDelta: 0, inspectorDelta: -delta, totalWidth: proxy.size.width, isStarting: false)
-                    },
-                    onStart: {
-                        beginLayoutDrag(totalWidth: proxy.size.width)
-                    },
-                    onCommit: {
-                        dragStartWidths = nil
-                    }
-                )
+                if isExplainVisible {
+                    ColumnResizeHandle(
+                        label: "Resize Explain",
+                        onDrag: { delta in
+                            adjustLayout(sidebarDelta: 0, inspectorDelta: -delta, totalWidth: proxy.size.width, isStarting: false)
+                        },
+                        onStart: {
+                            beginLayoutDrag(totalWidth: proxy.size.width)
+                        },
+                        onCommit: {
+                            dragStartWidths = nil
+                        }
+                    )
 
-                ExplanationPanel(viewModel: viewModel) {
-                    showingSettings = true
-                }
-                    .frame(width: widths.inspector)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .animation(.easeInOut(duration: 0.24), value: layoutPresetRawValue)
-        }
-    }
-
-    private var readerFocusWorkspace: some View {
-        GeometryReader { proxy in
-            let sidebarWidth = min(max(proxy.size.width * 0.14, 170), 250)
-            HStack(spacing: 0) {
-                LibrarySidebar(viewModel: viewModel)
-                    .frame(width: sidebarWidth)
-
-                Divider()
-
-                ReaderPane(
-                    viewModel: viewModel,
-                    onPasteText: {
-                        showingTextImport = true
-                    },
-                    onImportFile: {
-                        showingFileImporter = true
-                    },
-                    onOpenSettings: {
+                    ExplanationPanel(viewModel: viewModel) {
                         showingSettings = true
                     }
-                )
-                .frame(width: max(proxy.size.width - sidebarWidth - 1, 640))
+                    .frame(width: widths.inspector)
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            .transition(.opacity.combined(with: .move(edge: .trailing)))
+            .animation(panelAnimation, value: panelVisibility)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: layoutPresetRawValue)
         }
     }
 
@@ -323,23 +350,23 @@ struct ContentView: View {
         ExplanationPanel(viewModel: viewModel) {
             showingSettings = true
         }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .transition(.opacity.combined(with: .move(edge: .trailing)))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .transition(.opacity.combined(with: .move(edge: .trailing)))
     }
 
     private var layoutMenu: some View {
         Menu {
             ForEach(LayoutPreset.builtInCases) { preset in
                 Button {
-                    withAnimation(.easeInOut(duration: 0.24)) {
+                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.22)) {
                         draftLayoutProportions = nil
                         layoutPresetRawValue = preset.rawValue
-                        workspaceMode = .standard
+                        isExplainFocus = false
                     }
                 } label: {
                     Label(
                         preset.title,
-                        systemImage: layoutPreset == preset && workspaceMode == .standard ? "checkmark" : preset.systemImage
+                        systemImage: layoutPreset == preset && !isExplainFocus ? "checkmark" : preset.systemImage
                     )
                 }
                 .help(preset.helpText)
@@ -352,9 +379,9 @@ struct ContentView: View {
                 .foregroundStyle(.secondary)
 
             Button {
-                withAnimation(.easeInOut(duration: 0.2)) {
+                withAnimation(panelAnimation) {
                     saveCurrentLayout()
-                    workspaceMode = .standard
+                    isExplainFocus = false
                 }
             } label: {
                 Label("Save Current Layout", systemImage: "tray.and.arrow.down")
@@ -363,15 +390,15 @@ struct ContentView: View {
 
             if let customLayoutProportions {
                 Button {
-                    withAnimation(.easeInOut(duration: 0.24)) {
+                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.22)) {
                         draftLayoutProportions = customLayoutProportions
                         layoutPresetRawValue = LayoutPreset.custom.rawValue
-                        workspaceMode = .standard
+                        isExplainFocus = false
                     }
                 } label: {
                     Label(
                         LayoutPreset.custom.title,
-                        systemImage: layoutPreset == .custom && workspaceMode == .standard ? "checkmark" : LayoutPreset.custom.systemImage
+                        systemImage: layoutPreset == .custom && !isExplainFocus ? "checkmark" : LayoutPreset.custom.systemImage
                     )
                 }
                 .help(LayoutPreset.custom.helpText)
@@ -380,43 +407,58 @@ struct ContentView: View {
                     .foregroundStyle(.secondary)
                     .help("Drag the column handles, then choose Save Current Layout to create Custom.")
             }
+
+            Divider()
+
+            Text("Workspace")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            Button {
+                withAnimation(panelAnimation) {
+                    isExplainFocus = false
+                    isLibraryVisible = true
+                    isExplainVisible = true
+                }
+            } label: {
+                Label(
+                    "All Panels",
+                    systemImage: !isExplainFocus && panelVisibility.isAllPanelsVisible ? "checkmark" : "rectangle.split.3x1"
+                )
+            }
+            .help("Show Library, Reader, and Explain together.")
+
+            Button {
+                togglePureReader()
+            } label: {
+                Label(
+                    "Pure Reader",
+                    systemImage: !isExplainFocus && panelVisibility.isPureReader ? "checkmark" : "book.pages"
+                )
+            }
+            .help("Hide both Library and Explain for distraction-free reading (⇧⌘R).")
+
+            Button {
+                withAnimation(panelAnimation) {
+                    isExplainFocus = true
+                }
+            } label: {
+                Label(
+                    "Explain Focus",
+                    systemImage: isExplainFocus ? "checkmark" : "sparkles"
+                )
+            }
+            .help("Show Explain as the main full-window workspace for review.")
         } label: {
             ToolbarHintLabel(
                 title: "Layout",
-                systemImage: layoutPreset.systemImage,
+                systemImage: isExplainFocus ? "sparkles" : (panelVisibility.isPureReader ? "book.pages" : layoutPreset.systemImage),
                 hint: .layout,
                 activeHint: $toolbarHint
             )
         }
-        .help("Layout: choose a saved three-column workspace preset.")
+        .help("Layout: switch column presets or workspace panel modes.")
         .toolbarHint(.layout, activeHint: $toolbarHint)
-    }
-
-    private var focusMenu: some View {
-        Menu {
-            ForEach(WorkspaceMode.allCases) { mode in
-                Button {
-                    withAnimation(.easeInOut(duration: 0.22)) {
-                        workspaceMode = mode
-                    }
-                } label: {
-                    Label(
-                        mode.title,
-                        systemImage: workspaceMode == mode ? "checkmark" : mode.systemImage
-                    )
-                }
-                .help(mode.helpText)
-            }
-        } label: {
-            ToolbarHintLabel(
-                title: "Focus",
-                systemImage: workspaceMode.systemImage,
-                hint: .focus,
-                activeHint: $toolbarHint
-            )
-        }
-        .help("Focus: temporarily switch between standard, reader-focused, and explain-focused workspaces.")
-        .toolbarHint(.focus, activeHint: $toolbarHint)
     }
 
     private var importActions: some View {
@@ -466,11 +508,29 @@ struct ContentView: View {
         }
     }
 
+    private var panelVisibility: WorkspacePanelVisibility {
+        WorkspacePanelVisibility(
+            isLibraryVisible: isLibraryVisible,
+            isExplainVisible: isExplainVisible
+        )
+    }
+
+    private var panelAnimation: Animation? {
+        reduceMotion ? nil : .easeOut(duration: 0.20)
+    }
+
+    private var isReaderShortcutAllowed: Bool {
+        viewModel.activeSurface == .reader
+            && !showingSettings
+            && !showingTextImport
+            && !showingUpdateSheet
+    }
+
     private var layoutPreset: LayoutPreset {
         LayoutPreset(rawValue: layoutPresetRawValue) ?? .balanced
     }
 
-    private var activeLayoutProportions: LayoutColumnProportions {
+    private var activeLayoutProportions: WorkspaceColumnProportions {
         if let draftLayoutProportions {
             return draftLayoutProportions.normalized()
         }
@@ -482,22 +542,59 @@ struct ContentView: View {
         return layoutPreset.proportions
     }
 
-    private var customLayoutProportions: LayoutColumnProportions? {
-        LayoutColumnProportions(rawValue: customLayoutProportionsRawValue)
+    private var customLayoutProportions: WorkspaceColumnProportions? {
+        WorkspaceColumnProportions(rawValue: customLayoutProportionsRawValue)
     }
 
-    private var layoutConstraints: LayoutConstraints {
-        LayoutConstraints(
-            sidebar: layoutPreset.sidebar,
-            reader: layoutPreset.reader,
-            inspector: layoutPreset.inspector
-        )
+    private func toggleLibrarySidebar() {
+        withAnimation(panelAnimation) {
+            if isExplainFocus {
+                isExplainFocus = false
+                isLibraryVisible = true
+            } else {
+                isLibraryVisible.toggle()
+            }
+        }
+    }
+
+    private func toggleExplainPanel() {
+        withAnimation(panelAnimation) {
+            if isExplainFocus {
+                isExplainFocus = false
+                isExplainVisible = true
+            } else {
+                isExplainVisible.toggle()
+            }
+        }
+    }
+
+    private func togglePureReader() {
+        withAnimation(panelAnimation) {
+            if !isExplainFocus && panelVisibility.isPureReader {
+                if prePureReaderPanelState.isPureReader {
+                    isLibraryVisible = true
+                    isExplainVisible = true
+                } else {
+                    isLibraryVisible = prePureReaderPanelState.isLibraryVisible
+                    isExplainVisible = prePureReaderPanelState.isExplainVisible
+                }
+            } else {
+                if !isExplainFocus && !panelVisibility.isPureReader {
+                    prePureReaderPanelState = panelVisibility
+                }
+                isExplainFocus = false
+                isLibraryVisible = false
+                isExplainVisible = false
+            }
+        }
     }
 
     private func beginLayoutDrag(totalWidth: CGFloat) {
-        dragStartWidths = activeLayoutProportions.widths(
-            for: totalWidth,
-            constraints: layoutConstraints
+        dragStartWidths = WorkspaceLayoutCalculator.widths(
+            totalWidth: totalWidth,
+            proportions: activeLayoutProportions,
+            constraints: layoutPreset.constraints,
+            visibility: panelVisibility
         )
     }
 
@@ -506,21 +603,22 @@ struct ContentView: View {
             beginLayoutDrag(totalWidth: totalWidth)
         }
 
-        let currentWidths = dragStartWidths ?? activeLayoutProportions.widths(
-            for: totalWidth,
-            constraints: layoutConstraints
+        let currentWidths = dragStartWidths ?? WorkspaceLayoutCalculator.widths(
+            totalWidth: totalWidth,
+            proportions: activeLayoutProportions,
+            constraints: layoutPreset.constraints,
+            visibility: panelVisibility
         )
 
-        let proposedSidebar = currentWidths.sidebar + sidebarDelta
-        let proposedInspector = currentWidths.inspector + inspectorDelta
-        let nextWidths = LayoutWidths(
-            sidebar: proposedSidebar,
-            reader: currentWidths.reader - sidebarDelta - inspectorDelta,
-            inspector: proposedInspector
+        draftLayoutProportions = WorkspaceLayoutCalculator.adjustedProportions(
+            startWidths: currentWidths,
+            baseProportions: activeLayoutProportions,
+            sidebarDelta: sidebarDelta,
+            inspectorDelta: inspectorDelta,
+            totalWidth: totalWidth,
+            constraints: layoutPreset.constraints,
+            visibility: panelVisibility
         )
-        .constrained(to: layoutConstraints, totalWidth: totalWidth)
-
-        draftLayoutProportions = nextWidths.proportions.normalized()
     }
 
     private func saveCurrentLayout() {
@@ -531,6 +629,50 @@ struct ContentView: View {
         layoutPresetRawValue = LayoutPreset.custom.rawValue
         viewModel.importFeedback = .general("Custom layout saved", systemImage: "tray.and.arrow.down")
     }
+
+    private func installEscapeKeyMonitor() {
+        #if os(macOS)
+        guard escapeKeyMonitor == nil else { return }
+        escapeKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            guard event.keyCode == 53,
+                  event.modifierFlags.intersection([.command, .option, .control]).isEmpty else {
+                return event
+            }
+            let shouldConsume = MainActor.assumeIsolated {
+                handleEscapeKeyPress()
+            }
+            return shouldConsume ? nil : event
+        }
+        #endif
+    }
+
+    private func removeEscapeKeyMonitor() {
+        #if os(macOS)
+        if let escapeKeyMonitor {
+            NSEvent.removeMonitor(escapeKeyMonitor)
+            self.escapeKeyMonitor = nil
+        }
+        #endif
+    }
+
+    #if os(macOS)
+    private func handleEscapeKeyPress() -> Bool {
+        guard viewModel.speechService.isSpeaking || viewModel.speechService.loadingSpeechID != nil,
+              !showingSettings,
+              !showingTextImport,
+              !showingUpdateSheet else {
+            return false
+        }
+        let keyWindow = NSApp.keyWindow
+        if keyWindow?.sheets.isEmpty == false {
+            return false
+        }
+        viewModel.stopSpeech()
+        let isEditingText = (keyWindow?.firstResponder as? NSTextView)?.isEditable == true
+        let hasVisiblePopover = keyWindow?.childWindows?.contains(where: { $0.isVisible }) == true
+        return !(isEditingText || hasVisiblePopover)
+    }
+    #endif
 }
 
 private struct ImportFeedbackToast: View {
@@ -577,62 +719,6 @@ private struct ImportFeedbackToast: View {
     }
 }
 
-private extension LayoutColumnProportions {
-    init?(rawValue: String) {
-        let values = rawValue
-            .split(separator: ",")
-            .compactMap { Double($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
-            .map { CGFloat($0) }
-
-        guard values.count == 3 else {
-            return nil
-        }
-
-        self.init(sidebar: values[0], reader: values[1], inspector: values[2])
-    }
-
-    var rawValue: String {
-        let normalized = normalized()
-        return [normalized.sidebar, normalized.reader, normalized.inspector]
-            .map { String(format: "%.4f", Double($0)) }
-            .joined(separator: ",")
-    }
-
-    func widths(for totalWidth: CGFloat, constraints: LayoutConstraints) -> LayoutWidths {
-        let dividerSpace: CGFloat = 2
-        let minimumWidth = constraints.sidebar.min + constraints.reader.min + constraints.inspector.min
-        let availableWidth = max(totalWidth - dividerSpace, minimumWidth)
-        let proportions = normalized()
-
-        var sidebarWidth = (availableWidth * proportions.sidebar).clamped(to: constraints.sidebar.min...constraints.sidebar.max)
-        var inspectorWidth = (availableWidth * proportions.inspector).clamped(to: constraints.inspector.min...constraints.inspector.max)
-        var readerWidth = availableWidth - sidebarWidth - inspectorWidth
-
-        if readerWidth < constraints.reader.min {
-            let shortage = constraints.reader.min - readerWidth
-            let inspectorReduction = min(shortage, inspectorWidth - constraints.inspector.min)
-            inspectorWidth -= inspectorReduction
-
-            let remainingShortage = shortage - inspectorReduction
-            let sidebarReduction = min(remainingShortage, sidebarWidth - constraints.sidebar.min)
-            sidebarWidth -= sidebarReduction
-            readerWidth = availableWidth - sidebarWidth - inspectorWidth
-        }
-
-        return LayoutWidths(
-            sidebar: sidebarWidth.rounded(),
-            reader: readerWidth.rounded(),
-            inspector: inspectorWidth.rounded()
-        )
-    }
-}
-
-private struct LayoutConstraints {
-    let sidebar: LayoutColumnWidth
-    let reader: LayoutColumnWidth
-    let inspector: LayoutColumnWidth
-}
-
 private struct ToolbarHint: Equatable {
     let title: String
     let detail: String
@@ -642,6 +728,18 @@ private struct ToolbarHint: Equatable {
         title: "Demo Mode",
         detail: "Uses preview explanations until an API key is saved, then live Explain can be tested.",
         systemImage: "play.circle"
+    )
+
+    static let toggleLibrary = ToolbarHint(
+        title: "Library Sidebar (⌘\\)",
+        detail: "Show or hide the left Library and Favorites sidebar.",
+        systemImage: "sidebar.left"
+    )
+
+    static let toggleExplain = ToolbarHint(
+        title: "Explain Panel (⌥⌘\\)",
+        detail: "Show or hide the right Explain and History inspector.",
+        systemImage: "sidebar.right"
     )
 
     static let bookshelf = ToolbarHint(
@@ -658,14 +756,8 @@ private struct ToolbarHint: Equatable {
 
     static let layout = ToolbarHint(
         title: "Layout",
-        detail: "Switch saved presets, adjust columns, or restore your custom layout.",
+        detail: "Switch column presets, toggle Pure Reader (⇧⌘R), or enter Explain Focus.",
         systemImage: "rectangle.split.3x1"
-    )
-
-    static let focus = ToolbarHint(
-        title: "Focus",
-        detail: "Temporarily hide panels for focused reading or explanation review.",
-        systemImage: "scope"
     )
 
     static let pasteText = ToolbarHint(
@@ -740,7 +832,7 @@ private struct ColumnResizeHandle: View {
     var body: some View {
         Rectangle()
             .fill(isHovering || isDragging ? Color.teal.opacity(0.5) : Color.secondary.opacity(0.22))
-            .frame(width: 5)
+            .frame(width: WorkspaceLayoutCalculator.dividerWidth)
             .contentShape(Rectangle())
             .onHover { hovering in
                 isHovering = hovering
@@ -777,69 +869,10 @@ private struct ColumnResizeHandle: View {
     }
 }
 
-private struct LayoutWidths {
-    let sidebar: CGFloat
-    let reader: CGFloat
-    let inspector: CGFloat
-
-    var proportions: LayoutColumnProportions {
-        let total = sidebar + reader + inspector
-        guard total > 0 else {
-            return LayoutPreset.balanced.proportions
-        }
-        return LayoutColumnProportions(
-            sidebar: sidebar / total,
-            reader: reader / total,
-            inspector: inspector / total
-        )
-    }
-
-    func constrained(to constraints: LayoutConstraints, totalWidth: CGFloat) -> LayoutWidths {
-        let dividerSpace: CGFloat = 2
-        let availableWidth = max(
-            totalWidth - dividerSpace,
-            constraints.sidebar.min + constraints.reader.min + constraints.inspector.min
-        )
-
-        var nextSidebar = sidebar.clamped(to: constraints.sidebar.min...constraints.sidebar.max)
-        var nextInspector = inspector.clamped(to: constraints.inspector.min...constraints.inspector.max)
-        var nextReader = availableWidth - nextSidebar - nextInspector
-
-        if nextReader < constraints.reader.min {
-            let shortage = constraints.reader.min - nextReader
-            let inspectorReduction = min(shortage, nextInspector - constraints.inspector.min)
-            nextInspector -= inspectorReduction
-
-            let remainingShortage = shortage - inspectorReduction
-            let sidebarReduction = min(remainingShortage, nextSidebar - constraints.sidebar.min)
-            nextSidebar -= sidebarReduction
-            nextReader = availableWidth - nextSidebar - nextInspector
-        }
-
-        return LayoutWidths(
-            sidebar: nextSidebar.rounded(),
-            reader: nextReader.rounded(),
-            inspector: nextInspector.rounded()
-        )
-    }
-}
-
-private extension Comparable {
-    func clamped(to limits: ClosedRange<Self>) -> Self {
-        min(max(self, limits.lowerBound), limits.upperBound)
-    }
-}
-
 private extension View {
     func toolbarHint(_ hint: ToolbarHint, activeHint: Binding<ToolbarHint?>) -> some View {
         onHover { hovering in
             activeHint.wrappedValue = hovering ? hint : nil
         }
     }
-}
-
-private extension Notification.Name {
-    static let explainSelectionShortcut = Notification.Name("NativeSpeakerExplainSelectionShortcut")
-    static let checkForUpdatesShortcut = Notification.Name("NativeSpeakerCheckForUpdatesShortcut")
-    static let toggleBookshelfShortcut = Notification.Name("NativeSpeakerToggleBookshelfShortcut")
 }

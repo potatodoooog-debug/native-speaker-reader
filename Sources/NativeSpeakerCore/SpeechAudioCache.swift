@@ -2,6 +2,7 @@ import CryptoKit
 import Foundation
 
 public struct SpeechAudioCache: Sendable {
+    public static let geminiCacheNamespace = "gemini-v2"
     public static let defaultMaxBytes: Int = 50 * 1024 * 1024
     public static let defaultMaxFiles: Int = 200
 
@@ -29,8 +30,9 @@ public struct SpeechAudioCache: Sendable {
         text: String,
         emotionHint: String?
     ) -> String {
+        let engineNamespace = engine == .gemini ? Self.geminiCacheNamespace : engine.rawValue
         let components = [
-            engine.rawValue,
+            engineNamespace,
             style.rawValue,
             accent.rawValue,
             rate.rawValue,

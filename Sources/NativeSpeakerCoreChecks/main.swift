@@ -1,4 +1,5 @@
 import AppKit
+import CryptoKit
 import Foundation
 import NativeSpeakerCore
 import PDFKit
@@ -104,6 +105,11 @@ struct NativeSpeakerCoreChecks {
         try unsupportedModel400DiagnosticClassifiesCorrectlyAndSuggestsDefaultModel()
         try await openSpeechModelAndVoiceDecoupleGenderFromStyleAndTargetGemini38FlashLite()
         try readerPreferencesOpenSpeechFieldsDecodeLegacyJSONAndPreserveTypographyReset()
+        try workspaceLayoutCalculatorHandlesAllVisibilityModesAndHalfScreen720WithoutOverflow()
+        try workspaceLayoutCalculator2ColumnDragPreservesHiddenColumnProportion()
+        try await geminiTTSRequestUsesVerbatimTextAndStructuredSpeechMetadata()
+        try await geminiTTSOmitsSpeechMetadataForLegacy25AndRetriesOn400SchemaRejection()
+        try speechAudioCacheInvalidatesLegacyGeminiKeyWhilePreservingOtherEngines()
         print("NativeSpeakerCoreChecks passed.")
     }
 
@@ -3928,6 +3934,480 @@ struct NativeSpeakerCoreChecks {
         let docKeys = Set(docsArray?.first?.keys.map { $0 } ?? [])
         let expectedDocKeys: Set<String> = ["id", "title", "kindRawValue", "fileName", "textContent", "createdAt", "updatedAt", "readingProgress"]
         try check(docKeys == expectedDocKeys, "Library.json ReadingDocument 8-field schema must stay untouched: \(docKeys)")
+    }
+
+    private static func workspaceLayoutCalculatorHandlesAllVisibilityModesAndHalfScreen720WithoutOverflow() throws {
+        let profiles: [(name: String, constraints: WorkspaceColumnConstraints, proportions: WorkspaceColumnProportions)] = [
+            (
+                "readingFocus",
+                WorkspaceColumnConstraints(
+                    sidebar: WorkspaceColumnBounds(min: 145, ideal: 170, max: 200),
+                    reader: WorkspaceColumnBounds(min: 760, ideal: 1120, max: 1800),
+                    inspector: WorkspaceColumnBounds(min: 260, ideal: 310, max: 360)
+                ),
+                WorkspaceColumnProportions(sidebar: 0.12, reader: 0.68, inspector: 0.20)
+            ),
+            (
+                "balanced",
+                WorkspaceColumnConstraints(
+                    sidebar: WorkspaceColumnBounds(min: 170, ideal: 210, max: 260),
+                    reader: WorkspaceColumnBounds(min: 520, ideal: 760, max: 1320),
+                    inspector: WorkspaceColumnBounds(min: 340, ideal: 430, max: 520)
+                ),
+                WorkspaceColumnProportions(sidebar: 0.15, reader: 0.55, inspector: 0.30)
+            ),
+            (
+                "reviewMode",
+                WorkspaceColumnConstraints(
+                    sidebar: WorkspaceColumnBounds(min: 200, ideal: 250, max: 320),
+                    reader: WorkspaceColumnBounds(min: 420, ideal: 560, max: 900),
+                    inspector: WorkspaceColumnBounds(min: 520, ideal: 640, max: 780)
+                ),
+                WorkspaceColumnProportions(sidebar: 0.16, reader: 0.42, inspector: 0.42)
+            ),
+            (
+                "compact",
+                WorkspaceColumnConstraints(
+                    sidebar: WorkspaceColumnBounds(min: 135, ideal: 155, max: 180),
+                    reader: WorkspaceColumnBounds(min: 360, ideal: 500, max: 760),
+                    inspector: WorkspaceColumnBounds(min: 260, ideal: 300, max: 340)
+                ),
+                WorkspaceColumnProportions(sidebar: 0.12, reader: 0.58, inspector: 0.30)
+            ),
+            (
+                "custom",
+                WorkspaceColumnConstraints(
+                    sidebar: WorkspaceColumnBounds(min: 120, ideal: 180, max: 360),
+                    reader: WorkspaceColumnBounds(min: 360, ideal: 760, max: 2_400),
+                    inspector: WorkspaceColumnBounds(min: 240, ideal: 420, max: 860)
+                ),
+                WorkspaceColumnProportions(sidebar: 0.15, reader: 0.55, inspector: 0.30)
+            )
+        ]
+
+        let visibilities: [WorkspacePanelVisibility] = [
+            WorkspacePanelVisibility(isLibraryVisible: true, isExplainVisible: true),
+            WorkspacePanelVisibility(isLibraryVisible: false, isExplainVisible: true),
+            WorkspacePanelVisibility(isLibraryVisible: true, isExplainVisible: false),
+            WorkspacePanelVisibility(isLibraryVisible: false, isExplainVisible: false)
+        ]
+        let widthsToCheck: [CGFloat] = [600, 720, 980, 1320, 1800]
+
+        for profile in profiles {
+            for visibility in visibilities {
+                for totalWidth in widthsToCheck {
+                    let widths = WorkspaceLayoutCalculator.widths(
+                        totalWidth: totalWidth,
+                        proportions: profile.proportions,
+                        constraints: profile.constraints,
+                        visibility: visibility
+                    )
+                    let dividerSpace = CGFloat(visibility.activeDividerCount) * WorkspaceLayoutCalculator.dividerWidth
+                    let sum = widths.sidebar + widths.reader + widths.inspector + dividerSpace
+                    try check(
+                        sum == totalWidth.rounded(.down),
+                        "Width sum mismatch for \(profile.name) vis=\(visibility) total=\(totalWidth): got \(sum) (\(widths))."
+                    )
+                    try check(
+                        widths.sidebar >= 0 && widths.reader >= 0 && widths.inspector >= 0,
+                        "Negative width for \(profile.name) vis=\(visibility) total=\(totalWidth): \(widths)."
+                    )
+                    if !visibility.isLibraryVisible {
+                        try check(widths.sidebar == 0, "Collapsed Library must be 0pt.")
+                    }
+                    if !visibility.isExplainVisible {
+                        try check(widths.inspector == 0, "Collapsed Explain must be 0pt.")
+                    }
+                    if visibility.isPureReader {
+                        try check(visibility.activeDividerCount == 0, "Pure Reader must have 0 active dividers.")
+                        try check(widths.reader == totalWidth.rounded(.down), "Pure Reader must fill full width.")
+                    }
+                }
+            }
+        }
+
+        // Collapsing Library at 1320pt Balanced transfers freed width to Reader while keeping Explain steady.
+        let balanced = profiles[1]
+        let threeCol = WorkspaceLayoutCalculator.widths(
+            totalWidth: 1320,
+            proportions: balanced.proportions,
+            constraints: balanced.constraints,
+            visibility: WorkspacePanelVisibility(isLibraryVisible: true, isExplainVisible: true)
+        )
+        let readerExplain = WorkspaceLayoutCalculator.widths(
+            totalWidth: 1320,
+            proportions: balanced.proportions,
+            constraints: balanced.constraints,
+            visibility: WorkspacePanelVisibility(isLibraryVisible: false, isExplainVisible: true)
+        )
+        let readerGain = readerExplain.reader - threeCol.reader
+        let inspectorDrift = abs(readerExplain.inspector - threeCol.inspector)
+        try check(
+            readerGain >= 190 && readerGain <= 210,
+            "Collapsing Library at 1320pt Balanced should give Reader ~195-205pt, got \(readerGain)pt."
+        )
+        try check(
+            inspectorDrift <= 5,
+            "Collapsing Library at 1320pt Balanced must keep Explain steady (±5pt), drifted by \(inspectorDrift)pt."
+        )
+    }
+
+    private static func workspaceLayoutCalculator2ColumnDragPreservesHiddenColumnProportion() throws {
+        let constraints = WorkspaceColumnConstraints(
+            sidebar: WorkspaceColumnBounds(min: 170, ideal: 210, max: 260),
+            reader: WorkspaceColumnBounds(min: 520, ideal: 760, max: 1320),
+            inspector: WorkspaceColumnBounds(min: 340, ideal: 430, max: 520)
+        )
+        let base = WorkspaceColumnProportions(sidebar: 0.15, reader: 0.55, inspector: 0.30)
+
+        // 1. Reader + Explain (hidden Library)
+        let reVisibility = WorkspacePanelVisibility(isLibraryVisible: false, isExplainVisible: true)
+        let reStart = WorkspaceLayoutCalculator.widths(
+            totalWidth: 1320,
+            proportions: base,
+            constraints: constraints,
+            visibility: reVisibility
+        )
+        let reDragged = WorkspaceLayoutCalculator.adjustedProportions(
+            startWidths: reStart,
+            baseProportions: base,
+            sidebarDelta: 0,
+            inspectorDelta: 60,
+            totalWidth: 1320,
+            constraints: constraints,
+            visibility: reVisibility
+        )
+        let reSum = reDragged.sidebar + reDragged.reader + reDragged.inspector
+        try check(abs(reDragged.sidebar - 0.15) <= 0.01, "2-col drag must preserve hidden sidebar proportion (got \(reDragged.sidebar)).")
+        try check(abs(reSum - 1.0) <= 0.001, "2-col dragged proportions must sum to 1.0 (got \(reSum)).")
+        let reRoundTrip = WorkspaceLayoutCalculator.widths(
+            totalWidth: 1320,
+            proportions: reDragged,
+            constraints: constraints,
+            visibility: reVisibility
+        )
+        let expectedInspector = min(constraints.inspector.max, reStart.inspector + 60)
+        try check(
+            abs(reRoundTrip.inspector - expectedInspector) <= 2,
+            "2-col drag round-trip Explain width mismatch: expected \(expectedInspector), got \(reRoundTrip.inspector)."
+        )
+
+        // 2. Library + Reader (hidden Explain)
+        let lrVisibility = WorkspacePanelVisibility(isLibraryVisible: true, isExplainVisible: false)
+        let lrStart = WorkspaceLayoutCalculator.widths(
+            totalWidth: 1320,
+            proportions: base,
+            constraints: constraints,
+            visibility: lrVisibility
+        )
+        let lrDragged = WorkspaceLayoutCalculator.adjustedProportions(
+            startWidths: lrStart,
+            baseProportions: base,
+            sidebarDelta: 40,
+            inspectorDelta: 0,
+            totalWidth: 1320,
+            constraints: constraints,
+            visibility: lrVisibility
+        )
+        let lrSum = lrDragged.sidebar + lrDragged.reader + lrDragged.inspector
+        try check(abs(lrDragged.inspector - 0.30) <= 0.01, "2-col drag must preserve hidden inspector proportion (got \(lrDragged.inspector)).")
+        try check(abs(lrSum - 1.0) <= 0.001, "Symmetric 2-col dragged proportions must sum to 1.0 (got \(lrSum)).")
+        let lrRoundTrip = WorkspaceLayoutCalculator.widths(
+            totalWidth: 1320,
+            proportions: lrDragged,
+            constraints: constraints,
+            visibility: lrVisibility
+        )
+        let expectedSidebar = min(constraints.sidebar.max, lrStart.sidebar + 40)
+        try check(
+            abs(lrRoundTrip.sidebar - expectedSidebar) <= 2,
+            "2-col drag round-trip Library width mismatch: expected \(expectedSidebar), got \(lrRoundTrip.sidebar)."
+        )
+    }
+
+    private static func geminiTTSRequestUsesVerbatimTextAndStructuredSpeechMetadata() async throws {
+        func readBody(_ request: URLRequest) -> Data {
+            if let body = request.httpBody { return body }
+            guard let stream = request.httpBodyStream else { return Data() }
+            stream.open()
+            defer { stream.close() }
+            var data = Data()
+            let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: 4096)
+            defer { buffer.deallocate() }
+            while stream.hasBytesAvailable {
+                let read = stream.read(buffer, maxLength: 4096)
+                if read > 0 { data.append(buffer, count: read) } else { break }
+            }
+            return data
+        }
+
+        let sessionConfig = URLSessionConfiguration.ephemeral
+        sessionConfig.protocolClasses = [StubURLProtocol.self]
+        let session = URLSession(configuration: sessionConfig)
+        let client = OnlineSpeechSynthesisClient(session: session)
+        let sampleText = "Ohhhh, I didn't realize you meant that!"
+        let samplePCM = Data((0..<240).map { UInt8($0 % 200) })
+
+        StubURLProtocol.handler = { request in
+            let body = try JSONSerialization.jsonObject(with: readBody(request)) as? [String: Any]
+            let contents = body?["contents"] as? [[String: Any]]
+            let parts = contents?.first?["parts"] as? [[String: Any]]
+            let text = parts?.first?["text"] as? String ?? ""
+            try check(text == sampleText, "Gemini parts[0].text must be strictly verbatim user text, got: \(text)")
+            try check(!text.contains("Read aloud") && !text.contains("accent") && !text.contains("tone"), "Gemini text must not include prompt prefix.")
+
+            let metadata = parts?.first?["speechMetadata"] as? [String: Any]
+            let style = metadata?["style"] as? String ?? ""
+            try check(style.contains("UK English accent"), "speechMetadata.style missing accent: \(style)")
+            try check(style.contains("storyteller"), "speechMetadata.style missing warmNarrative guidance: \(style)")
+            try check(style.contains("gentle irony"), "speechMetadata.style missing emotionHint: \(style)")
+
+            let responsePayload: [String: Any] = [
+                "candidates": [[
+                    "content": [
+                        "parts": [[
+                            "inlineData": [
+                                "mimeType": "audio/L16;codec=pcm;rate=24000",
+                                "data": samplePCM.base64EncodedString()
+                            ]
+                        ]]
+                    ]
+                ]]
+            ]
+            let data = try JSONSerialization.data(withJSONObject: responsePayload)
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (response, data)
+        }
+
+        let clip = try await client.synthesize(
+            SpeechSynthesisRequest(
+                text: sampleText,
+                engine: .gemini,
+                style: .warmNarrative,
+                accent: .uk,
+                rate: .normal,
+                emotionHint: "gentle irony",
+                modelID: "gemini-3.8-flash-lite-tts",
+                voiceID: "Kore"
+            ),
+            apiKey: "AIza-test"
+        )
+        try check(clip.fileExtension == "wav" && !clip.data.isEmpty, "Gemini verbatim TTS request should succeed with WAV clip.")
+    }
+
+    private static func geminiTTSOmitsSpeechMetadataForLegacy25AndRetriesOn400SchemaRejection() async throws {
+        func readBody(_ request: URLRequest) -> Data {
+            if let body = request.httpBody { return body }
+            guard let stream = request.httpBodyStream else { return Data() }
+            stream.open()
+            defer { stream.close() }
+            var data = Data()
+            let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: 4096)
+            defer { buffer.deallocate() }
+            while stream.hasBytesAvailable {
+                let read = stream.read(buffer, maxLength: 4096)
+                if read > 0 { data.append(buffer, count: read) } else { break }
+            }
+            return data
+        }
+
+        let sessionConfig = URLSessionConfiguration.ephemeral
+        sessionConfig.protocolClasses = [StubURLProtocol.self]
+        let session = URLSession(configuration: sessionConfig)
+        let client = OnlineSpeechSynthesisClient(session: session)
+        let samplePCM = Data((0..<120).map { UInt8($0 % 200) })
+
+        func makeSuccessData() throws -> Data {
+            let obj: [String: Any] = [
+                "candidates": [[
+                    "content": [
+                        "parts": [[
+                            "inlineData": [
+                                "mimeType": "audio/L16;codec=pcm;rate=24000",
+                                "data": samplePCM.base64EncodedString()
+                            ]
+                        ]]
+                    ]
+                ]]
+            ]
+            return try JSONSerialization.data(withJSONObject: obj)
+        }
+
+        final class RequestCounter: @unchecked Sendable {
+            private let lock = NSLock()
+            var count = 0
+            var partsList: [[String: Any]] = []
+            func record(part: [String: Any]?) -> Int {
+                lock.withLock {
+                    count += 1
+                    if let part { partsList.append(part) }
+                    return count
+                }
+            }
+        }
+
+        // Part A: Legacy 2.5 omits speechMetadata upfront in a single request
+        let counterA = RequestCounter()
+        StubURLProtocol.handler = { request in
+            let body = try JSONSerialization.jsonObject(with: readBody(request)) as? [String: Any]
+            let part = ((body?["contents"] as? [[String: Any]])?.first?["parts"] as? [[String: Any]])?.first
+            _ = counterA.record(part: part)
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (response, try makeSuccessData())
+        }
+        _ = try await client.synthesize(
+            SpeechSynthesisRequest(
+                text: "Legacy model check.",
+                engine: .gemini,
+                modelID: "gemini-2.5-flash-preview-tts",
+                voiceID: "Kore"
+            ),
+            apiKey: "AIza-test"
+        )
+        try check(counterA.count == 1, "Legacy 2.5 should make exactly 1 request, got \(counterA.count).")
+        try check(counterA.partsList.first?["text"] as? String == "Legacy model check.", "Legacy 2.5 text must be verbatim.")
+        try check(counterA.partsList.first?["speechMetadata"] == nil, "Legacy 2.5 must omit speechMetadata.")
+
+        // Part B: 3.8 retries once without speechMetadata on HTTP 400 schema rejection
+        let counterB = RequestCounter()
+        StubURLProtocol.handler = { request in
+            let body = try JSONSerialization.jsonObject(with: readBody(request)) as? [String: Any]
+            let part = ((body?["contents"] as? [[String: Any]])?.first?["parts"] as? [[String: Any]])?.first
+            let n = counterB.record(part: part)
+            if n == 1 {
+                let errBody = #"{"error":{"message":"Invalid JSON payload received. Unknown name \"speechMetadata\" at 'contents[0].parts[0]'"}}"#
+                let response = HTTPURLResponse(url: request.url!, statusCode: 400, httpVersion: nil, headerFields: nil)!
+                return (response, Data(errBody.utf8))
+            }
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (response, try makeSuccessData())
+        }
+        let retriedClip = try await client.synthesize(
+            SpeechSynthesisRequest(
+                text: "Retry cleanly.",
+                engine: .gemini,
+                modelID: "gemini-3.8-flash-lite-tts",
+                voiceID: "Kore"
+            ),
+            apiKey: "AIza-test"
+        )
+        try check(counterB.count == 2, "Schema rejection 400 should retry once (2 total requests), got \(counterB.count).")
+        try check(counterB.partsList[0]["speechMetadata"] != nil, "Request #1 should include speechMetadata.")
+        try check(counterB.partsList[1]["speechMetadata"] == nil, "Request #2 fallback must omit speechMetadata.")
+        try check(counterB.partsList[1]["text"] as? String == "Retry cleanly.", "Request #2 fallback must keep verbatim text.")
+        try check(retriedClip.fileExtension == "wav", "Retried synthesis should succeed.")
+
+        // Part C: Non-schema HTTP 400 must NOT retry
+        let counterC = RequestCounter()
+        StubURLProtocol.handler = { request in
+            let body = try JSONSerialization.jsonObject(with: readBody(request)) as? [String: Any]
+            let part = ((body?["contents"] as? [[String: Any]])?.first?["parts"] as? [[String: Any]])?.first
+            _ = counterC.record(part: part)
+            let errBody = #"{"error":{"message":"API key not valid. Please pass a valid API key."}}"#
+            let response = HTTPURLResponse(url: request.url!, statusCode: 400, httpVersion: nil, headerFields: nil)!
+            return (response, Data(errBody.utf8))
+        }
+        var caughtNonSchema400 = false
+        do {
+            _ = try await client.synthesize(
+                SpeechSynthesisRequest(
+                    text: "Should not retry.",
+                    engine: .gemini,
+                    modelID: "gemini-3.8-flash-lite-tts",
+                    voiceID: "Kore"
+                ),
+                apiKey: "AIza-bad"
+            )
+        } catch SpeechSynthesisError.requestFailed(400, _) {
+            caughtNonSchema400 = true
+        }
+        try check(caughtNonSchema400, "Non-schema 400 should throw requestFailed(400, ...).")
+        try check(counterC.count == 1, "Non-schema 400 must NOT retry, got \(counterC.count) requests.")
+    }
+
+    private static func speechAudioCacheInvalidatesLegacyGeminiKeyWhilePreservingOtherEngines() throws {
+        func legacyHash(
+            engineRaw: String,
+            style: SpeechStylePreset,
+            accent: SpeechAccent,
+            rate: SpeechRatePreset,
+            model: String,
+            voice: String,
+            text: String,
+            emotionHint: String?
+        ) -> String {
+            let components = [engineRaw, style.rawValue, accent.rawValue, rate.rawValue, model, voice, text, emotionHint ?? ""]
+            let canonical = components.map { "\($0.utf8.count):\($0)" }.joined(separator: "|")
+            return SHA256.hash(data: Data(canonical.utf8)).map { String(format: "%02x", $0) }.joined()
+        }
+
+        let geminiKey = SpeechAudioCache.cacheKey(
+            engine: .gemini,
+            style: .warmNarrative,
+            accent: .uk,
+            rate: .normal,
+            model: "gemini-3.8-flash-lite-tts",
+            voice: "Kore",
+            text: "Hello world.",
+            emotionHint: "calm"
+        )
+        let legacyGeminiKey = legacyHash(
+            engineRaw: SpeechEngineKind.gemini.rawValue,
+            style: .warmNarrative,
+            accent: .uk,
+            rate: .normal,
+            model: "gemini-3.8-flash-lite-tts",
+            voice: "Kore",
+            text: "Hello world.",
+            emotionHint: "calm"
+        )
+        try check(geminiKey.count == 64, "Gemini cache key must be 64-char SHA-256 hex string.")
+        try check(geminiKey != legacyGeminiKey, "Gemini cache key must differ from legacy unversioned gemini hash.")
+        try check(SpeechAudioCache.geminiCacheNamespace == "gemini-v2", "Expected geminiCacheNamespace == gemini-v2.")
+
+        let openAIKey = SpeechAudioCache.cacheKey(
+            engine: .openAI,
+            style: .conversational,
+            accent: .us,
+            rate: .normal,
+            model: "gpt-4o-mini-tts",
+            voice: "coral",
+            text: "Hello world.",
+            emotionHint: nil
+        )
+        let legacyOpenAIKey = legacyHash(
+            engineRaw: SpeechEngineKind.openAI.rawValue,
+            style: .conversational,
+            accent: .us,
+            rate: .normal,
+            model: "gpt-4o-mini-tts",
+            voice: "coral",
+            text: "Hello world.",
+            emotionHint: nil
+        )
+        try check(openAIKey == legacyOpenAIKey, "OpenAI cache key must stay identical to pre-R90 format.")
+
+        let xaiKey = SpeechAudioCache.cacheKey(
+            engine: .xaiGrok,
+            style: .conversational,
+            accent: .uk,
+            rate: .slow,
+            model: "xai-tts",
+            voice: "ara",
+            text: "Hello world.",
+            emotionHint: nil
+        )
+        let legacyXAIKey = legacyHash(
+            engineRaw: SpeechEngineKind.xaiGrok.rawValue,
+            style: .conversational,
+            accent: .uk,
+            rate: .slow,
+            model: "xai-tts",
+            voice: "ara",
+            text: "Hello world.",
+            emotionHint: nil
+        )
+        try check(xaiKey == legacyXAIKey, "xAI Grok cache key must stay identical to pre-R90 format.")
     }
 
     private static func check(_ condition: @autoclosure () -> Bool, _ message: String) throws {

@@ -1,10 +1,10 @@
 # MurMur Reader Friend Beta Test Guide
 
-Use this guide for private macOS friend testing (`0.46.0` build `46`). This is a private beta, not a public release.
+Use this guide for private macOS friend testing (`0.47.0` build `47`). This is a private beta, not a public release.
 
 ## Current Scope
 
-- Status: private friend beta (`0.46.0` build `46`).
+- Status: private friend beta (`0.47.0` build `47`).
 - Target testers: trusted macOS friends — **both technical and non-technical friends** using an AI Agent (Claude Code, Codex, Antigravity, Cursor) or Terminal.
 - Primary goal: confirm a friend can install via GitHub + AI Agent/CLI, use `Update & Relaunch`, configure an AI key safely, and complete the full select → explain → listen → follow-up → review loop.
 - Supported platform: macOS 14+ on Apple Silicon with Swift 6.0+ (Xcode Command Line Tools).
@@ -52,7 +52,7 @@ Pass signal: the tester opens MurMur Reader from `~/Desktop/MurMur Reader` clean
 4. Click `Explain ⌘↩` (or press `⌘↩`) and confirm a structured Chinese explanation appears.
 5. Test `Listen` (offline speech works out of the box) and `Copy`, plus `追问笔记` (`Ask a follow-up...` + Chinese quick prompts) at the bottom of the note.
 6. Favorite (`★`) the saved explanation, expand the book's `★ N` pill in the left Library sidebar, open the saved note, and click `← Current` to return.
-7. Try `Bookshelf (⌘0)` and Reader `Aa` typography / `Warm Paper`.
+7. Try `Bookshelf (⌘0)`, collapsible sidebars (`⌘\` / `⌥⌘\`), `Pure Reader (⇧⌘R)` + unified `Layout` menu, `⌥⌘L` / `Esc` speech shortcuts, and Reader `Aa` typography / `Warm Paper`.
 
 Pass signal: the tester understands the select → explain → listen → follow-up → save → review loop.
 
@@ -71,7 +71,7 @@ Steps:
 3. Paste an API key only if the tester has one and is comfortable using it.
 4. Test `Models ▾` / `Sync` if desired, then click `Test & Activate`.
 5. Switch to `Voice` to test offline speech or neural TTS (`Test Voice` shows inline latency or fallback status).
-6. Check `General` (`0.46.0 (build 46)`).
+6. Check `General` (`0.47.0 (build 47)`).
 
 Pass signal: Settings feels understandable, Key status is clear, `Test & Activate` gives actionable Chinese diagnostics on errors, and `Test Voice` responds cleanly.
 
@@ -96,8 +96,8 @@ Ask for plain observations plus the Next-Milestone Vote:
 - Did `Settings (⌘,)` (`Models | Voice | General`) and `Test & Activate` feel safe and clear?
 - Did the floating pill (`Explain ⌘↩`, `Listen`, `Copy`), `追问笔记`, `Bookshelf`, and `← Current` feel natural?
 - Did PDF selection or screenshot OCR work if they tried their own file?
-- Did `Check for Updates...` show `Local Git build` (`0.46.0 (build 46)`)?
-- **Next-Milestone Vote** (which 1–2 matter most for R90):
+- Did `Check for Updates...` show `Local Git build` (`0.47.0 (build 47)`)?
+- **Next-Milestone Vote** (which 1–2 matter most for R91):
   - Lighter import (clipboard screenshot paste, web article URL import, EPUB)
   - Better retention & review (persistent in-text highlights, flashcard review, Markdown/Anki export)
   - Faster reading & navigation (streaming Explain output, in-document Find `⌘F`, exact PDF page highlight jump)
@@ -107,7 +107,7 @@ If they share screenshots, remind them to avoid exposing API keys, private text,
 
 ## Known Limits For This Beta
 
-- Private beta built locally from GitHub (`0.46.0` build `46`); not a notarized public DMG yet.
+- Private beta built locally from GitHub (`0.47.0` build `47`); not a notarized public DMG yet.
 - Intended for macOS 14+ Apple Silicon first (iOS/iPadOS, Intel Mac, and Windows out of scope).
 - Exact PDF page-internal highlight coordinates and OCR screenshot coordinates are deferred (PDF favorites jump to the saved page).
 - Automatic updates require keeping the repo clean at `~/MurMurReader` and launching via `~/Desktop/MurMur Reader` or `<repo>/dist/MurMur Reader.app`.

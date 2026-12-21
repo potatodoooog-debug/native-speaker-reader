@@ -6,7 +6,7 @@ Use this path as the primary install and test guide for **both technical and non
 
 - Private friend beta, not a public release.
 - Current supported tester target: macOS 14+ on Apple Silicon with Swift 6.0+ (Xcode Command Line Tools).
-- Current app version: `0.46.0` build `46`.
+- Current app version: `0.47.0` build `47`.
 - Built-in updater: one-click local Git `Update & Relaunch` is supported when installed via the Fast Path below.
 - Still deferred: public notarized DMG / Sparkle release, iOS/iPadOS tester builds, Intel Mac validation, and Windows.
 
@@ -35,15 +35,15 @@ Install guardrails (important):
 - After `Update & Relaunch` rebuilds and re-signs the local binary, macOS Keychain may ask once — click **`Always Allow`** (`始终允许`).
 - If your GitHub proxy only lives in Terminal (`~/.zshrc`) and the GUI update check times out, click **`Copy Command`** in the update dialog or run `cd ~/MurMurReader && Scripts/update-local.sh`.
 
-## What To Test (Full `0.46.0` Loop)
+## What To Test (Full `0.47.0` Loop)
 
 1. Launch from `~/Desktop/MurMur Reader`: confirm empty Bookshelf opens cleanly → click `Load Demo Article`.
-2. Select a sentence in Reader: confirm the floating pill (`Explain ⌘↩`, `Listen`, `Copy`) appears cleanly → trigger `Explain ⌘↩` → test `Listen` (offline speech) and `Copy`.
+2. Select a sentence in Reader: confirm the floating pill (`Explain ⌘↩`, `Listen`, `Copy`) appears cleanly → trigger `Explain ⌘↩` → test `Listen` (`⌥⌘L`, press `Esc` to stop) and `Copy`.
 3. On the study note: test Favorite (`★`), interactive `可复用表达` phrase chips, and `追问笔记` (`Ask a follow-up...` + Chinese quick chips).
-4. Reopen the favorite from the left Library sidebar's collapsible `★ N` pill and return with `← Current` (also check `Bookshelf (⌘0)` covers/search/drag-and-drop and Reader `Aa` typography / warm paper).
+4. Test collapsible left/right sidebars (`⌘\` / `⌥⌘\`), `Pure Reader` (`⇧⌘R`), the unified `Layout` menu (`All Panels`, `Pure Reader`, `Explain Focus`), `720pt` half-screen resizing, `★ N` favorites review & `← Current`, `Bookshelf (⌘0)`, and Reader `Aa` typography / warm paper.
 5. Open `Settings (⌘,)` (`Models | Voice | General`): pick a provider (e.g., `DeepSeek` / `Qwen` / `Kimi` / `Gemini` / `OpenAI` / `Anthropic`), paste your own key if comfortable, test `Models ▾` / `Sync` and `Test & Activate`, then try explaining your own text, screenshot, or PDF (`Page X / N`, zoom, `Outline`).
-6. In `Settings > Voice`: test offline speech or neural TTS (`Gemini` / `OpenAI` shared key auto-reuse) + `Test Voice` inline latency/fallback readout.
-7. Open `MurMur Reader > Check for Updates...`: confirm `Mode` displays `Local Git build` and `Version` displays `0.46.0 (build 46)`.
+6. In `Settings > Voice`: test offline speech or neural TTS (`Gemini` / `OpenAI` shared key auto-reuse; Gemini 3.8 now reads verbatim text with zero spoken prompt prefix) + `Test Voice` inline latency/fallback readout.
+7. Open `MurMur Reader > Check for Updates...`: confirm `Mode` displays `Local Git build` and `Version` displays `0.47.0 (build 47)`.
 
 ## Privacy Rules
 
@@ -57,7 +57,7 @@ Install guardrails (important):
 Use this with Claude Code, Codex, Antigravity, Cursor, or another local coding agent:
 
 ```text
-You are helping me install and test MurMur Reader (0.46.0) as a private macOS friend beta.
+You are helping me install and test MurMur Reader (0.47.0) as a private macOS friend beta.
 
 Repo:
 https://github.com/potatodoooog-debug/native-speaker-reader
@@ -72,7 +72,7 @@ Please:
    NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh
    open "dist/MurMur Reader.app"
    (Do NOT run `verify-round.sh` or other `node`-dependent checks unless I explicitly ask, do NOT copy `.app` to `~/Applications` or `/Applications`, and do NOT modify tracked repo files.)
-6. Help me test the 0.46.0 loop: Bookshelf & Demo Article, floating pill (`Explain ⌘↩`, `Listen`, `Copy`), `追问笔记`, `★ N` sidebar favorites & `← Current`, `Aa` typography, `Settings (⌘,)` (`Models | Voice | General`, `Models ▾` / `Sync`, `Test & Activate`, `Test Voice`), my own text/screenshot/PDF, and `Check for Updates...` (`Local Git build`).
+6. Help me test the 0.47.0 loop: Bookshelf & Demo Article, floating pill (`Explain ⌘↩`, `Listen`, `Copy`), `⌥⌘L` / `Esc` speech stop, collapsible sidebars (`⌘\` / `⌥⌘\`) & `Pure Reader (⇧⌘R)` / unified `Layout` menu, `追问笔记`, `★ N` sidebar favorites & `← Current`, `Aa` typography, `Settings (⌘,)` (`Models | Voice | General`, `Models ▾` / `Sync`, `Test & Activate`, `Test Voice`), my own text/screenshot/PDF, and `Check for Updates...` (`Local Git build`).
 7. Summarize feedback using the Feedback Format (including the Next-Milestone Vote) in `Docs/technical-tester-quickstart.md`.
 ```
 
@@ -92,7 +92,7 @@ Settings > Models / Voice:
 - Did `Voice` / `Test Voice` (offline or shared-key neural TTS) work?
 - If not, what visible diagnostic or fallback appeared?
 
-Reading loop (`0.46.0`):
+Reading loop (`0.47.0`):
 - Bookshelf & Demo (`Load Demo Article`):
 - Floating pill (`Explain ⌘↩`, `Listen`, `Copy`):
 - Study note & `追问笔记`:

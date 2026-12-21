@@ -235,27 +235,30 @@ public struct OnlineSpeechSynthesisClient: SpeechSynthesisClient {
         if let hint = request.emotionHint?.trimmingCharacters(in: .whitespacesAndNewlines), !hint.isEmpty {
             directives.append(hint)
         }
-        let prompt = "Read aloud (\(directives.joined(separator: ", "))):\n\n\(text)"
+        let styleDirective = directives.joined(separator: ", ")
+        let supportsSpeechMetadata = !cleanModel.lowercased().contains("2.5")
 
-        let payload = GeminiTTSRequest(
-            contents: [GeminiContent(role: "user", parts: [GeminiTextPart(text: prompt)])],
-            generationConfig: GeminiGenerationConfig(
-                responseModalities: ["AUDIO"],
-                speechConfig: GeminiSpeechConfig(
-                    voiceConfig: GeminiVoiceConfig(
-                        prebuiltVoiceConfig: GeminiPrebuiltVoiceConfig(voiceName: voiceName)
-                    )
-                )
+        let data: Data
+        do {
+            let primaryRequest = try makeGeminiURLRequest(
+                endpoint: endpoint,
+                apiKey: apiKey,
+                text: text,
+                voiceName: voiceName,
+                styleDirective: supportsSpeechMetadata ? styleDirective : nil
             )
-        )
-
-        var urlRequest = URLRequest(url: endpoint, timeoutInterval: timeoutInterval)
-        urlRequest.httpMethod = "POST"
-        urlRequest.setValue(apiKey, forHTTPHeaderField: "x-goog-api-key")
-        urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        urlRequest.httpBody = try JSONEncoder().encode(payload)
-
-        let data = try await executeRequest(urlRequest, engine: .gemini)
+            data = try await executeRequest(primaryRequest, engine: .gemini)
+        } catch SpeechSynthesisError.requestFailed(400, let message)
+            where supportsSpeechMetadata && Self.isSpeechMetadataRejection(message) {
+            let fallbackRequest = try makeGeminiURLRequest(
+                endpoint: endpoint,
+                apiKey: apiKey,
+                text: text,
+                voiceName: voiceName,
+                styleDirective: nil
+            )
+            data = try await executeRequest(fallbackRequest, engine: .gemini)
+        }
         guard let response = try? JSONDecoder().decode(GeminiTTSResponse.self, from: data),
               let inlineData = response.candidates?.first?.content?.parts?.compactMap(\.inlineData).first,
               let rawAudio = Data(base64Encoded: inlineData.data, options: [.ignoreUnknownCharacters]),
@@ -274,6 +277,42 @@ public struct OnlineSpeechSynthesisClient: SpeechSynthesisClient {
         let sampleRate = parseSampleRate(fromMimeType: mime) ?? 24_000
         let wavData = WAVEncoder.wrapPCM16Mono(rawAudio, sampleRate: sampleRate)
         return SynthesizedAudioClip(data: wavData, fileExtension: "wav", appliesClientPlaybackRate: true)
+    }
+
+    private func makeGeminiURLRequest(
+        endpoint: URL,
+        apiKey: String,
+        text: String,
+        voiceName: String,
+        styleDirective: String?
+    ) throws -> URLRequest {
+        let metadata = styleDirective.map { GeminiSpeechMetadata(style: $0) }
+        let payload = GeminiTTSRequest(
+            contents: [GeminiContent(role: "user", parts: [GeminiTextPart(text: text, speechMetadata: metadata)])],
+            generationConfig: GeminiGenerationConfig(
+                responseModalities: ["AUDIO"],
+                speechConfig: GeminiSpeechConfig(
+                    voiceConfig: GeminiVoiceConfig(
+                        prebuiltVoiceConfig: GeminiPrebuiltVoiceConfig(voiceName: voiceName)
+                    )
+                )
+            )
+        )
+
+        var urlRequest = URLRequest(url: endpoint, timeoutInterval: timeoutInterval)
+        urlRequest.httpMethod = "POST"
+        urlRequest.setValue(apiKey, forHTTPHeaderField: "x-goog-api-key")
+        urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        urlRequest.httpBody = try JSONEncoder().encode(payload)
+        return urlRequest
+    }
+
+    internal static func isSpeechMetadataRejection(_ message: String) -> Bool {
+        let lowered = message.lowercased()
+        return lowered.contains("speechmetadata")
+            || lowered.contains("speech_metadata")
+            || lowered.contains("unknown name")
+            || lowered.contains("invalid json payload")
     }
 
     private func synthesizeXAIGrok(
@@ -456,8 +495,13 @@ private struct GeminiContent: Encodable {
     let parts: [GeminiTextPart]
 }
 
+private struct GeminiSpeechMetadata: Encodable {
+    let style: String
+}
+
 private struct GeminiTextPart: Encodable {
     let text: String
+    let speechMetadata: GeminiSpeechMetadata?
 }
 
 private struct GeminiGenerationConfig: Encodable {
