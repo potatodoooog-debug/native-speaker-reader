@@ -22,6 +22,7 @@ struct ContentView: View {
     @State private var toolbarHint: ToolbarHint?
     @State private var draftLayoutProportions: WorkspaceColumnProportions?
     @State private var dragStartWidths: WorkspaceColumnWidths?
+    @State private var dragStartProportions: WorkspaceColumnProportions?
     #if os(macOS)
     @State private var escapeKeyMonitor: Any?
     #endif
@@ -259,6 +260,13 @@ struct ContentView: View {
                     }
                 }
             }
+            .onChange(of: viewModel.historyDetailOpenToken) { _, _ in
+                if viewModel.historyDetailItemID != nil && !isExplainVisible && !isExplainFocus {
+                    withAnimation(panelAnimation) {
+                        isExplainVisible = true
+                    }
+                }
+            }
             .onAppear {
                 installEscapeKeyMonitor()
             }
@@ -302,6 +310,7 @@ struct ContentView: View {
                         },
                         onCommit: {
                             dragStartWidths = nil
+                            dragStartProportions = nil
                         }
                     )
                 }
@@ -331,6 +340,7 @@ struct ContentView: View {
                         },
                         onCommit: {
                             dragStartWidths = nil
+                            dragStartProportions = nil
                         }
                     )
 
@@ -590,9 +600,11 @@ struct ContentView: View {
     }
 
     private func beginLayoutDrag(totalWidth: CGFloat) {
+        let startingProportions = activeLayoutProportions
+        dragStartProportions = startingProportions
         dragStartWidths = WorkspaceLayoutCalculator.widths(
             totalWidth: totalWidth,
-            proportions: activeLayoutProportions,
+            proportions: startingProportions,
             constraints: layoutPreset.constraints,
             visibility: panelVisibility
         )
@@ -603,16 +615,17 @@ struct ContentView: View {
             beginLayoutDrag(totalWidth: totalWidth)
         }
 
+        let baseProportions = dragStartProportions ?? activeLayoutProportions
         let currentWidths = dragStartWidths ?? WorkspaceLayoutCalculator.widths(
             totalWidth: totalWidth,
-            proportions: activeLayoutProportions,
+            proportions: baseProportions,
             constraints: layoutPreset.constraints,
             visibility: panelVisibility
         )
 
         draftLayoutProportions = WorkspaceLayoutCalculator.adjustedProportions(
             startWidths: currentWidths,
-            baseProportions: activeLayoutProportions,
+            baseProportions: baseProportions,
             sidebarDelta: sidebarDelta,
             inspectorDelta: inspectorDelta,
             totalWidth: totalWidth,
@@ -626,6 +639,7 @@ struct ContentView: View {
         customLayoutProportionsRawValue = proportions.rawValue
         draftLayoutProportions = proportions
         dragStartWidths = nil
+        dragStartProportions = nil
         layoutPresetRawValue = LayoutPreset.custom.rawValue
         viewModel.importFeedback = .general("Custom layout saved", systemImage: "tray.and.arrow.down")
     }
@@ -660,11 +674,12 @@ struct ContentView: View {
         guard viewModel.speechService.isSpeaking || viewModel.speechService.loadingSpeechID != nil,
               !showingSettings,
               !showingTextImport,
-              !showingUpdateSheet else {
+              !showingUpdateSheet,
+              !showingFileImporter else {
             return false
         }
         let keyWindow = NSApp.keyWindow
-        if keyWindow?.sheets.isEmpty == false {
+        if keyWindow?.sheetParent != nil || keyWindow?.sheets.isEmpty == false {
             return false
         }
         viewModel.stopSpeech()

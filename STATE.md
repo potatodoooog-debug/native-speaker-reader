@@ -5,7 +5,7 @@ Last updated: 2026-12-21
 ## Current Snapshot
 
 - Latest round: R90 Pure Reading & Clean Voice Upgrade (`0.47.0` build `47`: added pure unit-tested `WorkspaceLayoutCalculator` in `NativeSpeakerCore` with zero-width collapsible left `Library` & right `Explain` panels via native `sidebar.left` / `sidebar.right` toolbar toggles and persisted `@AppStorage` visibility, merged `Focus` menu into `Layout` (`All Panels` / `Pure Reader` / `Explain Focus`) while keeping proportion presets visibility-safe, persistent `ReaderPane` identity across 1/2/3-col switches, `720pt` MacBook half-screen `minWidth`, keyboard shortcuts `⌘\` / `⌥⌘\` / `⇧⌘R` / `⌥⌘L` + `Esc` stop-speech local monitor, and clean verbatim Gemini TTS with `speechMetadata.style` + HTTP 400 retry fallback + `gemini-v2` cache invalidation).
-- Latest tag target: `r90-pure-reading-clean-voice` (previous: `r89-agent-install-beta-readiness`, `r88-settings-voice-clarity-review`).
+- Latest tag target: `r90-pure-reading-clean-voice-review` (previous: `r90-pure-reading-clean-voice`, `r89-agent-install-beta-readiness`, `r88-settings-voice-clarity-review`).
 - Previous round: R89 Friend Beta & Agent-Install Readiness (`r89-agent-install-beta-readiness`).
 - App display name: `MurMur Reader`.
 - Internal package/product, bundle id, Keychain service (`"NativeSpeakerReader"`), UserDefaults keys, and Application Support directory still use `NativeSpeakerReader`.
