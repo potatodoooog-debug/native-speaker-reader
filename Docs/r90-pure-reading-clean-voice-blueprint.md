@@ -515,7 +515,7 @@ Write these **5 new deterministic TDD checks FIRST** (and update `onlineSpeechSy
 
 ---
 
-## 4. Two-Batch Execution Plan + Headless Visual Aesthetic Gate (Hydrogen High)
+## 4. Two-Batch Execution Plan + Headless Visual Aesthetic Gate (Helium High)
 
 Execute in **2 clean TDD batches** (do NOT skip tests or weaken assertions; stop immediately and report if any compile/test failure repeats twice):
 
