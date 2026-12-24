@@ -95,6 +95,8 @@ final class ReaderViewModel: ObservableObject {
     @Published private(set) var activeProviderConfiguration: AIProviderConfiguration
     @Published private(set) var activeProviderPresetID: String
     @Published private(set) var hasSavedActiveAPIKey: Bool
+    @Published private(set) var isKeychainAccessDenied = false
+    @Published private(set) var isAuthorizingKeychain = false
     @Published var providerConfigurationDraft: AIProviderConfiguration
     @Published var selectedProviderPresetID: String
     @Published private(set) var savedPresetIDsWithKeys: Set<String> = []
@@ -117,6 +119,9 @@ final class ReaderViewModel: ObservableObject {
     @Published private(set) var expandedSidebarDocumentIDs: Set<UUID>
     @Published private(set) var isRemovedSourcesExpanded: Bool
     @Published private(set) var updateInstallationMode: AppUpdateInstallationMode
+    @Published private(set) var codeSigningStatus: LocalCodeSigningStatus = .adhoc
+    @Published private(set) var isEnablingPersistentSigning = false
+    @Published var codeSigningMessage: String?
     @Published private(set) var availableUpdate: AppUpdateCheckResult?
     @Published private(set) var latestUpdateCheckResult: AppUpdateCheckResult?
     @Published private(set) var isCheckingForUpdates = false
@@ -134,6 +139,7 @@ final class ReaderViewModel: ObservableObject {
     let speechService = SpeechService()
     private let previewAIClient = PreviewAIClient()
     let keychain: any KeychainStoring
+    let apiKeyVaultStore: APIKeyVaultStore
     private let apiKeyStore: ProviderAPIKeyStore
     private let speechAPIKeyStore: SpeechAPIKeyStore
     private let speechAudioCache: SpeechAudioCache
@@ -147,6 +153,7 @@ final class ReaderViewModel: ObservableObject {
     private let ocrService: any OCRService
     private let pdfExtractor: PDFTextExtractor
     private let updateService: AppUpdateService
+    private let codeSigningService: LocalCodeSigningService
     let isDemoMode: Bool
     private var providerPresetMemory: AIProviderPresetMemory
     private var persistedPresetMemory: AIProviderPresetMemory
@@ -167,6 +174,8 @@ final class ReaderViewModel: ObservableObject {
         fileStore: FileStore = .applicationSupportStore(),
         ocrService: any OCRService = VisionOCRService(),
         updateService: AppUpdateService = AppUpdateService(),
+        codeSigningService: LocalCodeSigningService = LocalCodeSigningService(),
+        initialCodeSigningStatus: LocalCodeSigningStatus? = nil,
         speechSynthesisClient: any SpeechSynthesisClient = OnlineSpeechSynthesisClient(),
         modelDiscoveryClient: any AIModelDiscoveryClientProtocol = AIModelDiscoveryClient(),
         aiClientFactory: @escaping @Sendable (AIProviderConfiguration) -> any AIClient = {
@@ -176,8 +185,14 @@ final class ReaderViewModel: ObservableObject {
     ) {
         self.repository = repository
         self.keychain = keychain
-        self.apiKeyStore = ProviderAPIKeyStore(secretStore: keychain)
-        self.speechAPIKeyStore = SpeechAPIKeyStore(secretStore: keychain)
+        let vaultStore = APIKeyVaultStore(
+            secretStore: keychain,
+            fileStore: fileStore,
+            cacheInMemory: true
+        )
+        self.apiKeyVaultStore = vaultStore
+        self.apiKeyStore = ProviderAPIKeyStore(vaultStore: vaultStore)
+        self.speechAPIKeyStore = SpeechAPIKeyStore(vaultStore: vaultStore)
         self.speechAudioCache = SpeechAudioCache(fileStore: fileStore)
         self.speechSynthesisClient = speechSynthesisClient
         self.modelDiscoveryClient = modelDiscoveryClient
@@ -189,8 +204,12 @@ final class ReaderViewModel: ObservableObject {
         self.ocrService = ocrService
         self.pdfExtractor = PDFTextExtractor(ocrService: ocrService)
         self.updateService = updateService
+        self.codeSigningService = codeSigningService
         self.isDemoMode = isDemoMode
         self.updateInstallationMode = updateService.detectInstallationMode()
+        if let initialCodeSigningStatus {
+            self.codeSigningStatus = initialCodeSigningStatus
+        }
         self.automaticallyChecksForUpdates = updateService.preferencesStore.automaticallyChecksForUpdates
         let providerConfiguration = providerSettingsStore.load()
         var presetMemory = providerSettingsStore.loadPresetMemory()
@@ -233,9 +252,13 @@ final class ReaderViewModel: ObservableObject {
             self?.objectWillChange.send()
         }
 
+        self.refreshConfiguredKeyIndicatorsWithoutPrompting(resetConnectionCheck: false)
+        self.refreshSpeechKeyStatus()
+
         Task {
-            await refreshSavedAPIKeyStatus(resetConnectionCheck: false, migrateLegacy: true)
-            refreshSpeechKeyStatus()
+            if initialCodeSigningStatus == nil {
+                await refreshCodeSigningStatus()
+            }
             refreshSpeechCacheSize()
         }
     }
@@ -264,13 +287,15 @@ final class ReaderViewModel: ObservableObject {
         speechAPIKeyDraft = ""
         speechKeyErrorMessage = nil
         hasSavedAPIKey = hasSavedActiveAPIKey
-        refreshAllSavedPresetKeyIndicators()
-        refreshDraftAPIKeyStatus(forPresetID: selectedProviderPresetID)
+        refreshConfiguredKeyIndicatorsWithoutPrompting(resetConnectionCheck: false)
         refreshSpeechKeyStatus()
         refreshSpeechCacheSize()
         hydrateCachedModels(forPresetID: selectedProviderPresetID, baseURL: providerConfigurationDraft.baseURL)
         hydrateSpeechCatalogsFromCache()
         autoSyncModelsIfNeeded(for: selectedProviderPresetID)
+        Task {
+            await refreshCodeSigningStatus()
+        }
     }
 
     var hasUnsavedSettingsChanges: Bool {
@@ -324,7 +349,16 @@ final class ReaderViewModel: ObservableObject {
             )
             return false
         } catch {
-            settingsErrorMessage = error.localizedDescription
+            if KeychainError.isAccessDenied(error) {
+                isKeychainAccessDenied = true
+                settingsErrorMessage = AIProviderDiagnostics.diagnose(
+                    error,
+                    configuration: committed,
+                    presetID: targetPresetID
+                ).summary
+            } else {
+                settingsErrorMessage = error.localizedDescription
+            }
             return false
         }
     }
@@ -343,7 +377,6 @@ final class ReaderViewModel: ObservableObject {
         modelDiscoveryMessage = nil
         aiConnectionCheckStatus = .idle
         hasSavedAPIKey = savedPresetIDsWithKeys.contains(preset.id)
-        refreshDraftAPIKeyStatus(forPresetID: preset.id)
         hydrateCachedModels(forPresetID: preset.id, baseURL: providerConfigurationDraft.baseURL)
         autoSyncModelsIfNeeded(for: preset.id)
     }
@@ -427,7 +460,16 @@ final class ReaderViewModel: ObservableObject {
                 ExplanationFailure(error: aiError, configuration: providerConfigurationDraft, presetID: preset.id)
             )
         } catch {
-            settingsErrorMessage = error.localizedDescription
+            if KeychainError.isAccessDenied(error) {
+                isKeychainAccessDenied = true
+                settingsErrorMessage = AIProviderDiagnostics.diagnose(
+                    error,
+                    configuration: providerConfigurationDraft,
+                    presetID: preset.id
+                ).summary
+            } else {
+                settingsErrorMessage = error.localizedDescription
+            }
         }
     }
 
@@ -456,9 +498,11 @@ final class ReaderViewModel: ObservableObject {
                     resolvedKey = draftKey
                 } else {
                     let store = self.apiKeyStore
+                    let activePresetID = self.activeProviderPresetID
                     resolvedKey = try await Task.detached {
-                        (try store.readKey(forPresetID: targetPresetID)) ?? ""
+                        (try store.readKey(forPresetID: targetPresetID, activePresetID: activePresetID)) ?? ""
                     }.value
+                    self.isKeychainAccessDenied = false
                 }
                 guard !Task.isCancelled, self.modelFetchGeneration == generation else {
                     return
@@ -531,6 +575,9 @@ final class ReaderViewModel: ObservableObject {
                     ).summary
                 }
             } catch {
+                if KeychainError.isAccessDenied(error) {
+                    self.isKeychainAccessDenied = true
+                }
                 guard !silentOnError,
                       !Task.isCancelled,
                       self.modelFetchGeneration == generation,
@@ -607,6 +654,9 @@ final class ReaderViewModel: ObservableObject {
     }
 
     private func autoSyncModelsIfNeeded(for presetID: String) {
+        guard apiKeyVaultStore.isUnlockedInMemory else {
+            return
+        }
         let hasKnownSavedKey = savedPresetIDsWithKeys.contains(presetID)
             || (selectedProviderPresetID == presetID && hasSavedAPIKey)
         guard hasKnownSavedKey else {
@@ -658,7 +708,8 @@ final class ReaderViewModel: ObservableObject {
         let targetPresetID = selectedProviderPresetID
         let providerName = draftProviderDisplayIdentity.providerName
         do {
-            try apiKeyStore.deleteKey(forPresetID: targetPresetID)
+            try apiKeyStore.deleteKey(forPresetID: targetPresetID, activePresetID: activeProviderPresetID)
+            isKeychainAccessDenied = false
             apiKeyDraft = ""
             hasSavedAPIKey = false
             savedPresetIDsWithKeys.remove(targetPresetID)
@@ -674,27 +725,32 @@ final class ReaderViewModel: ObservableObject {
             showStatus("API key removed for \(providerName).", systemImage: "key.slash")
             refreshSpeechKeyStatus()
         } catch {
-            settingsErrorMessage = error.localizedDescription
+            if KeychainError.isAccessDenied(error) {
+                isKeychainAccessDenied = true
+                settingsErrorMessage = AIProviderDiagnostics.diagnose(
+                    error,
+                    configuration: providerConfigurationDraft,
+                    presetID: targetPresetID
+                ).summary
+            } else {
+                settingsErrorMessage = error.localizedDescription
+            }
         }
     }
 
     func refreshSpeechKeyStatus() {
         let engine = readerPreferences.speechEngine
-        let speechStore = speechAPIKeyStore
-        let providerStore = apiKeyStore
-        Task {
-            let (dedicated, shared) = await Task.detached {
-                let hasDedicated = (try? speechStore.hasDedicatedKey(for: engine)) ?? false
-                let effective = try? speechStore.effectiveKey(for: engine, providerKeyStore: providerStore)
-                let usesShared = !hasDedicated && (effective?.usesSharedProviderKey ?? false)
-                return (hasDedicated, usesShared)
-            }.value
-            guard readerPreferences.speechEngine == engine else {
-                return
-            }
-            hasSavedDedicatedSpeechAPIKey = dedicated
-            isUsingSharedProviderSpeechKey = shared
+        guard engine.isOnline else {
+            hasSavedDedicatedSpeechAPIKey = false
+            isUsingSharedProviderSpeechKey = false
+            return
         }
+        let status = speechAPIKeyStore.effectiveKeyStatusWithoutPrompting(
+            for: engine,
+            activePresetID: activeProviderPresetID
+        )
+        hasSavedDedicatedSpeechAPIKey = status.hasDedicated
+        isUsingSharedProviderSpeechKey = status.usesSharedProviderKey
     }
 
     @discardableResult
@@ -709,14 +765,24 @@ final class ReaderViewModel: ObservableObject {
             return false
         }
         do {
-            try speechAPIKeyStore.saveDedicatedKey(trimmed, for: engine)
+            try speechAPIKeyStore.saveDedicatedKey(trimmed, for: engine, activePresetID: activeProviderPresetID)
+            isKeychainAccessDenied = false
             speechAPIKeyDraft = ""
             hasSavedDedicatedSpeechAPIKey = true
             isUsingSharedProviderSpeechKey = false
             showStatus("\(engine.title) speech key saved in Keychain.", systemImage: "key.fill")
             return true
         } catch {
-            speechKeyErrorMessage = error.localizedDescription
+            if KeychainError.isAccessDenied(error) {
+                isKeychainAccessDenied = true
+                speechKeyErrorMessage = AIProviderDiagnostics.diagnose(
+                    error,
+                    configuration: activeProviderConfiguration,
+                    presetID: activeProviderPresetID
+                ).summary
+            } else {
+                speechKeyErrorMessage = error.localizedDescription
+            }
             return false
         }
     }
@@ -725,14 +791,22 @@ final class ReaderViewModel: ObservableObject {
         speechKeyErrorMessage = nil
         let engine = readerPreferences.speechEngine
         do {
-            try speechAPIKeyStore.deleteDedicatedKey(for: engine)
+            try speechAPIKeyStore.deleteDedicatedKey(for: engine, activePresetID: activeProviderPresetID)
+            isKeychainAccessDenied = false
             speechAPIKeyDraft = ""
-            hasSavedDedicatedSpeechAPIKey = false
-            let sharedAvailable = (try? speechAPIKeyStore.effectiveKey(for: engine, providerKeyStore: apiKeyStore)?.usesSharedProviderKey) ?? false
-            isUsingSharedProviderSpeechKey = sharedAvailable
+            refreshSpeechKeyStatus()
             showStatus("Removed dedicated \(engine.title) speech key.", systemImage: "key.slash")
         } catch {
-            speechKeyErrorMessage = error.localizedDescription
+            if KeychainError.isAccessDenied(error) {
+                isKeychainAccessDenied = true
+                speechKeyErrorMessage = AIProviderDiagnostics.diagnose(
+                    error,
+                    configuration: activeProviderConfiguration,
+                    presetID: activeProviderPresetID
+                ).summary
+            } else {
+                speechKeyErrorMessage = error.localizedDescription
+            }
         }
     }
 
@@ -933,10 +1007,24 @@ final class ReaderViewModel: ObservableObject {
 
     func toggleSpeak(text: String, id: String, emotionHint: String? = nil) {
         let engine = readerPreferences.speechEngine
-        let resolvedKey: String? = if engine.isOnline {
-            (try? speechAPIKeyStore.effectiveKey(for: engine, providerKeyStore: apiKeyStore))?.key
+        let resolvedKey: String?
+        if engine.isOnline {
+            do {
+                resolvedKey = try speechAPIKeyStore.effectiveKey(
+                    for: engine,
+                    providerKeyStore: apiKeyStore,
+                    activePresetID: activeProviderPresetID
+                )?.key
+                isKeychainAccessDenied = false
+            } catch {
+                if KeychainError.isAccessDenied(error) {
+                    isKeychainAccessDenied = true
+                    showStatus("钥匙串暂未授权，本次改用本地离线朗读（已保存的 Key 未丢失）。", systemImage: "lock.shield")
+                }
+                resolvedKey = nil
+            }
         } else {
-            nil
+            resolvedKey = nil
         }
         speechService.toggleSpeak(
             text: text,
@@ -1010,11 +1098,104 @@ final class ReaderViewModel: ObservableObject {
     }
 
     var currentAppVersion: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.47.0"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.48.0"
     }
 
     var currentAppBuildNumber: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "47"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "48"
+    }
+
+    func refreshCodeSigningStatus() async {
+        codeSigningStatus = await codeSigningService.detectCurrentBundleStatus()
+    }
+
+    func enablePersistentLocalSigning() {
+        Task {
+            await enablePersistentLocalSigningAsync()
+        }
+    }
+
+    private func enablePersistentLocalSigningAsync() async {
+        guard !isEnablingPersistentSigning else {
+            return
+        }
+        guard case .localGitRepository(let repoRoot, let appBundleURL) = updateInstallationMode else {
+            codeSigningMessage = "仅 Local Git build 支持一键开启升级免密保护。"
+            return
+        }
+        isEnablingPersistentSigning = true
+        codeSigningMessage = nil
+        do {
+            let result = try await codeSigningService.enablePersistentSigning(
+                repoRoot: repoRoot,
+                appBundleURL: appBundleURL
+            )
+            if case .readyToRelaunch(let bundleURL) = result {
+                codeSigningStatus = await codeSigningService.detectCurrentBundleStatus(
+                    bundle: Bundle(url: bundleURL) ?? .main
+                )
+                #if os(macOS)
+                try DetachedAppRelauncher.relaunchAndTerminate(appBundleURL: bundleURL)
+                #else
+                isEnablingPersistentSigning = false
+                #endif
+            } else {
+                isEnablingPersistentSigning = false
+            }
+        } catch {
+            isEnablingPersistentSigning = false
+            codeSigningMessage = error.localizedDescription
+        }
+    }
+
+    func authorizeKeychainAccess(resumePendingExplain: Bool) {
+        Task {
+            await authorizeKeychainAccessAsync(resumePendingExplain: resumePendingExplain)
+        }
+    }
+
+    private func authorizeKeychainAccessAsync(resumePendingExplain: Bool) async {
+        guard !isAuthorizingKeychain else {
+            return
+        }
+        isAuthorizingKeychain = true
+        defer { isAuthorizingKeychain = false }
+
+        let vaultStore = apiKeyVaultStore
+        let activePresetID = activeProviderPresetID
+        do {
+            _ = try await Task.detached {
+                try vaultStore.unlockAndMigrateIfNeeded(activePresetID: activePresetID)
+            }.value
+            isKeychainAccessDenied = false
+            refreshConfiguredKeyIndicatorsWithoutPrompting(resetConnectionCheck: false)
+            refreshSpeechKeyStatus()
+            if explanationFailure?.kind == .keychainLocked {
+                explanationFailure = nil
+            }
+            if case .failed(let failure) = aiConnectionCheckStatus, failure.kind == .keychainLocked {
+                aiConnectionCheckStatus = .idle
+            }
+            clearFollowUpError()
+            showStatus("钥匙串已解锁。", systemImage: "key.fill")
+            if resumePendingExplain, !selectedText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                await explainSelectionAsync()
+            }
+        } catch {
+            if KeychainError.isAccessDenied(error) {
+                isKeychainAccessDenied = true
+            }
+            let failure = ExplanationFailure(
+                error: error,
+                configuration: activeProviderConfiguration,
+                presetID: activeProviderPresetID
+            )
+            if resumePendingExplain {
+                explanationFailure = failure
+            } else {
+                settingsErrorMessage = failure.message
+            }
+        }
     }
 
     var currentAppVersionDisplay: String {
@@ -1307,7 +1488,10 @@ final class ReaderViewModel: ObservableObject {
             }
 
             do {
-                let apiKey = usesPreview ? "" : (try apiKeyStore.readKey(forPresetID: targetPresetID) ?? "")
+                let apiKey = usesPreview ? "" : (try apiKeyStore.readKey(forPresetID: targetPresetID, activePresetID: targetPresetID) ?? "")
+                if !usesPreview {
+                    isKeychainAccessDenied = false
+                }
                 let client: any AIClient = usesPreview
                     ? previewAIClient
                     : aiClientFactory(targetConfiguration)
@@ -1316,6 +1500,9 @@ final class ReaderViewModel: ObservableObject {
                 try repository.appendFollowUp(turn, toHistoryItemID: targetItemID)
                 objectWillChange.send()
             } catch {
+                if KeychainError.isAccessDenied(error) {
+                    isKeychainAccessDenied = true
+                }
                 let activeNoteID = historyDetailItemID ?? latestSavedLookup?.id
                 guard activeNoteID == targetItemID else {
                     return
@@ -1588,7 +1775,11 @@ final class ReaderViewModel: ObservableObject {
         defer { isExplaining = false }
 
         do {
-            let apiKey = usesPreview ? "" : (try apiKeyStore.readKey(forPresetID: targetPresetID) ?? "")
+            let apiKey = usesPreview ? "" : (try apiKeyStore.readKey(forPresetID: targetPresetID, activePresetID: targetPresetID) ?? "")
+            if !usesPreview {
+                isKeychainAccessDenied = false
+                refreshConfiguredKeyIndicatorsWithoutPrompting(resetConnectionCheck: false)
+            }
             let request = LookupRequest(
                 selectedText: targetSelection,
                 surroundingContext: targetContext,
@@ -1610,6 +1801,9 @@ final class ReaderViewModel: ObservableObject {
             }
             showStatus("Explanation saved to History.", systemImage: "checkmark.circle.fill")
         } catch {
+            if KeychainError.isAccessDenied(error) {
+                isKeychainAccessDenied = true
+            }
             let isStillViewingTarget = (selectedDocument?.id == targetDocument?.id)
                 && (selectedText.trimmingCharacters(in: .whitespacesAndNewlines) == targetSelection)
             if isStillViewingTarget {
@@ -1636,7 +1830,8 @@ final class ReaderViewModel: ObservableObject {
             if let replacementKey {
                 candidateKey = replacementKey
             } else {
-                candidateKey = (try apiKeyStore.readKey(forPresetID: targetPresetID)) ?? ""
+                candidateKey = (try apiKeyStore.readKey(forPresetID: targetPresetID, activePresetID: activeProviderPresetID)) ?? ""
+                isKeychainAccessDenied = false
             }
             guard !candidateKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 throw AIClientError.missingAPIKey
@@ -1651,7 +1846,8 @@ final class ReaderViewModel: ObservableObject {
             // Commit replacement key and activate ONLY after handshake succeeds so a failing test
             // neither pollutes Keychain with a rejected key nor breaks an already-active provider.
             if let replacementKey {
-                try apiKeyStore.saveKey(replacementKey, forPresetID: targetPresetID)
+                try apiKeyStore.saveKey(replacementKey, forPresetID: targetPresetID, activePresetID: activeProviderPresetID)
+                isKeychainAccessDenied = false
                 if selectedProviderPresetID == targetPresetID {
                     apiKeyDraft = ""
                 }
@@ -1695,6 +1891,9 @@ final class ReaderViewModel: ObservableObject {
         } catch let urlError as URLError where urlError.code == .cancelled {
             return
         } catch {
+            if KeychainError.isAccessDenied(error) {
+                isKeychainAccessDenied = true
+            }
             guard !Task.isCancelled,
                   connectionTestGeneration == generation,
                   selectedProviderPresetID == targetPresetID else {
@@ -1841,11 +2040,13 @@ final class ReaderViewModel: ObservableObject {
         _ = try normalizedDraft.endpointURL()
 
         if let replacementKey = APIKeyDraftPolicy.replacementKey(from: apiKeyDraft) {
-            try apiKeyStore.saveKey(replacementKey, forPresetID: targetPresetID)
+            try apiKeyStore.saveKey(replacementKey, forPresetID: targetPresetID, activePresetID: activeProviderPresetID)
+            isKeychainAccessDenied = false
             apiKeyDraft = ""
         }
 
-        let savedAPIKey = (try apiKeyStore.readKey(forPresetID: targetPresetID)) ?? ""
+        let savedAPIKey = (try apiKeyStore.readKey(forPresetID: targetPresetID, activePresetID: activeProviderPresetID)) ?? ""
+        isKeychainAccessDenied = false
         let hasKey = !savedAPIKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         hasSavedAPIKey = hasKey
         if hasKey {
@@ -1888,85 +2089,25 @@ final class ReaderViewModel: ObservableObject {
         selectedProviderPresetID = preset.id
     }
 
-    private func refreshAllSavedPresetKeyIndicators() {
-        let apiKeyStore = apiKeyStore
-        let presetIDs = AIProviderPreset.all.map(\.id)
-        Task {
-            let savedIDs = await Task.detached {
-                var result: Set<String> = []
-                for presetID in presetIDs {
-                    if (try? apiKeyStore.hasSavedKey(forPresetID: presetID)) == true {
-                        result.insert(presetID)
-                    }
-                }
-                return result
-            }.value
-            savedPresetIDsWithKeys = savedIDs
+    private func refreshConfiguredKeyIndicatorsWithoutPrompting(resetConnectionCheck: Bool) {
+        let index = apiKeyVaultStore.bootstrapIndexWithoutPrompting(activePresetID: activeProviderPresetID)
+        savedPresetIDsWithKeys = index.configuredProviderPresetIDs
+        let activeHasKey = index.configuredProviderPresetIDs.contains(activeProviderPresetID)
+        let draftHasKey = index.configuredProviderPresetIDs.contains(selectedProviderPresetID)
+        hasSavedActiveAPIKey = activeHasKey
+        hasSavedAPIKey = draftHasKey
+        aiServiceStatus = AIServiceStatus.make(
+            isDemoMode: isDemoMode,
+            isPreviewDocument: DemoHarness.isDemoDocument(selectedDocument),
+            apiKey: activeHasKey ? "saved" : ""
+        )
+        if resetConnectionCheck {
+            aiConnectionCheckStatus = .idle
         }
     }
 
     private func refreshAIServiceStatus() {
-        Task {
-            await refreshSavedAPIKeyStatus(resetConnectionCheck: true, migrateLegacy: false)
-        }
-    }
-
-    private func refreshDraftAPIKeyStatus(forPresetID presetID: String) {
-        let apiKeyStore = apiKeyStore
-        Task {
-            let hasKey = await Task.detached {
-                (try? apiKeyStore.hasSavedKey(forPresetID: presetID)) ?? false
-            }.value
-            if hasKey {
-                savedPresetIDsWithKeys.insert(presetID)
-            } else {
-                savedPresetIDsWithKeys.remove(presetID)
-            }
-            guard selectedProviderPresetID == presetID else {
-                return
-            }
-            hasSavedAPIKey = hasKey
-            if hasKey && !isFetchingModels {
-                autoSyncModelsIfNeeded(for: presetID)
-            }
-        }
-    }
-
-    private func refreshSavedAPIKeyStatus(resetConnectionCheck: Bool, migrateLegacy: Bool = false) async {
-        let apiKeyStore = apiKeyStore
-        let activePresetID = activeProviderPresetID
-        let draftPresetID = selectedProviderPresetID
-        let presetIDs = AIProviderPreset.all.map(\.id)
-        let (activeHasKey, draftHasKey, allSaved) = await Task.detached {
-            if migrateLegacy {
-                _ = try? apiKeyStore.migrateLegacyKeyIfNeeded(activePresetID: activePresetID)
-            }
-            var savedIDs: Set<String> = []
-            for presetID in presetIDs {
-                if (try? apiKeyStore.hasSavedKey(forPresetID: presetID)) == true {
-                    savedIDs.insert(presetID)
-                }
-            }
-            let activeSaved = savedIDs.contains(activePresetID)
-            let draftSaved = savedIDs.contains(draftPresetID)
-            return (activeSaved, draftSaved, savedIDs)
-        }.value
-
-        savedPresetIDsWithKeys = allSaved
-        if activeProviderPresetID == activePresetID {
-            hasSavedActiveAPIKey = activeHasKey
-            aiServiceStatus = AIServiceStatus.make(
-                isDemoMode: isDemoMode,
-                isPreviewDocument: DemoHarness.isDemoDocument(selectedDocument),
-                apiKey: activeHasKey ? "saved" : ""
-            )
-        }
-        if selectedProviderPresetID == draftPresetID {
-            hasSavedAPIKey = draftHasKey
-        }
-        if resetConnectionCheck {
-            aiConnectionCheckStatus = .idle
-        }
+        refreshConfiguredKeyIndicatorsWithoutPrompting(resetConnectionCheck: true)
     }
 
 }

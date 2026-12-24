@@ -182,7 +182,11 @@ struct UpdateSheet: View {
                         openReleasesButton(url: result.releasePageURL)
                     }
 
-                    Text("After a local rebuild, macOS Keychain may occasionally ask once to allow access to saved API keys.")
+                    Text(
+                        viewModel.codeSigningStatus.isPersistentlySigned
+                            ? "已启用持久签名，更新重编后将自动保持钥匙串授权，无需反复输入密码。"
+                            : "当前为临时签名，更新重编后 macOS 钥匙串可能询问一次密码（建议在 Settings > General > Updates 开启「升级免密保护」）。"
+                    )
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)

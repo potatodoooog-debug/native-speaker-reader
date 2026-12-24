@@ -63,7 +63,8 @@ struct SettingsModelsTab: View {
                                     isSelected: viewModel.selectedProviderPresetID == preset.id,
                                     isActive: viewModel.activeProviderPresetID == preset.id,
                                     hasSavedKey: viewModel.savedPresetIDsWithKeys.contains(preset.id),
-                                    hasActiveKey: viewModel.hasSavedActiveAPIKey
+                                    hasActiveKey: viewModel.hasSavedActiveAPIKey,
+                                    isKeychainLocked: viewModel.isKeychainAccessDenied
                                 ) {
                                     viewModel.selectSettingsProviderPreset(preset)
                                 }
@@ -88,6 +89,15 @@ struct SettingsModelsTab: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 10) {
                         providerHeaderStrip
+                        if viewModel.isKeychainAccessDenied {
+                            KeychainLockedBanner(
+                                actionTitle: "重新授权解锁",
+                                isAuthorizing: viewModel.isAuthorizingKeychain
+                            ) {
+                                viewModel.authorizeKeychainAccess(resumePendingExplain: false)
+                            }
+                            .transition(reduceMotion ? .identity : .opacity)
+                        }
                         apiKeyCard
                         modelCard
                         statusAndDiagnosticArea
@@ -96,6 +106,7 @@ struct SettingsModelsTab: View {
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 13)
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: viewModel.isKeychainAccessDenied)
                 }
                 .onAppear {
                     if case .failed = viewModel.aiConnectionCheckStatus {
@@ -186,12 +197,20 @@ struct SettingsModelsTab: View {
     private var providerStatusBadge: some View {
         if viewModel.selectedProviderPresetID == viewModel.activeProviderPresetID {
             if viewModel.hasSavedActiveAPIKey {
-                StatusBadgePill(title: "Active", tint: .green)
+                if viewModel.isKeychainAccessDenied {
+                    StatusBadgePill(title: "Keychain Locked", tint: .orange)
+                } else {
+                    StatusBadgePill(title: "Active", tint: .green)
+                }
             } else {
                 StatusBadgePill(title: "Needs Key", tint: .orange)
             }
         } else if viewModel.hasSavedAPIKey {
-            StatusBadgePill(title: "Key Saved", tint: .secondary)
+            if viewModel.isKeychainAccessDenied {
+                StatusBadgePill(title: "Keychain Locked", tint: .orange)
+            } else {
+                StatusBadgePill(title: "Key Saved", tint: .secondary)
+            }
         }
     }
 
@@ -206,12 +225,12 @@ struct SettingsModelsTab: View {
 
                     if viewModel.hasSavedAPIKey {
                         HStack(spacing: 4) {
-                            Image(systemName: "checkmark.circle.fill")
+                            Image(systemName: viewModel.isKeychainAccessDenied ? "lock.shield.fill" : "checkmark.circle.fill")
                                 .font(.caption2)
-                            Text("Saved in Keychain")
+                            Text(viewModel.isKeychainAccessDenied ? "Locked in Keychain" : "Saved in Keychain")
                                 .font(.caption.weight(.medium))
                         }
-                        .foregroundStyle(.green)
+                        .foregroundStyle(viewModel.isKeychainAccessDenied ? .orange : .green)
 
                         Button(role: .destructive) {
                             viewModel.removeAPIKey()
@@ -658,7 +677,7 @@ struct SettingsModelsTab: View {
         HStack(spacing: 10) {
             HStack(spacing: 6) {
                 Circle()
-                    .fill(viewModel.hasSavedActiveAPIKey ? Color.green : Color.secondary.opacity(0.5))
+                    .fill(viewModel.hasSavedActiveAPIKey ? (viewModel.isKeychainAccessDenied ? Color.orange : Color.green) : Color.secondary.opacity(0.5))
                     .frame(width: 6, height: 6)
                 Text("Explain: \(viewModel.activeSettingsFooterSummary)")
                     .font(.caption)
@@ -718,6 +737,7 @@ private struct ProviderSidebarRow: View {
     let isActive: Bool
     let hasSavedKey: Bool
     let hasActiveKey: Bool
+    let isKeychainLocked: Bool
     let action: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -761,7 +781,12 @@ private struct ProviderSidebarRow: View {
 
     @ViewBuilder
     private var trailingIndicator: some View {
-        if isActive && hasActiveKey {
+        if isActive && hasActiveKey && isKeychainLocked {
+            Image(systemName: "key.fill")
+                .font(.caption2)
+                .foregroundStyle(Color.orange)
+                .accessibilityLabel("Active, Keychain locked")
+        } else if isActive && hasActiveKey {
             Circle()
                 .fill(Color.green)
                 .frame(width: 7, height: 7)
@@ -774,8 +799,8 @@ private struct ProviderSidebarRow: View {
         } else if hasSavedKey {
             Image(systemName: "key.fill")
                 .font(.caption2)
-                .foregroundStyle(.secondary)
-                .accessibilityLabel("Key saved")
+                .foregroundStyle(isKeychainLocked ? Color.orange.opacity(0.85) : Color.secondary)
+                .accessibilityLabel(isKeychainLocked ? "Key saved, Keychain locked" : "Key saved")
         }
     }
 

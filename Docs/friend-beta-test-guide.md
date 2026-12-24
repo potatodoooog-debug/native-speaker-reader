@@ -1,10 +1,10 @@
 # MurMur Reader Friend Beta Test Guide
 
-Use this guide for private macOS friend testing (`0.47.0` build `47`). This is a private beta, not a public release.
+Use this guide for private macOS friend testing (`0.48.0` build `48`). This is a private beta, not a public release.
 
 ## Current Scope
 
-- Status: private friend beta (`0.47.0` build `47`).
+- Status: private friend beta (`0.48.0` build `48`).
 - Target testers: trusted macOS friends — **both technical and non-technical friends** using an AI Agent (Claude Code, Codex, Antigravity, Cursor) or Terminal.
 - Primary goal: confirm a friend can install via GitHub + AI Agent/CLI, use `Update & Relaunch`, configure an AI key safely, and complete the full select → explain → listen → follow-up → review loop.
 - Supported platform: macOS 14+ on Apple Silicon with Swift 6.0+ (Xcode Command Line Tools).
@@ -29,6 +29,7 @@ Do not send API keys, local app data, imported PDFs, screenshots containing priv
    ```sh
    git clone https://github.com/potatodoooog-debug/native-speaker-reader.git ~/MurMurReader
    cd ~/MurMurReader
+   Scripts/setup-local-codesign.sh
    NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh
    open "dist/MurMur Reader.app"
    ```
@@ -39,7 +40,7 @@ Do not send API keys, local app data, imported PDFs, screenshots containing priv
 
 - Click `MurMur Reader > Check for Updates...` (or `Settings > General > Updates`) and confirm `Mode` displays `Local Git build`.
 - When an update is available, click `Update & Relaunch`.
-- After a local rebuild re-signs the app, macOS Keychain may ask once — click **`Always Allow`** (`始终允许`).
+- Running `Scripts/setup-local-codesign.sh` (or clicking **`开启升级免密保护`** inside `Settings > General > Updates`) keeps future `Update & Relaunch` builds signed with the same persistent local identity so macOS Keychain stops prompting repeatedly. If prompted once for saved API keys, click **`Always Allow`** (`始终允许`) on the far left.
 - If your GitHub proxy only lives in `~/.zshrc` and GUI `Check for Updates...` times out, click **`Copy Command`** in the update dialog or run `cd ~/MurMurReader && Scripts/update-local.sh`.
 
 Pass signal: the tester opens MurMur Reader from `~/Desktop/MurMur Reader` cleanly without Gatekeeper warnings and sees `Local Git build` in `Check for Updates...`.
@@ -71,7 +72,7 @@ Steps:
 3. Paste an API key only if the tester has one and is comfortable using it.
 4. Test `Models ▾` / `Sync` if desired, then click `Test & Activate`.
 5. Switch to `Voice` to test offline speech or neural TTS (`Test Voice` shows inline latency or fallback status).
-6. Check `General` (`0.47.0 (build 47)`).
+6. Check `General` (`0.48.0 (build 48)` and `Update signing`).
 
 Pass signal: Settings feels understandable, Key status is clear, `Test & Activate` gives actionable Chinese diagnostics on errors, and `Test Voice` responds cleanly.
 
@@ -96,8 +97,8 @@ Ask for plain observations plus the Next-Milestone Vote:
 - Did `Settings (⌘,)` (`Models | Voice | General`) and `Test & Activate` feel safe and clear?
 - Did the floating pill (`Explain ⌘↩`, `Listen`, `Copy`), `追问笔记`, `Bookshelf`, and `← Current` feel natural?
 - Did PDF selection or screenshot OCR work if they tried their own file?
-- Did `Check for Updates...` show `Local Git build` (`0.47.0 (build 47)`)?
-- **Next-Milestone Vote** (which 1–2 matter most for R91):
+- Did `Check for Updates...` show `Local Git build` (`0.48.0 (build 48)`) and green `Update signing`?
+- **Next-Milestone Vote** (which 1–2 matter most for R92+):
   - Lighter import (clipboard screenshot paste, web article URL import, EPUB)
   - Better retention & review (persistent in-text highlights, flashcard review, Markdown/Anki export)
   - Faster reading & navigation (streaming Explain output, in-document Find `⌘F`, exact PDF page highlight jump)
@@ -107,7 +108,7 @@ If they share screenshots, remind them to avoid exposing API keys, private text,
 
 ## Known Limits For This Beta
 
-- Private beta built locally from GitHub (`0.47.0` build `47`); not a notarized public DMG yet.
+- Private beta built locally from GitHub (`0.48.0` build `48`); not a notarized public DMG yet.
 - Intended for macOS 14+ Apple Silicon first (iOS/iPadOS, Intel Mac, and Windows out of scope).
 - Exact PDF page-internal highlight coordinates and OCR screenshot coordinates are deferred (PDF favorites jump to the saved page).
 - Automatic updates require keeping the repo clean at `~/MurMurReader` and launching via `~/Desktop/MurMur Reader` or `<repo>/dist/MurMur Reader.app`.

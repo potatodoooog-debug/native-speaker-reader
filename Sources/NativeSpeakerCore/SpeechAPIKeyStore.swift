@@ -1,66 +1,84 @@
 import Foundation
 
 public struct SpeechAPIKeyStore: Sendable {
-    private let secretStore: any KeychainStoring
+    private let vaultStore: APIKeyVaultStore
+
+    public init(vaultStore: APIKeyVaultStore) {
+        self.vaultStore = vaultStore
+    }
 
     public init(secretStore: any KeychainStoring = KeychainStore()) {
-        self.secretStore = secretStore
+        self.vaultStore = APIKeyVaultStore(
+            secretStore: secretStore,
+            indexFileURL: nil,
+            cacheInMemory: false
+        )
     }
 
-    public func readDedicatedKey(for engine: SpeechEngineKind) throws -> String? {
+    public func readDedicatedKey(for engine: SpeechEngineKind, activePresetID: String = AIProviderPreset.openAI.id) throws -> String? {
+        try vaultStore.readDedicatedSpeechKey(for: engine, activePresetID: activePresetID)
+    }
+
+    public func hasDedicatedKey(for engine: SpeechEngineKind, activePresetID: String = AIProviderPreset.openAI.id) throws -> Bool {
+        try readDedicatedKey(for: engine, activePresetID: activePresetID) != nil
+    }
+
+    public func hasConfiguredDedicatedKeyWithoutPrompting(for engine: SpeechEngineKind, activePresetID: String = AIProviderPreset.openAI.id) -> Bool {
         guard engine.isOnline else {
-            return nil
+            return false
         }
-        let account = NativeSpeakerKeychainAccount.speechAPIKeyAccount(forEngineID: engine.rawValue)
-        let raw = try secretStore.read(account: account)?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let raw, !raw.isEmpty else {
-            return nil
-        }
-        return raw
+        _ = vaultStore.bootstrapIndexWithoutPrompting(activePresetID: activePresetID)
+        return vaultStore.hasConfiguredSpeechKeyWithoutPrompting(for: engine)
     }
 
-    public func hasDedicatedKey(for engine: SpeechEngineKind) throws -> Bool {
-        try readDedicatedKey(for: engine) != nil
-    }
-
-    public func saveDedicatedKey(_ value: String, for engine: SpeechEngineKind) throws {
+    public func effectiveKeyStatusWithoutPrompting(
+        for engine: SpeechEngineKind,
+        activePresetID: String = AIProviderPreset.openAI.id
+    ) -> (hasDedicated: Bool, usesSharedProviderKey: Bool) {
         guard engine.isOnline else {
-            throw SpeechSynthesisError.missingAPIKey(engine)
+            return (false, false)
         }
-        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else {
-            throw SpeechSynthesisError.missingAPIKey(engine)
+        let index = vaultStore.bootstrapIndexWithoutPrompting(activePresetID: activePresetID)
+        let hasDedicated = index.configuredSpeechEngineIDs.contains(engine.rawValue)
+        if hasDedicated {
+            return (true, false)
         }
-        let account = NativeSpeakerKeychainAccount.speechAPIKeyAccount(forEngineID: engine.rawValue)
-        try secretStore.save(trimmed, account: account)
+        switch engine {
+        case .openAI:
+            return (false, index.configuredProviderPresetIDs.contains(AIProviderPreset.openAI.id))
+        case .gemini:
+            return (false, index.configuredProviderPresetIDs.contains(AIProviderPreset.gemini.id))
+        case .systemOffline, .xaiGrok, .custom:
+            return (false, false)
+        }
     }
 
-    public func deleteDedicatedKey(for engine: SpeechEngineKind) throws {
-        guard engine.isOnline else {
-            return
-        }
-        let account = NativeSpeakerKeychainAccount.speechAPIKeyAccount(forEngineID: engine.rawValue)
-        try secretStore.delete(account: account)
+    public func saveDedicatedKey(_ value: String, for engine: SpeechEngineKind, activePresetID: String = AIProviderPreset.openAI.id) throws {
+        try vaultStore.saveDedicatedSpeechKey(value, for: engine, activePresetID: activePresetID)
+    }
+
+    public func deleteDedicatedKey(for engine: SpeechEngineKind, activePresetID: String = AIProviderPreset.openAI.id) throws {
+        try vaultStore.deleteDedicatedSpeechKey(for: engine, activePresetID: activePresetID)
     }
 
     public func effectiveKey(
         for engine: SpeechEngineKind,
-        providerKeyStore: ProviderAPIKeyStore
+        providerKeyStore: ProviderAPIKeyStore,
+        activePresetID: String = AIProviderPreset.openAI.id
     ) throws -> (key: String, usesSharedProviderKey: Bool)? {
         guard engine.isOnline else {
             return nil
         }
-        if let dedicated = try readDedicatedKey(for: engine) {
+        if let dedicated = try readDedicatedKey(for: engine, activePresetID: activePresetID) {
             return (dedicated, false)
         }
         switch engine {
         case .openAI:
-            if let sharedOpenAI = try providerKeyStore.readKey(forPresetID: AIProviderPreset.openAI.id) {
+            if let sharedOpenAI = try providerKeyStore.readKey(forPresetID: AIProviderPreset.openAI.id, activePresetID: activePresetID) {
                 return (sharedOpenAI, true)
             }
         case .gemini:
-            if let sharedGemini = try providerKeyStore.readKey(forPresetID: AIProviderPreset.gemini.id) {
+            if let sharedGemini = try providerKeyStore.readKey(forPresetID: AIProviderPreset.gemini.id, activePresetID: activePresetID) {
                 return (sharedGemini, true)
             }
         case .systemOffline, .xaiGrok, .custom:

@@ -6,8 +6,8 @@ APP_NAME="MurMur Reader"
 LEGACY_APP_NAME="Native Speaker Reader"
 EXECUTABLE_NAME="NativeSpeakerApp"
 BUNDLE_ID="com.elriclee.NativeSpeakerReader"
-VERSION="0.47.0"
-BUILD_NUMBER="${NSR_BUILD_NUMBER:-47}"
+VERSION="0.48.0"
+BUILD_NUMBER="${NSR_BUILD_NUMBER:-48}"
 CONFIGURATION="${NSR_CONFIGURATION:-release}"
 DIST_DIR="$ROOT_DIR/dist"
 APP_DIR="$DIST_DIR/$APP_NAME.app"
@@ -32,6 +32,55 @@ remove_legacy_desktop_launcher() {
     rm -f "$legacy_launcher"
   fi
 }
+
+resolve_codesign_identity() {
+  if [[ -n "${NSR_CODESIGN_IDENTITY+x}" && -n "${NSR_CODESIGN_IDENTITY}" ]]; then
+    local explicit="$NSR_CODESIGN_IDENTITY"
+    if [[ "$explicit" == "-" ]]; then
+      printf '%s\t%s\t%s' "-" "ad-hoc" "adhoc"
+    elif [[ "$explicit" == *"Developer ID Application:"* || "$explicit" == *"Apple Development:"* ]]; then
+      printf '%s\t%s\t%s' "$explicit" "$explicit" "apple-developer"
+    else
+      printf '%s\t%s\t%s' "$explicit" "$explicit" "local-signer"
+    fi
+    return
+  fi
+
+  local output
+  output="$(/usr/bin/security find-identity -v -p codesigning 2>/dev/null || true)"
+  local resolved
+  resolved="$(python3 - "$output" <<'PY'
+import re
+import sys
+
+text = sys.argv[1]
+pattern = re.compile(r'^\s*\d+\)\s+([0-9A-Fa-f]{40})\s+"([^"]+)"', re.MULTILINE)
+
+dev_id = None
+apple_dev = None
+local_signer = None
+
+for match in pattern.finditer(text):
+    sha1, name = match.group(1).upper(), match.group(2)
+    if "Developer ID Application:" in name and dev_id is None:
+        dev_id = (sha1, name, "apple-developer")
+    elif "Apple Development:" in name and apple_dev is None:
+        apple_dev = (sha1, name, "apple-developer")
+    elif "MurMur Reader Local Signer" in name and local_signer is None:
+        local_signer = (sha1, name, "local-signer")
+
+chosen = dev_id or apple_dev or local_signer
+if chosen:
+    print(f"{chosen[0]}\t{chosen[1]}\t{chosen[2]}")
+else:
+    print("-\tad-hoc\tadhoc")
+PY
+)"
+  printf '%s' "$resolved"
+}
+
+SIGNING_SELECTION="$(resolve_codesign_identity)"
+IFS=$'\t' read -r CODESIGN_IDENTITY CODESIGN_DISPLAY_NAME SIGNING_MODE <<< "$SIGNING_SELECTION"
 
 echo "Building $EXECUTABLE_NAME ($CONFIGURATION)..."
 swift build -c "$CONFIGURATION" --product "$EXECUTABLE_NAME"
@@ -82,6 +131,8 @@ cat > "$CONTENTS_DIR/Info.plist" <<PLIST
   <string>public.app-category.education</string>
   <key>NSHighResolutionCapable</key>
   <true/>
+  <key>NSRCodeSigningMode</key>
+  <string>$SIGNING_MODE</string>
 </dict>
 </plist>
 PLIST
@@ -172,11 +223,23 @@ iconutil -c icns "$ICONSET_DIR" -o "$ICON_FILE"
 rm -rf "$ICONSET_DIR" "$ICON_PNG"
 
 clean_bundle_xattrs
-if ! codesign --force --sign - "$APP_DIR" >/dev/null 2>&1; then
+if ! /usr/bin/codesign --force --sign "$CODESIGN_IDENTITY" "$APP_DIR" >/dev/null 2>&1; then
   clean_bundle_xattrs
-  codesign --force --sign - "$APP_DIR" >/dev/null
+  if ! /usr/bin/codesign --force --sign "$CODESIGN_IDENTITY" "$APP_DIR" >/dev/null 2>&1; then
+    if [[ "$SIGNING_MODE" != "adhoc" ]]; then
+      echo "Warning: Signing with '$CODESIGN_DISPLAY_NAME' failed; falling back to ad-hoc signing." >&2
+      SIGNING_MODE="adhoc"
+      CODESIGN_DISPLAY_NAME="ad-hoc"
+      /usr/libexec/PlistBuddy -c "Set :NSRCodeSigningMode adhoc" "$CONTENTS_DIR/Info.plist"
+      clean_bundle_xattrs
+      /usr/bin/codesign --force --sign - "$APP_DIR" >/dev/null
+    else
+      exit 1
+    fi
+  fi
 fi
 clean_bundle_xattrs
+echo "Signed bundle: $CODESIGN_DISPLAY_NAME ($SIGNING_MODE)"
 
 if [[ "${NSR_INSTALL_TO_APPLICATIONS:-0}" == "1" ]]; then
   mkdir -p "$HOME/Applications"

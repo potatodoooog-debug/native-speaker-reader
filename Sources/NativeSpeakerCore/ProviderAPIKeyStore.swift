@@ -1,57 +1,43 @@
 import Foundation
 
 public struct ProviderAPIKeyStore: Sendable {
-    private let secretStore: any KeychainStoring
+    private let vaultStore: APIKeyVaultStore
+
+    public init(vaultStore: APIKeyVaultStore) {
+        self.vaultStore = vaultStore
+    }
 
     public init(secretStore: any KeychainStoring = KeychainStore()) {
-        self.secretStore = secretStore
+        self.vaultStore = APIKeyVaultStore(
+            secretStore: secretStore,
+            indexFileURL: nil,
+            cacheInMemory: false
+        )
     }
 
-    public func readKey(forPresetID presetID: String) throws -> String? {
-        let account = NativeSpeakerKeychainAccount.apiKeyAccount(forPresetID: presetID)
-        let raw = try secretStore.read(account: account)?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let raw, !raw.isEmpty else {
-            return nil
-        }
-        return raw
+    public func readKey(forPresetID presetID: String, activePresetID: String = AIProviderPreset.openAI.id) throws -> String? {
+        try vaultStore.readProviderKey(forPresetID: presetID, activePresetID: activePresetID)
     }
 
-    public func hasSavedKey(forPresetID presetID: String) throws -> Bool {
-        try readKey(forPresetID: presetID) != nil
+    public func hasSavedKey(forPresetID presetID: String, activePresetID: String = AIProviderPreset.openAI.id) throws -> Bool {
+        try readKey(forPresetID: presetID, activePresetID: activePresetID) != nil
     }
 
-    public func saveKey(_ value: String, forPresetID presetID: String) throws {
-        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else {
-            throw AIClientError.missingAPIKey
-        }
-        let account = NativeSpeakerKeychainAccount.apiKeyAccount(forPresetID: presetID)
-        try secretStore.save(trimmed, account: account)
+    public func hasConfiguredKeyWithoutPrompting(forPresetID presetID: String, activePresetID: String = AIProviderPreset.openAI.id) -> Bool {
+        _ = vaultStore.bootstrapIndexWithoutPrompting(activePresetID: activePresetID)
+        return vaultStore.hasConfiguredProviderKeyWithoutPrompting(forPresetID: presetID)
     }
 
-    public func deleteKey(forPresetID presetID: String) throws {
-        let account = NativeSpeakerKeychainAccount.apiKeyAccount(forPresetID: presetID)
-        try secretStore.delete(account: account)
+    public func saveKey(_ value: String, forPresetID presetID: String, activePresetID: String = AIProviderPreset.openAI.id) throws {
+        try vaultStore.saveProviderKey(value, forPresetID: presetID, activePresetID: activePresetID)
+    }
+
+    public func deleteKey(forPresetID presetID: String, activePresetID: String = AIProviderPreset.openAI.id) throws {
+        try vaultStore.deleteProviderKey(forPresetID: presetID, activePresetID: activePresetID)
     }
 
     @discardableResult
     public func migrateLegacyKeyIfNeeded(activePresetID: String) throws -> Bool {
-        let legacyRaw = try secretStore.read(account: NativeSpeakerKeychainAccount.openAIAPIKey)?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let legacy = legacyRaw, !legacy.isEmpty else {
-            return false
-        }
-
-        let targetAccount = NativeSpeakerKeychainAccount.apiKeyAccount(forPresetID: activePresetID)
-        let existingTarget = try readKey(forPresetID: activePresetID)
-        if existingTarget == nil {
-            try secretStore.save(legacy, account: targetAccount)
-            try secretStore.delete(account: NativeSpeakerKeychainAccount.openAIAPIKey)
-            return true
-        }
-
-        try secretStore.delete(account: NativeSpeakerKeychainAccount.openAIAPIKey)
-        return false
+        try vaultStore.migrateLegacyOpenAIKeyIfNeeded(activePresetID: activePresetID)
     }
 }

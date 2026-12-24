@@ -110,6 +110,12 @@ struct NativeSpeakerCoreChecks {
         try await geminiTTSRequestUsesVerbatimTextAndStructuredSpeechMetadata()
         try await geminiTTSOmitsSpeechMetadataForLegacy25AndRetriesOn400SchemaRejection()
         try speechAudioCacheInvalidatesLegacyGeminiKeyWhilePreservingOtherEngines()
+        try apiKeyVaultColdStartAndSettingsCheckTriggerZeroDecryptReads()
+        try apiKeyVaultMigratesLegacyScatteredKeysOnceAndCachesInMemory()
+        try apiKeyVaultPreservesBadgesAndUnreadLegacyKeysWhenAccessDenied()
+        try apiKeyVaultNeverOverwritesExistingLockedVaultOnSaveOrDelete()
+        try aiProviderDiagnosticsClassifiesKeychainDeniedClearlyInPlainChinese()
+        try await localCodeSigningServiceDetectsIdentityPriorityAndResignContract()
         print("NativeSpeakerCoreChecks passed.")
     }
 
@@ -4410,6 +4416,238 @@ struct NativeSpeakerCoreChecks {
         try check(xaiKey == legacyXAIKey, "xAI Grok cache key must stay identical to pre-R90 format.")
     }
 
+    // MARK: - R91 TDD Checks
+
+    private static func apiKeyVaultColdStartAndSettingsCheckTriggerZeroDecryptReads() throws {
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let fileStore = FileStore(rootDirectory: root)
+        let keychain = InMemoryKeychainStore()
+
+        try keychain.save("sk-deepseek-secret", account: NativeSpeakerKeychainAccount.apiKeyAccount(forPresetID: "deepseek"))
+        try keychain.save("AIza-gemini-secret", account: NativeSpeakerKeychainAccount.apiKeyAccount(forPresetID: "gemini"))
+        try keychain.save("xai-tok-987654", account: NativeSpeakerKeychainAccount.speechAPIKeyAccount(forEngineID: SpeechEngineKind.xaiGrok.rawValue))
+
+        let vaultStore = APIKeyVaultStore(
+            secretStore: keychain,
+            fileStore: fileStore,
+            cacheInMemory: true
+        )
+        let index = vaultStore.bootstrapIndexWithoutPrompting(activePresetID: "deepseek")
+
+        try check(keychain.decryptReadCallCount == 0, "Cold start bootstrap must trigger 0 decrypt reads, got \(keychain.decryptReadCallCount).")
+        try check(keychain.attributeProbeCallCount > 0, "Cold start bootstrap should probe item attributes without decrypting.")
+        try check(index.configuredProviderPresetIDs == ["deepseek", "gemini"], "Unexpected configured provider IDs: \(index.configuredProviderPresetIDs)")
+        try check(index.configuredSpeechEngineIDs == [SpeechEngineKind.xaiGrok.rawValue], "Unexpected configured speech engine IDs: \(index.configuredSpeechEngineIDs)")
+        try check(!index.legacyMigrationCompleted, "Legacy scattered items should keep legacyMigrationCompleted = false until unlocked.")
+
+        let indexURL = root.appending(path: ConfiguredAPIKeysIndex.fileName)
+        let rawIndex = try String(contentsOf: indexURL, encoding: .utf8)
+        for forbidden in ["sk-", "AIza", "xai-tok-", "sk-deepseek-secret", "AIza-gemini-secret", "xai-tok-987654"] {
+            try check(!rawIndex.contains(forbidden), "ConfiguredAPIKeysIndex.json must never contain secret substring '\(forbidden)'.")
+        }
+    }
+
+    private static func apiKeyVaultMigratesLegacyScatteredKeysOnceAndCachesInMemory() throws {
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let fileStore = FileStore(rootDirectory: root)
+        let keychain = InMemoryKeychainStore()
+
+        try keychain.save("sk-legacy-kimi", account: NativeSpeakerKeychainAccount.openAIAPIKey)
+        try keychain.save("sk-deepseek-legacy", account: NativeSpeakerKeychainAccount.apiKeyAccount(forPresetID: "deepseek"))
+        try keychain.save("AIza-gemini-legacy", account: NativeSpeakerKeychainAccount.apiKeyAccount(forPresetID: "gemini"))
+        try keychain.save("sk-openai-speech-legacy", account: NativeSpeakerKeychainAccount.speechAPIKeyAccount(forEngineID: SpeechEngineKind.openAI.rawValue))
+
+        let vaultStore = APIKeyVaultStore(
+            secretStore: keychain,
+            fileStore: fileStore,
+            cacheInMemory: true
+        )
+        let providerStore = ProviderAPIKeyStore(vaultStore: vaultStore)
+        let speechStore = SpeechAPIKeyStore(vaultStore: vaultStore)
+
+        let deepSeekKey = try providerStore.readKey(forPresetID: "deepseek", activePresetID: "kimi-moonshot")
+        let hasVault = try keychain.containsItem(account: NativeSpeakerKeychainAccount.consolidatedVaultV1)
+        let hasLegacyOpenAI = try keychain.containsItem(account: NativeSpeakerKeychainAccount.openAIAPIKey)
+        let hasLegacyDeepSeek = try keychain.containsItem(account: NativeSpeakerKeychainAccount.apiKeyAccount(forPresetID: "deepseek"))
+        let hasLegacyGemini = try keychain.containsItem(account: NativeSpeakerKeychainAccount.apiKeyAccount(forPresetID: "gemini"))
+        let hasLegacySpeechOpenAI = try keychain.containsItem(account: NativeSpeakerKeychainAccount.speechAPIKeyAccount(forEngineID: SpeechEngineKind.openAI.rawValue))
+        try check(deepSeekKey == "sk-deepseek-legacy", "Expected DeepSeek key after consolidation, got \(String(describing: deepSeekKey)).")
+        try check(hasVault, "Consolidated vault item must exist after migration.")
+        try check(!hasLegacyOpenAI, "Legacy openai-api-key must be deleted after migration.")
+        try check(!hasLegacyDeepSeek, "Legacy DeepSeek key must be deleted after migration.")
+        try check(!hasLegacyGemini, "Legacy Gemini key must be deleted after migration.")
+        try check(!hasLegacySpeechOpenAI, "Legacy OpenAI speech key must be deleted after migration.")
+
+        let indexURL = root.appending(path: ConfiguredAPIKeysIndex.fileName)
+        let persistedIndex = try JSONDecoder().decode(ConfiguredAPIKeysIndex.self, from: Data(contentsOf: indexURL))
+        try check(persistedIndex.legacyMigrationCompleted, "Persisted index must mark legacyMigrationCompleted = true after migration.")
+
+        let readsAfterMigration = keychain.decryptReadCallCount
+        let kimiKey = try providerStore.readKey(forPresetID: "kimi-moonshot")
+        let geminiKey = try providerStore.readKey(forPresetID: "gemini")
+        let openAISpeechKey = try speechStore.readDedicatedKey(for: .openAI)
+        try check(kimiKey == "sk-legacy-kimi", "Migrated legacy openai-api-key should map to active preset kimi-moonshot.")
+        try check(geminiKey == "AIza-gemini-legacy", "Migrated Gemini key should be readable from memory cache.")
+        try check(openAISpeechKey == "sk-openai-speech-legacy", "Migrated OpenAI speech key should be readable from memory cache.")
+        try check(keychain.decryptReadCallCount == readsAfterMigration, "Subsequent reads within session must use in-memory cache with 0 extra decrypt reads.")
+    }
+
+    private static func apiKeyVaultPreservesBadgesAndUnreadLegacyKeysWhenAccessDenied() throws {
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let fileStore = FileStore(rootDirectory: root)
+        let keychain = InMemoryKeychainStore()
+
+        let deepSeekAccount = NativeSpeakerKeychainAccount.apiKeyAccount(forPresetID: "deepseek")
+        let geminiAccount = NativeSpeakerKeychainAccount.apiKeyAccount(forPresetID: "gemini")
+        try keychain.save("sk-deepseek-keep", account: deepSeekAccount)
+        try keychain.save("AIza-gemini-keep", account: geminiAccount)
+
+        let vaultStore = APIKeyVaultStore(
+            secretStore: keychain,
+            fileStore: fileStore,
+            cacheInMemory: true
+        )
+        let initialIndex = vaultStore.bootstrapIndexWithoutPrompting(activePresetID: "deepseek")
+        try check(initialIndex.configuredProviderPresetIDs == ["deepseek", "gemini"], "Initial bootstrap should detect both legacy keys.")
+
+        keychain.simulateAccessDenied = true
+        var threwAccessDenied = false
+        do {
+            _ = try vaultStore.readProviderKey(forPresetID: "deepseek", activePresetID: "deepseek")
+        } catch {
+            threwAccessDenied = KeychainError.isAccessDenied(error)
+        }
+
+        try check(threwAccessDenied, "Denied Keychain read must throw KeychainError with isAccessDenied == true.")
+        try check(vaultStore.isAccessDenied, "vaultStore.isAccessDenied must be true after access denial.")
+        let indexAfterDeny = vaultStore.bootstrapIndexWithoutPrompting(activePresetID: "deepseek")
+        let deepSeekExistsAfterDeny = try keychain.containsItem(account: deepSeekAccount)
+        let geminiExistsAfterDeny = try keychain.containsItem(account: geminiAccount)
+        try check(indexAfterDeny.configuredProviderPresetIDs == ["deepseek", "gemini"], "Denial must preserve saved provider badges.")
+        try check(deepSeekExistsAfterDeny, "Unread legacy DeepSeek key must remain intact after denial.")
+        try check(geminiExistsAfterDeny, "Unread legacy Gemini key must remain intact after denial.")
+
+        keychain.simulateAccessDenied = false
+        let recoveredKey = try vaultStore.readProviderKey(forPresetID: "deepseek", activePresetID: "deepseek")
+        let deepSeekExistsAfterRecovery = try keychain.containsItem(account: deepSeekAccount)
+        let geminiExistsAfterRecovery = try keychain.containsItem(account: geminiAccount)
+        try check(recoveredKey == "sk-deepseek-keep", "Retrying after authorization must return the saved DeepSeek key.")
+        try check(!vaultStore.isAccessDenied, "vaultStore.isAccessDenied must clear after successful unlock.")
+        try check(!deepSeekExistsAfterRecovery, "Legacy DeepSeek key should be cleaned up after successful migration.")
+        try check(!geminiExistsAfterRecovery, "Legacy Gemini key should be cleaned up after successful migration.")
+    }
+
+    private static func apiKeyVaultNeverOverwritesExistingLockedVaultOnSaveOrDelete() throws {
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let fileStore = FileStore(rootDirectory: root)
+        let keychain = InMemoryKeychainStore()
+
+        let initialVault = APIKeyVaultStore(
+            secretStore: keychain,
+            fileStore: fileStore,
+            cacheInMemory: true
+        )
+        try initialVault.saveProviderKey("sk-deepseek-1", forPresetID: "deepseek", activePresetID: "deepseek")
+        try initialVault.saveProviderKey("AIza-gemini-2", forPresetID: "gemini", activePresetID: "deepseek")
+
+        // Simulate a fresh app launch before unlock with Keychain access denied
+        let lockedVault = APIKeyVaultStore(
+            secretStore: keychain,
+            fileStore: fileStore,
+            cacheInMemory: true
+        )
+        keychain.simulateAccessDenied = true
+
+        var saveDenied = false
+        do {
+            try lockedVault.saveProviderKey("sk-openai-3", forPresetID: "openai", activePresetID: "deepseek")
+        } catch {
+            saveDenied = KeychainError.isAccessDenied(error)
+        }
+        try check(saveDenied, "Saving into a locked vault must throw KeychainError.isAccessDenied instead of overwriting.")
+
+        var deleteDenied = false
+        do {
+            try lockedVault.deleteProviderKey(forPresetID: "deepseek", activePresetID: "deepseek")
+        } catch {
+            deleteDenied = KeychainError.isAccessDenied(error)
+        }
+        try check(deleteDenied, "Deleting from a locked vault must throw KeychainError.isAccessDenied instead of overwriting.")
+
+        keychain.simulateAccessDenied = false
+        let deepSeekAfter = try lockedVault.readProviderKey(forPresetID: "deepseek")
+        let geminiAfter = try lockedVault.readProviderKey(forPresetID: "gemini")
+        let openAIAfter = try lockedVault.readProviderKey(forPresetID: "openai")
+        try check(deepSeekAfter == "sk-deepseek-1", "Existing DeepSeek key must remain intact after blocked save/delete.")
+        try check(geminiAfter == "AIza-gemini-2", "Existing Gemini key must remain intact after blocked save/delete.")
+        try check(openAIAfter == nil, "Blocked save must not have written OpenAI key.")
+    }
+
+    private static func aiProviderDiagnosticsClassifiesKeychainDeniedClearlyInPlainChinese() throws {
+        let config = AIProviderPreset.deepSeek.configuration
+        for status in [errSecAuthFailed, errSecUserCanceled] {
+            let diagnostic = AIProviderDiagnostics.diagnose(
+                KeychainError.unexpectedStatus(status),
+                configuration: config,
+                presetID: AIProviderPreset.deepSeek.id
+            )
+            try check(diagnostic.title.contains("钥匙串") && diagnostic.title.contains("未授权"), "Unexpected diagnostic title for \(status): \(diagnostic.title)")
+            try check(diagnostic.summary.contains("未丢失"), "Diagnostic summary must reassure user that keys were not lost: \(diagnostic.summary)")
+            try check(diagnostic.suggestions.contains(where: { $0.contains("始终允许") }), "Diagnostic suggestions must mention 始终允许: \(diagnostic.suggestions)")
+        }
+    }
+
+    private static func localCodeSigningServiceDetectsIdentityPriorityAndResignContract() async throws {
+        let developerIDOutput = """
+          1) AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA "Apple Development: Test User (ABCDE12345)"
+          2) BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB "MurMur Reader Local Signer"
+          3) CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC "Developer ID Application: Test Org (XYZ9876543)"
+             3 valid identities found
+        """
+        let devPreferred = LocalCodeSigningService.parsePreferredIdentity(fromFindIdentityOutput: developerIDOutput)
+        try check(devPreferred?.sha1 == "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC", "Developer ID Application must win priority.")
+        try check(devPreferred?.isAppleDeveloper == true, "Developer ID Application must set isAppleDeveloper = true.")
+
+        let appleDevOutput = """
+          1) BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB "MurMur Reader Local Signer"
+          2) AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA "Apple Development: Test User (ABCDE12345)"
+             2 valid identities found
+        """
+        let appleDevPreferred = LocalCodeSigningService.parsePreferredIdentity(fromFindIdentityOutput: appleDevOutput)
+        try check(appleDevPreferred?.sha1 == "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "Apple Development must win over local signer.")
+        try check(appleDevPreferred?.isAppleDeveloper == true, "Apple Development must set isAppleDeveloper = true.")
+
+        let localOnlyOutput = """
+          1) BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB "MurMur Reader Local Signer"
+             1 valid identities found
+        """
+        let localPreferred = LocalCodeSigningService.parsePreferredIdentity(fromFindIdentityOutput: localOnlyOutput)
+        try check(localPreferred?.sha1 == "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB", "Local signer should be picked when no Apple cert exists.")
+        try check(localPreferred?.isAppleDeveloper == false, "Local signer must set isAppleDeveloper = false.")
+
+        let emptyOutput = "     0 valid identities found\n"
+        try check(LocalCodeSigningService.parsePreferredIdentity(fromFindIdentityOutput: emptyOutput) == nil, "0 valid identities must return nil.")
+
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let appURL = root.appending(path: "dist/MurMur Reader.app", directoryHint: .isDirectory)
+        let runner = StubCommandRunner { _, _, _ in
+            CommandExecutionOutput(exitCode: 0, stdout: "Signed OK\n")
+        }
+        let service = LocalCodeSigningService(runner: runner)
+        let result = try await service.enablePersistentSigning(repoRoot: root, appBundleURL: appURL)
+        try check(result == .readyToRelaunch(appBundleURL: appURL), "enablePersistentSigning must return readyToRelaunch.")
+        try check(runner.recordedCommands.count == 1, "Expected 1 resign command call.")
+        let recorded = runner.recordedCommands[0]
+        try check(recorded.executable == "/bin/bash", "Expected /bin/bash executable, got \(recorded.executable).")
+        try check(recorded.arguments == ["Scripts/setup-local-codesign.sh", "--resign-app", appURL.path], "Unexpected args: \(recorded.arguments)")
+        try check(recorded.workingDirectory == root, "Expected workingDirectory == repoRoot.")
+    }
+
     private static func check(_ condition: @autoclosure () -> Bool, _ message: String) throws {
         if !condition() {
             throw CheckFailure(message)
@@ -4522,6 +4760,9 @@ private final class InMemoryKeychainStore: KeychainStoring, @unchecked Sendable 
     private let lock = NSLock()
     private var storage: [String: String] = [:]
     var failOnSave = false
+    var simulateAccessDenied = false
+    private(set) var decryptReadCallCount = 0
+    private(set) var attributeProbeCallCount = 0
 
     func save(_ value: String, account: String) throws {
         lock.lock()
@@ -4535,6 +4776,10 @@ private final class InMemoryKeychainStore: KeychainStoring, @unchecked Sendable 
     func read(account: String) throws -> String? {
         lock.lock()
         defer { lock.unlock() }
+        decryptReadCallCount += 1
+        if simulateAccessDenied {
+            throw KeychainError.unexpectedStatus(errSecAuthFailed)
+        }
         return storage[account]
     }
 
@@ -4542,6 +4787,13 @@ private final class InMemoryKeychainStore: KeychainStoring, @unchecked Sendable 
         lock.lock()
         defer { lock.unlock() }
         storage.removeValue(forKey: account)
+    }
+
+    func containsItem(account: String) throws -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        attributeProbeCallCount += 1
+        return storage[account] != nil
     }
 }
 

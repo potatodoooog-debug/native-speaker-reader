@@ -66,11 +66,16 @@ enum ExplanationFailureKind: String {
     case emptySelection = "Empty Selection"
     case selectionTooLarge = "Selection Too Large"
     case missingAPIKey = "Missing API Key"
+    case keychainLocked = "Keychain Locked"
     case requestFailed = "Request Failed"
     case parseFailed = "Parse Failed"
     case system = "System Error"
 
     init(error: any Error) {
+        if KeychainError.isAccessDenied(error) {
+            self = .keychainLocked
+            return
+        }
         guard let aiError = error as? AIClientError else {
             self = .system
             return

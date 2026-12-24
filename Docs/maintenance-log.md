@@ -6,6 +6,47 @@ This file records important product rounds, verification evidence, issues found,
 - Dashboard: product-facing round history and current launch guidance.
 - Maintenance log: debugging lessons and operational notes for future work.
 
+## R91 - Zero-Prompt Keychain Vault, Non-Destructive Deny Recovery & Local Persistent Signer
+
+Date: 2026-12-24
+
+Tag: `r91-keychain-vault-local-signer`
+
+Purpose: eliminate multi-popup macOS Keychain storms, stop Keychain authorization denial from making saved keys appear wiped, and add zero-cost persistent local code signing (`0.48.0` build `48`) so `Update & Relaunch` preserves Keychain ACLs without repeated password prompts.
+
+Implemented:
+
+- Upgraded `Sources/NativeSpeakerCore/KeychainStore.swift` (`KeychainError.isAuthorizationDenied` / `isAccessDenied`, zero-decrypt `containsItem(account:)` via `kSecReturnAttributes: true` without `kSecReturnData`, `replace(_:account:)` delete-then-add for consolidated vault ACL ownership, and `NativeSpeakerKeychainAccount.consolidatedVaultV1 = "api-keys-vault.v1"`).
+- Added `Sources/NativeSpeakerCore/APIKeyVaultStore.swift` (`APIKeyVaultPayload`, non-secret `ConfiguredAPIKeysIndex` persisted at `ConfiguredAPIKeysIndex.json`, zero-prompt attribute bootstrap, safe one-time scattered-key migration preserving unread legacy accounts on denial/failure, `NSLock`-protected in-memory session cache, and locked-vault overwrite guards on save/delete).
+- Updated `ProviderAPIKeyStore.swift`, `SpeechAPIKeyStore.swift` (preserving `init(secretStore:)` with `indexFileURL: nil, cacheInMemory: false` for isolated tests plus `init(vaultStore:)` for shared session caching and zero-prompt indicator helpers), `AIProviderDiagnostic.swift` (plain-Chinese `钥匙串访问暂未授权` guidance mentioning `未丢失` and `始终允许`), `NativeSpeakerAIValidation/main.swift`, and `AppUpdater.swift` (`LocalCodeSigningStatus` + `LocalCodeSigningService`).
+- Added executable `Scripts/setup-local-codesign.sh` (explicit `/usr/bin/openssl`, `/usr/bin/security`, and `/usr/bin/codesign`, idempotent 10-year `"MurMur Reader Local Signer"` identity, atomic fresh-inode `.signing.app` re-sign) and updated `Scripts/package-macos-app.sh` (`0.48.0` build `48`, auto-selected identity priority `Developer ID Application:` → `Apple Development:` → `MurMur Reader Local Signer` → `-`, stamping `NSRCodeSigningMode` into `Info.plist`).
+- Updated `AIServiceStatus.swift` (`.keychainLocked`), `ReaderViewModel.swift` (shared `apiKeyVaultStore`, zero-prompt cold start/doc switch/Settings browse, `autoSyncModelsIfNeeded` gated on `isUnlockedInMemory`, `isKeychainAccessDenied` / `isAuthorizingKeychain`, in-place `authorizeKeychainAccess(resumePendingExplain:)`, `enablePersistentLocalSigning()` with relaunch, `0.48.0` / `48` fallback), `SettingsComponents.swift` (`KeychainLockedBanner`), `ExplanationPanel.swift` (plus responsive `ViewThatFits` fix preventing `720pt` half-screen truncation of `Explain Selection ⌘↩`), `SettingsModelsTab.swift` (preserving `key.fill` badges + `Keychain Locked` amber badge), `SettingsVoiceTab.swift`, `SettingsGeneralTab.swift` (`Update signing` + 1-click `开启升级免密保护`), and `UpdateSheet.swift`.
+- Added 6 deterministic TDD checks in `Sources/NativeSpeakerCoreChecks/main.swift` (`InMemoryKeychainStore` extended with `containsItem`, `simulateAccessDenied`, `decryptReadCallCount`, `attributeProbeCallCount`) and verified 12 Light/Dark headless renders (`1320×840`, `720×760`, `720×640`).
+- Synced `STATE.md` (including R92 & R93 roadmap notes in `Next Candidate Tasks`), `README.md`, `Docs/manual-app-smoke-test.md`, `Docs/technical-tester-quickstart.md`, `Docs/friend-beta-test-guide.md`, and `Docs/friend-beta-handoff-message.md` to `0.48.0` build `48`.
+
+User value:
+
+- Cold start, document switching, and Settings browsing trigger **0** Keychain password prompts while keeping every configured provider's `key.fill` badge visible.
+- All provider, speech, and legacy keys migrate safely into one Keychain vault (`api-keys-vault.v1`), cutting the worst-case popup count from `5–15` down to at most `1`.
+- Clicking Deny never makes saved keys look vanished or lets writes overwrite a locked vault; a calm amber banner explains how to click `始终允许` and lets users resume Explain in place.
+- Both new Agent installs (`Scripts/setup-local-codesign.sh`) and existing updaters (1-click `开启升级免密保护` in `Settings > General > Updates`) gain persistent local signing so future `Update & Relaunch` builds stay seamless.
+
+Verification:
+
+- `swift build`
+- `swift run NativeSpeakerCoreChecks`
+- `swift run NativeSpeakerExplainQualityChecks`
+- `swift run NativeSpeakerSmokeTests`
+- `Scripts/verify-round.sh --no-ai-validation`
+- `bash -n Scripts/setup-local-codesign.sh Scripts/package-macos-app.sh Scripts/update-local.sh`
+- `git diff --check`
+- Headless visual aesthetic gate (12 Light/Dark renders across `1320×840`, `720×760`, and `720×640`; fixed `720pt` narrow `Explain Selection ⌘↩` truncation & Chinese line-wrapping; cleaned temporary `/tmp/nsr-r91-*` files)
+- `NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh` + `codesign --verify --deep --strict "dist/MurMur Reader.app"` (`0.48.0` build `48`)
+
+Reusable lesson:
+
+- Keep non-secret existence indices (`ConfiguredAPIKeysIndex.json`) strictly separate from Keychain secrets and probe via `kSecReturnAttributes: true` (never `kSecReturnData`) so macOS UI state remains truthful with zero decrypt prompts; always re-sign macOS app bundles via a fresh staging copy (new Mach-O inode) to avoid Apple Silicon `cs_blobs` `SIGKILL`.
+
 ## R90 - Pure Reading & Clean Voice Upgrade
 
 Date: 2026-12-21

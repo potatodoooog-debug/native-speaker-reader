@@ -13,6 +13,7 @@ Display name: `MurMur Reader`. Internal package, storage, and Keychain identifie
 ```sh
 git clone https://github.com/potatodoooog-debug/native-speaker-reader.git ~/MurMurReader
 cd ~/MurMurReader
+Scripts/setup-local-codesign.sh
 NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh
 open "dist/MurMur Reader.app"
 ```
@@ -21,10 +22,10 @@ open "dist/MurMur Reader.app"
   - Clone to a persistent non-iCloud path like `~/MurMurReader` — **do NOT** clone into `/tmp` (deleted on reboot) or iCloud-synced `~/Desktop`, `~/Documents`, or `~/Downloads` (avoids `.build/` iCloud sync bloat, FileProvider codesign errors, and macOS folder permission prompts during updates).
   - Keep launching from `~/Desktop/MurMur Reader` (symlink) or `~/MurMurReader/dist/MurMur Reader.app` — **do NOT** copy `.app` into `~/Applications` or `/Applications` (detaching from `<repo>/dist/` switches the app out of `Local Git build` mode and disables built-in `Update & Relaunch`).
   - **Do NOT** edit tracked repository files (dirty working trees intentionally pause automatic updates).
-- **Future Updates & First-Run Expectations**:
+- **Future Updates & Seamless Keychain Signing**:
   - Click `MurMur Reader > Check for Updates...` → `Update & Relaunch` (or `Settings > General > Updates`).
   - Because the app is compiled locally on your Mac, it carries no `com.apple.quarantine` flag (no Gatekeeper "unidentified developer" block).
-  - After `Update & Relaunch` rebuilds and re-signs the local binary, macOS Keychain may occasionally prompt once — click **`Always Allow`** (`始终允许`).
+  - Running `Scripts/setup-local-codesign.sh` during setup creates a local persistent signer (`MurMur Reader Local Signer`) so future `Update & Relaunch` builds keep Keychain access without repeated password prompts. If you upgraded from an older ad-hoc build, open `Settings (⌘,) > General > Updates` and click **`开启升级免密保护`** once (if prompted by macOS Keychain for API keys, click **`Always Allow`** / `始终允许` on the far left).
   - If your GitHub proxy only lives in Terminal shell config (`~/.zshrc`) and the GUI update check times out, click **`Copy Command`** in the update dialog or run `cd ~/MurMurReader && Scripts/update-local.sh`.
 - **First-Run API Key & Voice Cheat Sheet**:
   - **国内直连省心选**：`Settings (⌘,) > Models` 推荐 `DeepSeek`、`Qwen / Bailian` 或 `Kimi / Moonshot`（默认选中 `China` 节点，填 Key 点 `Test & Activate` 即可）。*(Domestic direct options: pick `DeepSeek`, `Qwen / Bailian`, or `Kimi / Moonshot` with the default `China` node, paste your key, and click `Test & Activate`.)*
@@ -36,8 +37,8 @@ open "dist/MurMur Reader.app"
 MurMur Reader is currently a macOS-first private beta.
 
 - Current verified product target: macOS 14+ on Apple Silicon.
-- Current local app version: `0.47.0` build `47`.
-- Current distribution state: local ad-hoc signed `.app` built from GitHub for owner and friend-beta testing.
+- Current local app version: `0.48.0` build `48`.
+- Current distribution state: local persistent/ad-hoc signed `.app` (`NSRCodeSigningMode` auto-detected) built from GitHub for owner and friend-beta testing.
 - Friend beta primary path: GitHub + AI Agent / CLI local install (`Quick Install` above, `Docs/technical-tester-quickstart.md`, `Docs/friend-beta-test-guide.md`, and `Docs/friend-beta-handoff-message.md`) with built-in local Git `Update & Relaunch`.
 - Not public-release ready yet: Developer ID signing, notarization, DMG or Sparkle public release distribution, Intel Mac validation, and Mac App Store distribution are still deferred.
 - iOS/iPadOS: shared SwiftUI/Core code is declared for iOS 17+, but tester installation and touch-first UI validation are not ready yet.
@@ -52,7 +53,7 @@ MurMur Reader is currently a macOS-first private beta.
 - Extract text locally with PDFKit and Vision OCR.
 - Select words, sentences, or paragraphs in the reader.
 - Send only the selection plus nearby context to your configured AI provider (OpenAI, DeepSeek, Gemini, Anthropic, Kimi, Qwen, GLM, MiniMax, OpenRouter, SiliconFlow, or Custom) for structured Chinese explanations.
-- Store API keys in Keychain.
+- Store all API keys in a single consolidated macOS Keychain vault (`api-keys-vault.v1`) with zero-prompt cold-start badge detection, non-destructive `Keychain Locked` recovery banners (`重新授权并精讲` / `重新授权解锁`), and optional 1-click persistent local signing (`开启升级免密保护`).
 - Save lookup history automatically and mark useful items as favorites, grouped cleanly under each source book in the collapsible Library sidebar.
 - Review notes in the `Explain | History` segmented right panel with unified editorial study notes, speakable/copyable `可复用表达` phrase capsules, contextual Follow-up Q&A (`追问笔记`) with focus-revealed Chinese quick prompts, and instant History search (`All` / `Favorites` / `This Book`).
 - Jump from newly saved text Favorites or History items back to the original passage with a temporary Reader highlight.

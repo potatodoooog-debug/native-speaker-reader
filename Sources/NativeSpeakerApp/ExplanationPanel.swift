@@ -127,9 +127,9 @@ struct ExplanationPanel: View {
 
     private var aiPathPill: some View {
         HStack(spacing: 5) {
-            Image(systemName: viewModel.aiServiceStatus.allowsLiveRequests ? "bolt.horizontal.circle.fill" : "sparkles")
+            Image(systemName: viewModel.isKeychainAccessDenied ? "lock.shield.fill" : (viewModel.aiServiceStatus.allowsLiveRequests ? "bolt.horizontal.circle.fill" : "sparkles"))
                 .font(.caption2)
-                .foregroundStyle(viewModel.aiServiceStatus.allowsLiveRequests ? .green : .secondary)
+                .foregroundStyle(viewModel.isKeychainAccessDenied ? .orange : (viewModel.aiServiceStatus.allowsLiveRequests ? .green : .secondary))
             Text(viewModel.aiPathSummary)
                 .lineLimit(1)
         }
@@ -147,6 +147,16 @@ struct ExplanationPanel: View {
         ScrollViewReader { scrollProxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
+                    if viewModel.isKeychainAccessDenied, !isViewingHistoryDetail {
+                        KeychainLockedBanner(
+                            actionTitle: hasSelection ? "重新授权并精讲" : "重新授权解锁",
+                            isAuthorizing: viewModel.isAuthorizingKeychain
+                        ) {
+                            viewModel.authorizeKeychainAccess(resumePendingExplain: hasSelection)
+                        }
+                        .transition(reduceMotion ? .identity : .opacity)
+                    }
+
                     if viewModel.aiServiceStatus.mode == .missingKey, !isViewingHistoryDetail {
                         liveRequirementBanner
                     } else if viewModel.aiServiceStatus.usesPreviewExplanations,
@@ -156,7 +166,9 @@ struct ExplanationPanel: View {
                         previewModeNotice
                     }
 
-                    if let failure = viewModel.explanationFailure, !isViewingHistoryDetail {
+                    if let failure = viewModel.explanationFailure,
+                       !isViewingHistoryDetail,
+                       !(failure.kind == .keychainLocked && viewModel.isKeychainAccessDenied) {
                         inlineFailureBanner(failure)
                     }
 
@@ -265,6 +277,7 @@ struct ExplanationPanel: View {
                 .padding(.vertical, 16)
                 .frame(maxWidth: noteMaxWidth, alignment: .leading)
                 .frame(maxWidth: .infinity, alignment: .center)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: viewModel.isKeychainAccessDenied)
             }
             .onAppear {
                 lastObservedFollowUpNoteID = activeNoteHistoryItem?.id
@@ -435,66 +448,107 @@ struct ExplanationPanel: View {
         return VStack(alignment: .leading, spacing: 16) {
             QuotedPassageBlock(text: viewModel.selectedText)
 
-            HStack(spacing: 8) {
-                Circle()
-                    .fill(Color.teal)
-                    .frame(width: 6, height: 6)
-                Text(viewModel.selectedDocument?.kind == .pdf ? "PDF selection ready" : "Selection ready")
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(.primary)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    Circle()
+                        .fill(Color.teal)
+                        .frame(width: 6, height: 6)
+                    Text(viewModel.selectedDocument?.kind == .pdf ? "PDF selection ready" : "Selection ready")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.primary)
+                        .fixedSize()
 
-                if contextWordCount > 0 {
-                    Text("· Context ready · \(contextWordCount) words")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
+                    if contextWordCount > 0 {
+                        Text("· Context ready · \(contextWordCount) words")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                            .fixedSize()
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Circle()
+                            .fill(Color.teal)
+                            .frame(width: 6, height: 6)
+                        Text(viewModel.selectedDocument?.kind == .pdf ? "PDF selection ready" : "Selection ready")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(.primary)
+                    }
+                    if contextWordCount > 0 {
+                        Text("Context ready · \(contextWordCount) words")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                            .padding(.leading, 12)
+                    }
                 }
             }
 
-            HStack(spacing: 10) {
-                Button {
-                    if needsSetup {
-                        onOpenSettings()
-                    } else {
-                        viewModel.explainSelection()
-                    }
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: needsSetup ? "gearshape" : "sparkles")
-                        Text(needsSetup ? "Open Settings to Explain" : "Explain Selection")
-                            .fontWeight(.semibold)
-                        if !needsSetup {
-                            Text("⌘↩")
-                                .font(.caption2.weight(.medium))
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 1)
-                                .background(Color.white.opacity(0.18), in: Capsule())
-                        }
-                    }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) {
+                    explainReadyButton(needsSetup: needsSetup)
+                        .fixedSize()
+                    listenReadyButton(isLoading: isLoadingSelection, isSpeaking: isSpeakingSelection)
+                        .fixedSize()
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(.teal)
 
-                Button {
-                    viewModel.toggleSpeak(text: viewModel.selectedText, id: "selection")
-                } label: {
-                    if isLoadingSelection {
-                        HStack(spacing: 6) {
-                            ProgressView()
-                                .controlSize(.small)
-                            Text("Generating...")
-                        }
-                    } else {
-                        Label(
-                            isSpeakingSelection ? "Stop" : "Listen",
-                            systemImage: isSpeakingSelection ? "stop.fill" : "speaker.wave.2"
-                        )
-                    }
+                VStack(alignment: .leading, spacing: 8) {
+                    explainReadyButton(needsSetup: needsSetup)
+                        .fixedSize()
+                    listenReadyButton(isLoading: isLoadingSelection, isSpeaking: isSpeakingSelection)
+                        .fixedSize()
                 }
-                .buttonStyle(.bordered)
-                .help(isLoadingSelection ? "Generating speech… (click to cancel)" : (isSpeakingSelection ? "Stop speaking" : "Listen to selection"))
             }
         }
+    }
+
+    private func explainReadyButton(needsSetup: Bool) -> some View {
+        Button {
+            if needsSetup {
+                onOpenSettings()
+            } else {
+                viewModel.explainSelection()
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: needsSetup ? "gearshape" : "sparkles")
+                Text(needsSetup ? "Open Settings to Explain" : "Explain Selection")
+                    .fontWeight(.semibold)
+                    .lineLimit(1)
+                if !needsSetup {
+                    Text("⌘↩")
+                        .font(.caption2.weight(.medium))
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1)
+                        .background(Color.white.opacity(0.18), in: Capsule())
+                }
+            }
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(.teal)
+    }
+
+    private func listenReadyButton(isLoading: Bool, isSpeaking: Bool) -> some View {
+        Button {
+            viewModel.toggleSpeak(text: viewModel.selectedText, id: "selection")
+        } label: {
+            if isLoading {
+                HStack(spacing: 6) {
+                    ProgressView()
+                        .controlSize(.small)
+                    Text("Generating...")
+                }
+            } else {
+                Label(
+                    isSpeaking ? "Stop" : "Listen",
+                    systemImage: isSpeaking ? "stop.fill" : "speaker.wave.2"
+                )
+            }
+        }
+        .buttonStyle(.bordered)
+        .help(isLoading ? "Generating speech… (click to cancel)" : (isSpeaking ? "Stop speaking" : "Listen to selection"))
     }
 
     private var emptyReadyView: some View {

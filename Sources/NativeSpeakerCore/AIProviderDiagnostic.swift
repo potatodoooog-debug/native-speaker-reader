@@ -33,6 +33,19 @@ public enum AIProviderDiagnostics {
             ?? AIProviderPreset.matchingPreset(for: configuration)
         let providerName = preset.title
 
+        if KeychainError.isAccessDenied(error) {
+            return AIProviderDiagnostic(
+                title: "钥匙串访问暂未授权",
+                summary: "已保存的 API Key 仍在钥匙串中，并未丢失；只需重新点击允许即可继续使用。",
+                suggestions: [
+                    "在系统密码框输入 Mac 开机密码后，请点击弹窗最左侧「始终允许」（直接按回车「允许」仅当次有效）。",
+                    "点击「重新授权并精讲」或「重新授权解锁」即可原地恢复。",
+                    "如需更新版本后不再反复弹窗，可前往 Settings > General > Updates 开启「升级免密保护」。"
+                ],
+                rawDetail: sanitizedRawDetail(error.localizedDescription)
+            )
+        }
+
         if let urlError = error as? URLError {
             return networkDiagnostic(urlError, configuration: configuration)
         }

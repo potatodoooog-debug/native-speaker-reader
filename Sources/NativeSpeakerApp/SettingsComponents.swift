@@ -39,6 +39,7 @@ struct SettingsKeyValueRow: View {
     let label: String
     let value: String
     var monospacedDigits: Bool = false
+    var valueColor: Color = .primary
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
@@ -49,10 +50,82 @@ struct SettingsKeyValueRow: View {
             Text(value)
                 .font(.caption.weight(.medium))
                 .modifier(MonospacedDigitModifier(enabled: monospacedDigits))
-                .foregroundStyle(.primary)
+                .foregroundStyle(valueColor)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
+    }
+}
+
+struct KeychainLockedBanner: View {
+    let actionTitle: String
+    let isAuthorizing: Bool
+    let onAuthorize: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: 12) {
+                iconAndCopy
+                Spacer(minLength: 8)
+                actionButton
+                    .fixedSize()
+            }
+
+            VStack(alignment: .leading, spacing: 10) {
+                iconAndCopy
+                actionButton
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(Color.orange.opacity(0.32), lineWidth: 0.5)
+        }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: isAuthorizing)
+    }
+
+    private var iconAndCopy: some View {
+        HStack(alignment: .top, spacing: 9) {
+            Image(systemName: "lock.shield.fill")
+                .font(.callout)
+                .foregroundStyle(.orange)
+                .padding(.top, 1)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text("钥匙串访问暂未授权（已保存的 API Key 未丢失）")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("输入 Mac 开机密码后，请点击弹窗最左侧「始终允许」（回车「允许」仅当次有效）。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var actionButton: some View {
+        Button(action: onAuthorize) {
+            HStack(spacing: 5) {
+                if isAuthorizing {
+                    ProgressView()
+                        .controlSize(.mini)
+                } else {
+                    Image(systemName: "key.fill")
+                        .font(.caption2)
+                }
+                Text(isAuthorizing ? "正在请求授权..." : actionTitle)
+                    .font(.caption.weight(.semibold))
+            }
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(.teal)
+        .controlSize(.small)
+        .disabled(isAuthorizing)
     }
 }
 

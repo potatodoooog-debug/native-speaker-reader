@@ -116,11 +116,16 @@ struct NativeSpeakerAIValidation {
 
             DispatchQueue.global(qos: .utility).async {
                 do {
-                    let store = ProviderAPIKeyStore()
+                    let vaultStore = APIKeyVaultStore(
+                        secretStore: KeychainStore(),
+                        indexFileURL: nil,
+                        cacheInMemory: true
+                    )
+                    let store = ProviderAPIKeyStore(vaultStore: vaultStore)
                     if allowLegacyMigration {
                         try store.migrateLegacyKeyIfNeeded(activePresetID: presetID)
                     }
-                    let value = try store.readKey(forPresetID: presetID)
+                    let value = try store.readKey(forPresetID: presetID, activePresetID: presetID)
                     resumeBox.resume(.success(value))
                 } catch {
                     resumeBox.resume(.failed(error))

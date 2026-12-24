@@ -198,6 +198,15 @@ struct SettingsVoiceTab: View {
                                 }
                             }
 
+                            if viewModel.isKeychainAccessDenied {
+                                KeychainLockedBanner(
+                                    actionTitle: "重新授权解锁",
+                                    isAuthorizing: viewModel.isAuthorizingKeychain
+                                ) {
+                                    viewModel.authorizeKeychainAccess(resumePendingExplain: false)
+                                }
+                            }
+
                             SpeechAPIKeyBlock(viewModel: viewModel)
 
                             if engine == .custom {
@@ -455,8 +464,8 @@ private struct SpeechAPIKeyBlock: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .center, spacing: 10) {
-                Image(systemName: hasEffectiveKey ? "key.fill" : "key.slash")
-                    .foregroundStyle(hasEffectiveKey ? .green : .secondary)
+                Image(systemName: hasEffectiveKey ? (viewModel.isKeychainAccessDenied ? "lock.shield.fill" : "key.fill") : "key.slash")
+                    .foregroundStyle(hasEffectiveKey ? (viewModel.isKeychainAccessDenied ? .orange : .green) : .secondary)
                     .frame(width: 18)
 
                 Text(statusTitle)

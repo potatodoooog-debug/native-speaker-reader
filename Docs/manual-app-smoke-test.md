@@ -53,13 +53,13 @@ Pass criteria: the `.app` launches by double-click / `open`, shows the normal re
 
 ## Friend Beta Handoff Check
 
-Expected purpose: prepare trusted macOS friends (technical or non-technical with an AI Agent) to install and test `0.47.0` via GitHub without exposing secrets or breaking built-in `Update & Relaunch`.
+Expected purpose: prepare trusted macOS friends (technical or non-technical with an AI Agent) to install and test `0.48.0` via GitHub without exposing secrets or breaking built-in `Update & Relaunch`.
 
 1. Read `README.md` (`Quick Install`), `Docs/friend-beta-test-guide.md`, and `Docs/friend-beta-handoff-message.md`.
 2. Confirm the tester target is macOS 14+ on Apple Silicon with Swift 6.0+ (Xcode Command Line Tools).
-3. Confirm the handoff does not promise notarized public DMG distribution, Intel Mac, iOS/iPadOS, Windows, or Mac App Store yet, and clearly explains `Local Git build` updater expectations (keep repo at `~/MurMurReader`, do not copy `.app` to `~/Applications`, expect one-time Keychain `Always Allow` after `Update & Relaunch`, and use `Copy Command` / `Scripts/update-local.sh` if a shell proxy is needed).
+3. Confirm the handoff does not promise notarized public DMG distribution, Intel Mac, iOS/iPadOS, Windows, or Mac App Store yet, and clearly explains `Local Git build` updater expectations (keep repo at `~/MurMurReader`, do not copy `.app` to `~/Applications`, run `Scripts/setup-local-codesign.sh` or click `开启升级免密保护` in `Settings > General > Updates` for seamless post-update Keychain access, click `Always Allow` / `始终允许` on the far left if prompted, and use `Copy Command` / `Scripts/update-local.sh` if a shell proxy is needed).
 4. Confirm `Scripts/verify-round.sh --no-ai-validation` passes locally before pushing docs to `origin/main`.
-5. Confirm `dist/MurMur Reader.app` (`0.47.0` build `47`) does not include API keys, imported reading files, `.env` files, Keychain values, or Application Support data.
+5. Confirm `dist/MurMur Reader.app` (`0.48.0` build `48`) does not include API keys, imported reading files, `.env` files, Keychain values, or Application Support data.
 6. Confirm the handoff includes the 3-line API Key & Voice cheat sheet (domestic direct providers, `Gemini`/`OpenAI` key reuse for `Voice`, offline voice out of the box), `Test & Activate`, and secret-free screenshot/feedback reminders.
 7. Confirm the handoff asks for structured feedback plus the Next-Milestone Vote for R90.
 
@@ -73,9 +73,9 @@ Expected purpose: support both technical and non-technical friends starting from
 2. Confirm the `~/MurMurReader` clone path, `swift --version` (Swift 6.0+) pre-check, `NSR_CREATE_DESKTOP_ALIAS=1 Scripts/package-macos-app.sh` (without mandatory `node`-dependent `verify-round.sh`), and `open "dist/MurMur Reader.app"` commands are present.
 3. Confirm the no-copy-to-Applications and clean-working-tree guardrails are explicit so `Update & Relaunch` stays enabled.
 4. Confirm the privacy rules and Agent Prompt instruct the tester/agent not to read, print, log, or expose API keys, `.env`, Keychain values, account pages, private documents, or sensitive screenshots.
-5. Confirm the feedback format covers `0.47.0` UI (`Settings > Models / Voice`, `Test & Activate`, floating pill `Explain ⌘↩`, `Listen`, `追问笔记`, `Bookshelf`, collapsible `sidebar.left` / `sidebar.right` + unified `Layout` menu, `★ N` & `← Current`, `Check for Updates...` mode) plus the Next-Milestone Vote.
+5. Confirm the feedback format covers `0.48.0` UI (`Settings > Models / Voice / General`, `Update signing` / `开启升级免密保护`, `Keychain Locked` recovery if encountered, `Test & Activate`, floating pill `Explain ⌘↩`, `Listen`, `追问笔记`, `Bookshelf`, collapsible `sidebar.left` / `sidebar.right` + unified `Layout` menu, `★ N` & `← Current`, `Check for Updates...` mode) plus the Next-Milestone Vote.
 
-Pass criteria: a tester (directly or via AI Agent) can install from GitHub, preserve `Update & Relaunch`, and return categorized `0.47.0` feedback + Next-Milestone Vote without secrets.
+Pass criteria: a tester (directly or via AI Agent) can install from GitHub, preserve `Update & Relaunch`, and return categorized `0.48.0` feedback + Next-Milestone Vote without secrets.
 
 ## Demo Path
 
@@ -399,6 +399,18 @@ Expected purpose: verify zero-width collapsible panels, unified `Layout` menu wo
 9. If using Gemini 3.8 TTS, verify speech begins directly with the selected English words (no spoken `"Read aloud..."` prompt prefix).
 
 Pass criteria: panel visibility persists across restarts, `Pure Reader` round-trips cleanly, `720pt` never overflows, `Esc` stops speech cleanly, and Gemini TTS reads verbatim user text.
+
+## Keychain Vault & Persistent Local Signing Check (R91)
+
+Expected purpose: verify zero-prompt cold start/browsing, single consolidated Keychain vault migration, non-destructive Deny recovery, and 1-click persistent local signing.
+
+1. Launch `MurMur Reader` cold with previously configured API keys, switch documents, and open `Settings (⌘,)`: confirm **0** Keychain password prompts appear on startup/browsing while all configured `key.fill` badges remain visible in `Settings > Models`.
+2. Trigger `Explain ⌘↩` on a real selection and click **Deny** on the macOS Keychain prompt: confirm `FloatingSelectionPill` stays `Explain ⌘↩` (not `Setup AI`), `Settings > Models` keeps `key.fill` badges and shows amber `Keychain Locked` (not `Needs Key`), and the calm amber `KeychainLockedBanner` reassures that keys were not lost and points to clicking `始终允许`.
+3. Click **`重新授权并精讲`** on the banner, enter your Mac login password, and click **`始终允许`** (far left): confirm Explain executes immediately in place and subsequent switches/follow-ups trigger **0** additional prompts for the rest of the session.
+4. Open `Settings (⌘,) > General > Updates` and check `Update signing`: if currently `未开启（临时签名...）`, click **`开启升级免密保护`** once, complete the macOS trust prompt, and verify the app relaunches cleanly showing green `已开启（本机固定签名，更新版本免钥匙串弹窗）` (or `已开启（Apple 开发者证书...）`).
+5. Confirm `dist/MurMur Reader.app` reports `0.48.0 (build 48)` and passes `codesign --verify --deep --strict "dist/MurMur Reader.app"`.
+
+Pass criteria: zero prompts during cold start/Settings browsing, at most 1 prompt to unlock the consolidated vault, non-destructive recovery on Deny, and persistent signing active with seamless relaunch.
 
 ## Toolbar Help Check
 

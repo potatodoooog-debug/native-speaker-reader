@@ -898,3 +898,165 @@ public struct AppUpdateService: Sendable {
         )
     }
 }
+
+public enum LocalCodeSigningStatus: Equatable, Sendable {
+    case appleDeveloper(identitySummary: String)
+    case localPersistentSigner(identitySummary: String)
+    case adhoc
+
+    public var isPersistentlySigned: Bool {
+        switch self {
+        case .appleDeveloper, .localPersistentSigner:
+            true
+        case .adhoc:
+            false
+        }
+    }
+
+    public var settingsDisplayText: String {
+        switch self {
+        case .appleDeveloper:
+            "已开启（Apple 开发者证书，更新免钥匙串弹窗）"
+        case .localPersistentSigner:
+            "已开启（本机固定签名，更新版本免钥匙串弹窗）"
+        case .adhoc:
+            "未开启（临时签名，更新重编后可能询问钥匙串密码）"
+        }
+    }
+}
+
+public struct LocalCodeSigningService: Sendable {
+    public static let localSignerCommonName = "MurMur Reader Local Signer"
+    private let runner: any CommandRunning
+
+    public init(runner: any CommandRunning = ProcessCommandRunner()) {
+        self.runner = runner
+    }
+
+    public static func parsePreferredIdentity(
+        fromFindIdentityOutput output: String
+    ) -> (sha1: String, name: String, isAppleDeveloper: Bool)? {
+        guard let regex = try? NSRegularExpression(
+            pattern: #"^\s*\d+\)\s+([0-9A-Fa-f]{40})\s+"([^"]+)""#,
+            options: [.anchorsMatchLines]
+        ) else {
+            return nil
+        }
+
+        let nsRange = NSRange(output.startIndex..<output.endIndex, in: output)
+        let matches = regex.matches(in: output, range: nsRange)
+
+        var bestDevID: (String, String, Bool)?
+        var bestAppleDev: (String, String, Bool)?
+        var bestLocalSigner: (String, String, Bool)?
+
+        for match in matches {
+            guard let shaRange = Range(match.range(at: 1), in: output),
+                  let nameRange = Range(match.range(at: 2), in: output) else {
+                continue
+            }
+            let sha1 = String(output[shaRange]).uppercased()
+            let name = String(output[nameRange])
+
+            if name.contains("Developer ID Application:"), bestDevID == nil {
+                bestDevID = (sha1, name, true)
+            } else if name.contains("Apple Development:"), bestAppleDev == nil {
+                bestAppleDev = (sha1, name, true)
+            } else if name.contains(localSignerCommonName), bestLocalSigner == nil {
+                bestLocalSigner = (sha1, name, false)
+            }
+        }
+
+        return bestDevID ?? bestAppleDev ?? bestLocalSigner
+    }
+
+    public static func parseBundleStatus(
+        infoPlistSigningMode: String?,
+        codesignDetailsOutput: String
+    ) -> LocalCodeSigningStatus {
+        let authorityLines = codesignDetailsOutput
+            .split(whereSeparator: \.isNewline)
+            .compactMap { line -> String? in
+                let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard trimmed.hasPrefix("Authority=") else {
+                    return nil
+                }
+                return String(trimmed.dropFirst("Authority=".count))
+            }
+
+        if let devAuthority = authorityLines.first(where: {
+            $0.contains("Developer ID Application:") || $0.contains("Apple Development:")
+        }) {
+            return .appleDeveloper(identitySummary: devAuthority)
+        }
+        if let localAuthority = authorityLines.first(where: { $0.contains(localSignerCommonName) }) {
+            return .localPersistentSigner(identitySummary: localAuthority)
+        }
+        if codesignDetailsOutput.contains("Signature=adhoc") {
+            return .adhoc
+        }
+
+        switch infoPlistSigningMode {
+        case "apple-developer":
+            return .appleDeveloper(identitySummary: "Apple Developer")
+        case "local-signer":
+            return .localPersistentSigner(identitySummary: localSignerCommonName)
+        default:
+            return .adhoc
+        }
+    }
+
+    public func detectCurrentBundleStatus(bundle: Bundle = .main) async -> LocalCodeSigningStatus {
+        let mode = bundle.object(forInfoDictionaryKey: "NSRCodeSigningMode") as? String
+        let bundleURL = bundle.bundleURL
+        guard bundleURL.pathExtension == "app" else {
+            return Self.parseBundleStatus(infoPlistSigningMode: mode, codesignDetailsOutput: "")
+        }
+
+        let output = try? await runner.run(
+            executablePath: "/usr/bin/codesign",
+            arguments: ["-dvvv", bundleURL.path],
+            workingDirectory: nil,
+            environment: [:],
+            timeoutSeconds: 10
+        )
+        let combined = [output?.stderr ?? "", output?.stdout ?? ""].joined(separator: "\n")
+        return Self.parseBundleStatus(infoPlistSigningMode: mode, codesignDetailsOutput: combined)
+    }
+
+    public func enablePersistentSigning(
+        repoRoot: URL,
+        appBundleURL: URL
+    ) async throws -> AppUpdateApplyResult {
+        let output = try await runner.run(
+            executablePath: "/bin/bash",
+            arguments: ["Scripts/setup-local-codesign.sh", "--resign-app", appBundleURL.path],
+            workingDirectory: repoRoot,
+            environment: [:],
+            timeoutSeconds: 120
+        )
+
+        if output.exitCode == 0 {
+            return .readyToRelaunch(appBundleURL: appBundleURL)
+        }
+
+        let combinedError = [output.stderr, output.stdout]
+            .joined(separator: "\n")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if combinedError.localizedCaseInsensitiveContains("User canceled")
+            || combinedError.contains("errSecUserCanceled")
+            || combinedError.contains("-128") {
+            throw AppUpdateError.commandFailed(
+                command: "setup-local-codesign.sh",
+                exitCode: output.exitCode,
+                stderr: "已取消签名证书配置；当前应用仍保持原样，可随时再次点击「开启升级免密保护」。"
+            )
+        }
+
+        throw AppUpdateError.commandFailed(
+            command: "setup-local-codesign.sh",
+            exitCode: output.exitCode,
+            stderr: output.stderr.isEmpty ? output.stdout : output.stderr
+        )
+    }
+}
