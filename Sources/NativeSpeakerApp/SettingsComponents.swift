@@ -65,17 +65,25 @@ struct KeychainLockedBanner: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .center, spacing: 12) {
-                iconAndCopy
-                Spacer(minLength: 8)
-                actionButton
-                    .fixedSize()
-            }
+        HStack(alignment: .top, spacing: 9) {
+            Image(systemName: "lock.shield.fill")
+                .font(.callout)
+                .foregroundStyle(.orange)
+                .frame(width: 16, alignment: .center)
+                .padding(.top, 1)
 
-            VStack(alignment: .leading, spacing: 10) {
-                iconAndCopy
-                actionButton
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: 12) {
+                    copyColumn
+                    Spacer(minLength: 8)
+                    actionButton
+                        .fixedSize()
+                }
+
+                VStack(alignment: .leading, spacing: 9) {
+                    copyColumn
+                    actionButton
+                }
             }
         }
         .padding(12)
@@ -88,23 +96,16 @@ struct KeychainLockedBanner: View {
         .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: isAuthorizing)
     }
 
-    private var iconAndCopy: some View {
-        HStack(alignment: .top, spacing: 9) {
-            Image(systemName: "lock.shield.fill")
-                .font(.callout)
-                .foregroundStyle(.orange)
-                .padding(.top, 1)
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text("钥匙串访问暂未授权（已保存的 API Key 未丢失）")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("输入 Mac 开机密码后，请点击弹窗最左侧「始终允许」（回车「允许」仅当次有效）。")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+    private var copyColumn: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text("钥匙串访问暂未授权（已保存的 API Key 未丢失）")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.primary)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("输入开机密码后，请点弹窗最左侧「始终允许」（直接回车仅当次有效）。")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -116,15 +117,17 @@ struct KeychainLockedBanner: View {
                         .controlSize(.mini)
                 } else {
                     Image(systemName: "key.fill")
-                        .font(.caption2)
+                        .font(.caption2.weight(.semibold))
                 }
                 Text(isAuthorizing ? "正在请求授权..." : actionTitle)
                     .font(.caption.weight(.semibold))
             }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(Color.teal.opacity(isAuthorizing ? 0.65 : 1.0), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
         }
-        .buttonStyle(.borderedProminent)
-        .tint(.teal)
-        .controlSize(.small)
+        .buttonStyle(SettingsTactileButtonStyle(reduceMotion: reduceMotion))
         .disabled(isAuthorizing)
     }
 }

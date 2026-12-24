@@ -37,19 +37,19 @@ struct SettingsGeneralTab: View {
 
                         if !viewModel.codeSigningStatus.isPersistentlySigned,
                            case .localGitRepository = viewModel.updateInstallationMode {
-                            VStack(alignment: .leading, spacing: 9) {
-                                HStack(alignment: .top, spacing: 8) {
-                                    Image(systemName: "checkmark.shield")
-                                        .font(.caption)
-                                        .foregroundStyle(.teal)
-                                        .padding(.top, 1)
+                            HStack(alignment: .top, spacing: 9) {
+                                Image(systemName: "checkmark.shield")
+                                    .font(.callout)
+                                    .foregroundStyle(.teal)
+                                    .frame(width: 16, alignment: .center)
+                                    .padding(.top, 1)
+
+                                VStack(alignment: .leading, spacing: 8) {
                                     Text("开启后将在本机钥匙串生成固定签名证书（需输 1 次密码），后续 Update & Relaunch 不再弹钥匙串密码框。")
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
                                         .fixedSize(horizontal: false, vertical: true)
-                                }
 
-                                HStack(spacing: 10) {
                                     Button {
                                         viewModel.enablePersistentLocalSigning()
                                     } label: {
@@ -59,26 +59,31 @@ struct SettingsGeneralTab: View {
                                                     .controlSize(.mini)
                                             } else {
                                                 Image(systemName: "lock.open.rotation")
-                                                    .font(.caption)
+                                                    .font(.caption2.weight(.semibold))
                                             }
                                             Text(viewModel.isEnablingPersistentSigning ? "正在配置签名..." : "开启升级免密保护")
                                                 .font(.caption.weight(.semibold))
                                         }
+                                        .foregroundStyle(.white)
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 5)
+                                        .background(
+                                            Color.teal.opacity(viewModel.isEnablingPersistentSigning ? 0.65 : 1.0),
+                                            in: RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                        )
                                     }
-                                    .buttonStyle(.borderedProminent)
-                                    .tint(.teal)
-                                    .controlSize(.small)
+                                    .buttonStyle(.plain)
                                     .disabled(viewModel.isEnablingPersistentSigning)
-                                }
 
-                                if let message = viewModel.codeSigningMessage, !message.isEmpty {
-                                    Text(message)
-                                        .font(.caption)
-                                        .foregroundStyle(.orange)
-                                        .fixedSize(horizontal: false, vertical: true)
+                                    if let message = viewModel.codeSigningMessage, !message.isEmpty {
+                                        Text(message)
+                                            .font(.caption)
+                                            .foregroundStyle(.orange)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
                                 }
                             }
-                            .padding(10)
+                            .padding(11)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(Color.teal.opacity(0.06), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                             .overlay {

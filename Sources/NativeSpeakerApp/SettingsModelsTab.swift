@@ -616,7 +616,8 @@ struct SettingsModelsTab: View {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .stroke(Color.green.opacity(0.28), lineWidth: 0.5)
             }
-        } else if case .failed(let failure) = viewModel.aiConnectionCheckStatus {
+        } else if case .failed(let failure) = viewModel.aiConnectionCheckStatus,
+                  !(failure.kind == .keychainLocked && viewModel.isKeychainAccessDenied) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: "exclamationmark.triangle.fill")

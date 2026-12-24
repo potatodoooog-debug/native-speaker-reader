@@ -5,7 +5,7 @@ Last updated: 2026-12-24
 ## Current Snapshot
 
 - Latest round: R91 Zero-Prompt Keychain Vault, Non-Destructive Deny Recovery & Local Persistent Signer (`0.48.0` build `48`: consolidated all provider/speech/legacy keys into one `api-keys-vault.v1` Keychain entry with safe one-time migration and locked-vault overwrite guards; added non-secret `ConfiguredAPIKeysIndex.json` + zero-decrypt `containsItem(account:)` attribute probing so cold start, book switches, and Settings browsing trigger 0 password prompts; gated 24h silent `/models` sync on `apiKeyVaultStore.isUnlockedInMemory`; added non-destructive `Keychain Locked` state & reusable `KeychainLockedBanner` across `ExplanationPanel`, `Settings > Models`, and `Settings > Voice` with in-place `重新授权并精讲` recovery while preserving all saved `key.fill` badges and `Explain ⌘↩`; added `Scripts/setup-local-codesign.sh`, auto-signing `Scripts/package-macos-app.sh` with `NSRCodeSigningMode`, and 1-click `开启升级免密保护` inside `Settings > General > Updates`).
-- Latest tag target: `r91-keychain-vault-local-signer` (previous: `r90-pure-reading-clean-voice-review`, `r90-pure-reading-clean-voice`, `r89-agent-install-beta-readiness`, `r88-settings-voice-clarity-review`).
+- Latest tag target: `r91-keychain-vault-local-signer-review` (previous: `r91-keychain-vault-local-signer`, `r90-pure-reading-clean-voice-review`, `r90-pure-reading-clean-voice`, `r89-agent-install-beta-readiness`).
 - Previous round: R90 Pure Reading & Clean Voice Upgrade (`r90-pure-reading-clean-voice-review`).
 - App display name: `MurMur Reader`.
 - Internal package/product, bundle id, Keychain service (`"NativeSpeakerReader"`), UserDefaults keys, and Application Support directory still use `NativeSpeakerReader`.

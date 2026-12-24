@@ -116,6 +116,7 @@ struct NativeSpeakerCoreChecks {
         try apiKeyVaultNeverOverwritesExistingLockedVaultOnSaveOrDelete()
         try aiProviderDiagnosticsClassifiesKeychainDeniedClearlyInPlainChinese()
         try await localCodeSigningServiceDetectsIdentityPriorityAndResignContract()
+        try apiKeyVaultRejectsCorruptVaultRecoversMissingIndexAndCleansGhostLegacyBadges()
         print("NativeSpeakerCoreChecks passed.")
     }
 
@@ -4646,6 +4647,55 @@ struct NativeSpeakerCoreChecks {
         try check(recorded.executable == "/bin/bash", "Expected /bin/bash executable, got \(recorded.executable).")
         try check(recorded.arguments == ["Scripts/setup-local-codesign.sh", "--resign-app", appURL.path], "Unexpected args: \(recorded.arguments)")
         try check(recorded.workingDirectory == root, "Expected workingDirectory == repoRoot.")
+    }
+
+    private static func apiKeyVaultRejectsCorruptVaultRecoversMissingIndexAndCleansGhostLegacyBadges() throws {
+        let root = try makeTemporaryRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let fileStore = FileStore(rootDirectory: root)
+        let keychain = InMemoryKeychainStore()
+
+        // 1. Ghost legacy badge cleanup when a legacy item is externally deleted before migration
+        let deepSeekAccount = NativeSpeakerKeychainAccount.apiKeyAccount(forPresetID: "deepseek")
+        let geminiAccount = NativeSpeakerKeychainAccount.apiKeyAccount(forPresetID: "gemini")
+        try keychain.save("sk-deepseek-1", account: deepSeekAccount)
+        try keychain.save("AIza-gemini-2", account: geminiAccount)
+
+        let vaultStore = APIKeyVaultStore(secretStore: keychain, fileStore: fileStore, cacheInMemory: true)
+        let firstBootstrap = vaultStore.bootstrapIndexWithoutPrompting(activePresetID: "deepseek")
+        try check(firstBootstrap.configuredProviderPresetIDs == ["deepseek", "gemini"], "Expected both legacy presets in initial bootstrap.")
+
+        try keychain.delete(account: geminiAccount)
+        let secondBootstrap = vaultStore.bootstrapIndexWithoutPrompting(activePresetID: "deepseek")
+        try check(secondBootstrap.configuredProviderPresetIDs == ["deepseek"], "Externally deleted legacy key must not leave a ghost badge: \(secondBootstrap.configuredProviderPresetIDs)")
+
+        // 2. Migrate into consolidated vault, then delete ConfiguredAPIKeysIndex.json on disk:
+        //    bootstrap must keep activePresetID enabled with 0 decrypt reads, and unlock must restore full index.
+        try keychain.save("AIza-gemini-2", account: geminiAccount)
+        _ = try vaultStore.unlockAndMigrateIfNeeded(activePresetID: "deepseek")
+        let indexURL = root.appending(path: ConfiguredAPIKeysIndex.fileName)
+        try FileManager.default.removeItem(at: indexURL)
+
+        let readsBeforeRebootstrap = keychain.decryptReadCallCount
+        let freshVaultAfterIndexLoss = APIKeyVaultStore(secretStore: keychain, fileStore: fileStore, cacheInMemory: true)
+        let recoveredBootstrap = freshVaultAfterIndexLoss.bootstrapIndexWithoutPrompting(activePresetID: "deepseek")
+        try check(keychain.decryptReadCallCount == readsBeforeRebootstrap, "Re-bootstrapping after index file deletion must still trigger 0 decrypt reads.")
+        try check(recoveredBootstrap.configuredProviderPresetIDs.contains("deepseek"), "Active preset must stay enabled when non-empty vault exists in Keychain.")
+        _ = try freshVaultAfterIndexLoss.unlockAndMigrateIfNeeded(activePresetID: "deepseek")
+        try check(freshVaultAfterIndexLoss.currentIndex.configuredProviderPresetIDs == ["deepseek", "gemini"], "Unlocking must rebuild the exact full provider index.")
+
+        // 3. Corrupt non-JSON data in consolidatedVaultV1 must throw KeychainError.invalidData rather than being silently overwritten
+        try keychain.save("{not-valid-json", account: NativeSpeakerKeychainAccount.consolidatedVaultV1)
+        let corruptVaultStore = APIKeyVaultStore(secretStore: keychain, fileStore: fileStore, cacheInMemory: true)
+        var rejectedCorruptOverwrite = false
+        do {
+            try corruptVaultStore.saveProviderKey("sk-openai-new", forPresetID: "openai", activePresetID: "deepseek")
+        } catch KeychainError.invalidData {
+            rejectedCorruptOverwrite = true
+        }
+        let rawCorruptStillIntact = try keychain.read(account: NativeSpeakerKeychainAccount.consolidatedVaultV1)
+        try check(rejectedCorruptOverwrite, "Saving over an unreadable/corrupt vault must throw KeychainError.invalidData.")
+        try check(rawCorruptStillIntact == "{not-valid-json", "Corrupt vault entry must not be silently overwritten.")
     }
 
     private static func check(_ condition: @autoclosure () -> Bool, _ message: String) throws {

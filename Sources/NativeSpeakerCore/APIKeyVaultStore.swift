@@ -142,10 +142,13 @@ public final class APIKeyVaultStore: @unchecked Sendable {
         if hasVault {
             index.configuredProviderPresetIDs.formUnion(foundLegacyProviderIDs)
             index.configuredSpeechEngineIDs.formUnion(foundLegacySpeechIDs)
+            if index.configuredProviderPresetIDs.isEmpty && index.configuredSpeechEngineIDs.isEmpty {
+                index.configuredProviderPresetIDs.insert(resolvedActivePresetID)
+            }
             index.legacyMigrationCompleted = !foundAnyLegacy
         } else if foundAnyLegacy {
-            index.configuredProviderPresetIDs.formUnion(foundLegacyProviderIDs)
-            index.configuredSpeechEngineIDs.formUnion(foundLegacySpeechIDs)
+            index.configuredProviderPresetIDs = foundLegacyProviderIDs
+            index.configuredSpeechEngineIDs = foundLegacySpeechIDs
             index.legacyMigrationCompleted = false
         } else {
             index.configuredProviderPresetIDs.removeAll()
@@ -266,10 +269,15 @@ public final class APIKeyVaultStore: @unchecked Sendable {
         let hasVault = try secretStore.containsItem(account: NativeSpeakerKeychainAccount.consolidatedVaultV1)
         if hasVault {
             do {
-                if let raw = try secretStore.read(account: NativeSpeakerKeychainAccount.consolidatedVaultV1),
-                   let data = raw.data(using: .utf8),
-                   let decoded = try? JSONDecoder().decode(APIKeyVaultPayload.self, from: data) {
-                    payload = Self.sanitizedPayload(decoded)
+                if let raw = try secretStore.read(account: NativeSpeakerKeychainAccount.consolidatedVaultV1) {
+                    let trimmedRaw = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !trimmedRaw.isEmpty {
+                        guard let data = trimmedRaw.data(using: .utf8),
+                              let decoded = try? JSONDecoder().decode(APIKeyVaultPayload.self, from: data) else {
+                            throw KeychainError.invalidData
+                        }
+                        payload = Self.sanitizedPayload(decoded)
+                    }
                 }
             } catch {
                 if KeychainError.isAccessDenied(error) {

@@ -33,6 +33,42 @@ final class SpeechService: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         synthesizer.delegate = self
     }
 
+    static func hasCachedOnlineClip(
+        text: String,
+        preferences: ReaderPreferences,
+        cache: SpeechAudioCache,
+        emotionHint: String? = nil
+    ) -> Bool {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, preferences.speechEngine.isOnline else {
+            return false
+        }
+        let request = SpeechSynthesisRequest(
+            text: trimmed,
+            engine: preferences.speechEngine,
+            style: preferences.speechStyle,
+            accent: preferences.speechAccent,
+            rate: preferences.speechRate,
+            customConfiguration: preferences.speechCustomConfiguration,
+            emotionHint: emotionHint,
+            modelID: preferences.selectedSpeechModelID(for: preferences.speechEngine),
+            voiceID: preferences.selectedVoiceID(for: preferences.speechEngine)
+        )
+        let resolved = OnlineSpeechSynthesisClient.resolvedModelAndVoice(for: request)
+        let cacheKey = SpeechAudioCache.cacheKey(
+            engine: request.engine,
+            style: request.style,
+            accent: request.accent,
+            rate: request.rate,
+            model: resolved.model,
+            voice: resolved.voice,
+            text: trimmed,
+            emotionHint: emotionHint
+        )
+        let expectsClientPlaybackRate = (request.engine != .openAI && request.engine != .custom)
+        return cache.cachedClip(forKey: cacheKey, appliesClientPlaybackRate: expectsClientPlaybackRate) != nil
+    }
+
     func toggleSpeak(
         text: String,
         id: String,

@@ -127,6 +127,13 @@ EOF
     "$tmp_dir/signer.pem"
 }
 
+clean_bundle_xattrs() {
+  local bundle_path="$1"
+  xattr -cr "$bundle_path" 2>/dev/null || true
+  xattr -d com.apple.FinderInfo "$bundle_path" 2>/dev/null || true
+  xattr -d 'com.apple.fileprovider.fpfs#P' "$bundle_path" 2>/dev/null || true
+}
+
 resign_app_atomically() {
   local target_app="$1"
   local identity_sha1="$2"
@@ -137,16 +144,20 @@ resign_app_atomically() {
     exit 1
   fi
 
-  local abs_target parent_dir base_name staging_app backup_app plist_path
+  local abs_target parent_dir base_name stage_root staging_app dest_staging_app backup_app plist_path
   abs_target="$(cd "$(dirname "$target_app")" && pwd)/$(basename "$target_app")"
   parent_dir="$(dirname "$abs_target")"
   base_name="$(basename "$abs_target" .app)"
-  staging_app="$parent_dir/$base_name.signing.app"
-  backup_app="$parent_dir/$base_name.backup.app"
+  stage_root="$(mktemp -d "${TMPDIR:-/tmp}/nsr-resign.XXXXXX")"
+  chmod 700 "$stage_root"
+  trap 'rm -rf "$stage_root"' RETURN
+  staging_app="$stage_root/$base_name.app"
+  dest_staging_app="$parent_dir/.$base_name.signing-$$.app"
+  backup_app="$parent_dir/.$base_name.backup-$$.app"
 
-  rm -rf "$staging_app" "$backup_app"
-  cp -R "$abs_target" "$staging_app"
-  xattr -cr "$staging_app" 2>/dev/null || true
+  rm -rf "$dest_staging_app" "$backup_app"
+  ditto --noextattr --norsrc "$abs_target" "$staging_app"
+  clean_bundle_xattrs "$staging_app"
 
   plist_path="$staging_app/Contents/Info.plist"
   if [[ -f "$plist_path" ]]; then
@@ -155,17 +166,23 @@ resign_app_atomically() {
   fi
 
   echo "Re-signing fresh copy with mode '$signing_mode'..."
+  clean_bundle_xattrs "$staging_app"
   "$CODESIGN_BIN" --force --sign "$identity_sha1" "$staging_app"
-  xattr -cr "$staging_app" 2>/dev/null || true
+  clean_bundle_xattrs "$staging_app"
   "$CODESIGN_BIN" --verify --deep --strict "$staging_app"
 
+  ditto --noextattr --norsrc "$staging_app" "$dest_staging_app"
+  clean_bundle_xattrs "$dest_staging_app"
+
   mv "$abs_target" "$backup_app"
-  if ! mv "$staging_app" "$abs_target"; then
+  if ! mv "$dest_staging_app" "$abs_target"; then
     mv "$backup_app" "$abs_target"
+    rm -rf "$dest_staging_app"
     echo "Failed to swap signed bundle into place; restored original app." >&2
     exit 1
   fi
   rm -rf "$backup_app"
+  clean_bundle_xattrs "$abs_target"
   echo "Successfully re-signed: $abs_target ($signing_mode)"
 }
 

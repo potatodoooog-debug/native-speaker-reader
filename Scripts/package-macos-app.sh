@@ -11,17 +11,23 @@ BUILD_NUMBER="${NSR_BUILD_NUMBER:-48}"
 CONFIGURATION="${NSR_CONFIGURATION:-release}"
 DIST_DIR="$ROOT_DIR/dist"
 APP_DIR="$DIST_DIR/$APP_NAME.app"
-CONTENTS_DIR="$APP_DIR/Contents"
+STAGE_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/nsr-package.XXXXXX")"
+chmod 700 "$STAGE_ROOT"
+trap 'rm -rf "$STAGE_ROOT"' EXIT
+
+STAGE_APP_DIR="$STAGE_ROOT/$APP_NAME.app"
+CONTENTS_DIR="$STAGE_APP_DIR/Contents"
 MACOS_DIR="$CONTENTS_DIR/MacOS"
 RESOURCES_DIR="$CONTENTS_DIR/Resources"
-ICONSET_DIR="$DIST_DIR/NativeSpeakerReader.iconset"
-ICON_PNG="$DIST_DIR/NativeSpeakerReader-1024.png"
+ICONSET_DIR="$STAGE_ROOT/NativeSpeakerReader.iconset"
+ICON_PNG="$STAGE_ROOT/NativeSpeakerReader-1024.png"
 ICON_FILE="$RESOURCES_DIR/NativeSpeakerReader.icns"
 
 clean_bundle_xattrs() {
-  xattr -cr "$APP_DIR" 2>/dev/null || true
-  xattr -d com.apple.FinderInfo "$APP_DIR" 2>/dev/null || true
-  xattr -d 'com.apple.fileprovider.fpfs#P' "$APP_DIR" 2>/dev/null || true
+  local target="${1:-$APP_DIR}"
+  xattr -cr "$target" 2>/dev/null || true
+  xattr -d com.apple.FinderInfo "$target" 2>/dev/null || true
+  xattr -d 'com.apple.fileprovider.fpfs#P' "$target" 2>/dev/null || true
 }
 
 remove_legacy_desktop_launcher() {
@@ -94,8 +100,8 @@ if [[ ! -x "$EXECUTABLE_PATH" ]]; then
 fi
 
 remove_legacy_desktop_launcher
-rm -rf "$APP_DIR" "$DIST_DIR/$LEGACY_APP_NAME.app" "$ICONSET_DIR" "$ICON_PNG"
-mkdir -p "$MACOS_DIR" "$RESOURCES_DIR" "$ICONSET_DIR"
+mkdir -p "$DIST_DIR" "$MACOS_DIR" "$RESOURCES_DIR" "$ICONSET_DIR"
+rm -rf "$DIST_DIR/$LEGACY_APP_NAME.app" "$DIST_DIR/NativeSpeakerReader.iconset" "$DIST_DIR/NativeSpeakerReader-1024.png"
 
 cp "$EXECUTABLE_PATH" "$MACOS_DIR/$EXECUTABLE_NAME"
 chmod +x "$MACOS_DIR/$EXECUTABLE_NAME"
@@ -222,23 +228,32 @@ done
 iconutil -c icns "$ICONSET_DIR" -o "$ICON_FILE"
 rm -rf "$ICONSET_DIR" "$ICON_PNG"
 
-clean_bundle_xattrs
-if ! /usr/bin/codesign --force --sign "$CODESIGN_IDENTITY" "$APP_DIR" >/dev/null 2>&1; then
-  clean_bundle_xattrs
-  if ! /usr/bin/codesign --force --sign "$CODESIGN_IDENTITY" "$APP_DIR" >/dev/null 2>&1; then
+clean_bundle_xattrs "$STAGE_APP_DIR"
+if ! /usr/bin/codesign --force --sign "$CODESIGN_IDENTITY" "$STAGE_APP_DIR" >/dev/null 2>&1; then
+  clean_bundle_xattrs "$STAGE_APP_DIR"
+  if ! /usr/bin/codesign --force --sign "$CODESIGN_IDENTITY" "$STAGE_APP_DIR" >/dev/null 2>&1; then
     if [[ "$SIGNING_MODE" != "adhoc" ]]; then
       echo "Warning: Signing with '$CODESIGN_DISPLAY_NAME' failed; falling back to ad-hoc signing." >&2
       SIGNING_MODE="adhoc"
       CODESIGN_DISPLAY_NAME="ad-hoc"
       /usr/libexec/PlistBuddy -c "Set :NSRCodeSigningMode adhoc" "$CONTENTS_DIR/Info.plist"
-      clean_bundle_xattrs
-      /usr/bin/codesign --force --sign - "$APP_DIR" >/dev/null
+      clean_bundle_xattrs "$STAGE_APP_DIR"
+      /usr/bin/codesign --force --sign - "$STAGE_APP_DIR" >/dev/null
     else
       exit 1
     fi
   fi
 fi
-clean_bundle_xattrs
+clean_bundle_xattrs "$STAGE_APP_DIR"
+/usr/bin/codesign --verify --deep --strict "$STAGE_APP_DIR"
+
+DEST_STAGING_APP="$DIST_DIR/.$APP_NAME.packaging-$$.app"
+rm -rf "$DEST_STAGING_APP"
+ditto --noextattr --norsrc "$STAGE_APP_DIR" "$DEST_STAGING_APP"
+clean_bundle_xattrs "$DEST_STAGING_APP"
+rm -rf "$APP_DIR"
+mv "$DEST_STAGING_APP" "$APP_DIR"
+clean_bundle_xattrs "$APP_DIR"
 echo "Signed bundle: $CODESIGN_DISPLAY_NAME ($SIGNING_MODE)"
 
 if [[ "${NSR_INSTALL_TO_APPLICATIONS:-0}" == "1" ]]; then
